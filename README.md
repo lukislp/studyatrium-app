@@ -1031,7 +1031,9 @@ separately from the web UI, and not yet in all 26 languages:
   other language shows the English text.
 - **Siri and Shortcuts answers** (App Intents): the same keys, in the widget catalog for the extension
   and in `src/StudyLife.App/Platforms/iOS/de.lproj/Localizable.strings` for the app process. Siri's
-  spoken trigger phrases are the one exception, currently German and English only.
+  spoken trigger phrases are the one exception: they are written inline in `StudyLifeAppShortcuts`
+  (`native/ios-liveactivity/TimerControlIntent.swift`), German and English only, with several wordings per
+  shortcut (open focus, streak, today, this week), each containing the app name exactly once.
 - **Permission prompts, home-screen shortcuts and the calendar file type name**: the 26
   `Platforms/iOS/<language>.lproj/InfoPlist.strings` files.
 - `scripts/apple/test_localization.py` (CI) checks that every catalog entry has a German translation
