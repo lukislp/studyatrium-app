@@ -76,7 +76,8 @@ services and packaging.
   to distribute your contribution as part of the app through app stores, including Apple's App
   Store, under their terms. Submitting a pull request grants it; you also confirm that you wrote
   the change or otherwise have the right to grant this licence. If you do not want to grant it,
-  say so in the pull request; the change is then not merged.
+  say so in the pull request; the change is then not merged. The name, icon and App Store
+  listing are not part of the licence, see [TRADEMARKS.md](TRADEMARKS.md).
 - **Do not commit the CI target-framework edit.** Each job rewrites `TargetFrameworks` to a single
   `TargetFramework` with `sed` before building. That is a CI-only step; the csproj in the
   repository keeps the full multi-target list.
