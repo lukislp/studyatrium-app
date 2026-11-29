@@ -7,7 +7,7 @@
 #     signed exactly like the unsigned builds before (Gatekeeper asks once).
 #
 # Run from the repo root with ./studylife checked out and the csproj reduced to the single
-# net10.0-maccatalyst target (see test-maccatalyst / release-macos in ci-cd.yml and
+# net10.0-maccatalyst target (see test-maccatalyst in ci-cd.yml, build-macos in release.yml and
 # testflight-macos in apple-testflight.yml).
 #
 # Environment:

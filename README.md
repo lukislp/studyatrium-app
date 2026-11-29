@@ -43,9 +43,10 @@ through a pull request that raises the pin.
 
 That pull request is opened by Renovate ([`renovate.json`](renovate.json): a regex manager on
 `studylife.version` with the `github-releases` datasource for `lukislp/studylife`). Its title is
-`fix(deps): bump studylife to vX.Y.Z`; a `fix` is a patch release in the release policy
-(`.github/lktec-bot.yml`), so merging it cuts a new app patch release. To raise the pin by hand,
-change the tag in `studylife.version` and use the same commit type.
+`fix(deps): bump studylife to vX.Y.Z`; a `fix` is a patch bump in the release policy
+(`.github/lktec-bot.yml`), so the next release the owner starts (see
+[Releasing](#releasing-maintainers)) ships it as a new app patch version. To raise the pin by
+hand, change the tag in `studylife.version` and use the same commit type.
 
 A tag can be moved, so the action does not trust it alone: after the checkout it downloads the
 release's `server.zip`, verifies its build provenance with `gh attestation verify` (signed by
@@ -56,8 +57,9 @@ raise it in that form. Jobs that use the action need `api.github.com`,
 list.
 
 The MAUI workloads are pinned to one workload set (`dotnet workload install ... --version
-10.0.401`) in every job, so a commit always builds against the same platform packs. Raise the set
-in all jobs together. The unit tests (`StudyLife.App.Core.Tests`) restore in locked mode from their
+10.0.401`) in every job, so a commit always builds against the same platform packs. The one place
+that sets it is the local action [`.github/actions/setup-maui`](.github/actions/setup-maui/action.yml)
+(which also reduces the app project to one target framework per job); raise the set there. The unit tests (`StudyLife.App.Core.Tests`) restore in locked mode from their
 `packages.lock.json`. The app project has no lock file: its restore graph contains the pinned
 studylife client, whose packages change with every pin bump (Renovate does not regenerate lock
 files), and CI narrows its target frameworks per job.
@@ -207,14 +209,16 @@ and sign in again; your data lives on the StudyAtrium server.
 
 Each asset has a keyless Sigstore signature bundle (`<asset>.sigstore.json`) and the release
 carries a build provenance attestation (`provenance.intoto.jsonl`), both minted by this
-repository's release workflow on `main`. A notarized `StudyAtrium-macos.zip` (see "Apple release
-signing" below) is signed by the TestFlight workflow instead and has its own
-`StudyAtrium-macos.zip.intoto.jsonl`; the regular expression below accepts both workflows:
+repository's release workflow (`release.yml`) on `main`. Releases up to the one before that
+workflow existed were signed by `ci-cd.yml`, and a notarized `StudyAtrium-macos.zip` added to such
+a release later (see "Apple release signing" below) is signed by the TestFlight workflow and has
+its own `StudyAtrium-macos.zip.intoto.jsonl`; the regular expression below accepts all three
+workflows:
 
 ```bash
 gh release download --repo lukislp/studylife-app --pattern 'StudyAtrium-android.apk*'
 cosign verify-blob --bundle StudyAtrium-android.apk.sigstore.json \
-  --certificate-identity-regexp '^https://github.com/lukislp/studylife-app/\.github/workflows/(ci-cd|apple-testflight)\.yml@refs/heads/main$' \
+  --certificate-identity-regexp '^https://github.com/lukislp/studylife-app/\.github/workflows/(release|ci-cd|apple-testflight)\.yml@refs/heads/main$' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com StudyAtrium-android.apk
 gh attestation verify StudyAtrium-android.apk --repo lukislp/studylife-app
 sha256sum StudyAtrium-android.apk
@@ -249,12 +253,46 @@ A local build is signed with your machine's Android debug key: fine for sideload
 own device, but it cannot update a release install (and a release cannot update it), because
 Android only accepts an update signed with the same certificate.
 
+### Releasing (maintainers)
+
+A push to `main` releases nothing: `ci-cd.yml` only tests. A release is made by one workflow,
+started by hand, and only from a commit whose CI is green and whose TestFlight upload went
+through:
+
+1. Wait until CI is green on the head of `main`.
+2. Actions -> **Release** -> "Run workflow" (branch `main`) -> "Run workflow".
+3. Approve the two deployments of the environment `release` in the run ("Review deployments"
+   -> select both -> "Approve and deploy"). They appear once the Android, Mac and Windows
+   builds are done.
+
+The run releases exactly the commit it was started on, even if `main` moves on meanwhile:
+
+| Job | What it does |
+| --- | --- |
+| `gate` | fails unless every `test-*` job of `ci-cd.yml` succeeded for this commit; it does not re-run any test |
+| `version` | dry run of the lktec-bot release module (`.github/lktec-bot.yml`): the version the Conventional Commits since the last release give this commit; nothing releasable ends the run cleanly, with no build and no upload |
+| `guard` | fails when minor or patch is above 99 (build number formula, `scripts/build-android-apk.sh version-code`) |
+| `build-android`, `build-macos`, `build-windows` | the release-signed APK, the ad-hoc signed Mac ZIP and the Windows ZIP, at that version |
+| `apple` | `apple-testflight.yml` as a called workflow: iPhone + Mac build and TestFlight upload, after the owner's approval (see "Apple release signing") |
+| `release` | only when all of the above succeeded: lktec-bot creates the tag and the GitHub release at exactly that commit |
+| `release-assets` | attaches the builds, a Sigstore signature per asset and the build provenance to the release |
+| `release-check` | fails loudly with version and commit when TestFlight has the build but no release was made |
+
+If a build fails, nothing is uploaded and no tag exists: fix it and start **Release** again.
+If the run fails after the TestFlight upload (`release-check`), App Store Connect already has
+that build number: use "Re-run failed jobs" on the same run instead of starting a new one. The
+tag and the release exist only for versions that are in TestFlight.
+
+The version must keep minor and patch below 100; to go beyond that, widen the formula in
+`scripts/build-android-apk.sh` first (never lower a build number that already shipped).
+
 ### Android release signing (maintainers)
 
 Pull requests build and sign a test APK with a throwaway key generated on the runner
 (artifact `android-test-apk`), which exercises the release path without any secret. Releases
-are built by the `release-android` job of `.github/workflows/ci-cd.yml` with
-`scripts/build-android-apk.sh` after the dry run of the lktec-bot release module has determined the version:
+are built by the `build-android` job of `.github/workflows/release.yml` (see
+[Releasing](#releasing-maintainers)) with `scripts/build-android-apk.sh` after the dry run of
+the lktec-bot release module has determined the version:
 
 - versionName = the release version, e.g. `1.8.29`
 - versionCode = `major * 10000 + minor * 100 + patch` (1.8.29 -> 10829). Monotonic while minor
@@ -354,32 +392,36 @@ dotnet build -f net10.0-windows10.0.19041.0       # on Windows (dev/test target)
 
 ### Apple release signing (maintainers)
 
-Releases never wait for Apple signing or for an approval: every push to `main` with a
-release publishes the tag, the GitHub release, the Android APK, the Windows ZIP and an ad-hoc
-signed `StudyAtrium-macos.zip` (job `release-macos`, no Apple secret). The iPhone app (with its
-Apple Watch app) and the Mac app go to **TestFlight** (internal testers only, no Beta App
-Review) only when the owner starts the separate workflow **Apple TestFlight**
-(`.github/workflows/apple-testflight.yml`) for a release of his choice - releases can be
-skipped and shipped together later. The local Mac pipeline above (direct device installs) is
-unchanged.
+Every release goes through TestFlight: the **Release** workflow (see
+[Releasing](#releasing-maintainers)) builds the iPhone app (with its Apple Watch app) and the
+Mac app, uploads them to **TestFlight** (internal testers only, no Beta App Review) after the
+owner approved the environment `release`, and only then creates the tag and the GitHub release
+with the Android APK, the Windows ZIP and the Mac ZIP. A push to `main` releases nothing. The
+separate workflow **Apple TestFlight** (`.github/workflows/apple-testflight.yml`) is the
+building block the release calls, and can also be started by hand for an existing release
+(upload the same tag again, or only produce the notarized ZIP, see below). The local Mac
+pipeline above (direct device installs) is unchanged.
 
 | Job | Workflow, trigger | What it does |
 | --- | --- | --- |
 | `test-ios` | `ci-cd.yml`, every PR and push | builds the full iOS bundle (`scripts/apple/release-ios.sh`) and signs it ad hoc |
 | `test-maccatalyst` | `ci-cd.yml`, every PR and push | builds the Mac app, signs both variants ad hoc with their real entitlements, launch-checks them (`scripts/apple/release-maccatalyst.sh`) |
-| `release-macos` | `ci-cd.yml`, push to `main` with a release | the same build with the release version, ad hoc signed (hardened runtime): `StudyAtrium-macos.zip` for the GitHub release |
-| `resolve` | `apple-testflight.yml`, manual | checks the chosen tag (form `vX.Y.Z`, has a GitHub release, its commit is on `main`) and resolves it to that commit |
-| `testflight-ios` | `apple-testflight.yml`, manual, approval | App Store signature, upload of `StudyAtrium-ios.ipa` to TestFlight (skipped with `macos_zip_only`) |
-| `testflight-macos` | `apple-testflight.yml`, manual, approval | App Sandbox + Mac App Store profile + installer signature, upload of `StudyAtrium-macos.pkg` to TestFlight; with the Developer ID secrets also a notarized `StudyAtrium-macos.zip` |
-| `publish-notarized-zip` | `apple-testflight.yml`, after `testflight-macos` | only with a notarized ZIP: signs it (Sigstore), attests its provenance and replaces the release's ad-hoc signed ZIP |
+| `build-macos` | `release.yml`, release run | the same build with the release version, ad hoc signed (hardened runtime): `StudyAtrium-macos.zip` for the GitHub release |
+| `apple` | `release.yml`, release run | calls `apple-testflight.yml` with the commit and version being released (the three jobs below, `resolve` accepts them without a tag) |
+| `resolve` | `apple-testflight.yml` | called by the release: takes commit and version as given. Started by hand: checks the chosen tag (form `vX.Y.Z`, has a GitHub release, its commit is on `main`) and resolves it to that commit |
+| `testflight-ios` | `apple-testflight.yml`, approval | App Store signature, upload of `StudyAtrium-ios.ipa` to TestFlight (skipped with `macos_zip_only`) |
+| `testflight-macos` | `apple-testflight.yml`, approval | App Sandbox + Mac App Store profile + installer signature, upload of `StudyAtrium-macos.pkg` to TestFlight; with the Developer ID secrets also a notarized `StudyAtrium-macos.zip` |
+| `publish-notarized-zip` | `apple-testflight.yml`, started by hand, after `testflight-macos` | only with a notarized ZIP: signs it (Sigstore), attests its provenance and replaces the release's ZIP (a release run attaches the notarized ZIP itself, instead of the ad-hoc one) |
 
-**Shipping a TestFlight build.** Actions -> "Apple TestFlight" -> "Run workflow" (branch
-`main`) -> enter the release tag, e.g. `v1.8.30`, or leave it empty for the latest release ->
-"Run workflow". Then approve the two deployments of the environment `release` in the run
-("Review deployments" -> select both -> "Approve and deploy"). The jobs check out exactly the
-tagged commit (the sibling `lukislp/studylife` checkout is the release pinned in that tag's
-`studylife.version`) and use no caches. After Apple's processing (usually minutes, sometimes an hour)
-the builds show up in App Store Connect -> TestFlight.
+**Shipping a TestFlight build.** Normally: start **Release** (see [Releasing](#releasing-maintainers))
+and approve the two deployments of the environment `release` in the run ("Review deployments" ->
+select both -> "Approve and deploy"). To upload an existing release again (for example after a
+rejected build): Actions -> "Apple TestFlight" -> "Run workflow" (branch `main`) -> enter the release
+tag, e.g. `v1.8.30`, or leave it empty for the latest release, and `rebuild` 1-99 (App Store Connect
+does not take a build number twice) -> "Run workflow", then approve the deployments. The jobs check
+out exactly the released commit (the sibling `lukislp/studylife` checkout is the release pinned
+in that tag's `studylife.version`) and use no caches. After Apple's processing (usually minutes,
+sometimes an hour) the builds show up in App Store Connect -> TestFlight.
 
 **What App Store Connect checks that this repository answers.** An upload is rejected
 (ITMS-91053) when a bundle uses a required reason API without declaring it in its privacy
@@ -394,10 +436,12 @@ deployment branches: `main` only). Its secrets never reach pull requests or othe
 nothing runs with them before the owner approves. A missing TestFlight secret fails that job;
 nothing unsigned is uploaded.
 
-**The Mac release ZIP.** Every release carries the ad-hoc signed `StudyAtrium-macos.zip`
-(Gatekeeper asks once: right-click "Open", or `xattr -cr`). If the optional Developer ID
-secrets are set, a TestFlight run also builds a Developer ID signed, notarized and stapled ZIP,
-and `publish-notarized-zip` uploads it over the ZIP of that release together with a new
+**The Mac release ZIP.** Without the optional Developer ID secrets a release carries the ad-hoc
+signed `StudyAtrium-macos.zip` (Gatekeeper asks once: right-click "Open", or `xattr -cr`). With
+them, the TestFlight part of the release run also builds a Developer ID signed, notarized and
+stapled ZIP and `release-assets` attaches that one instead (signed and attested like the other
+assets by `release.yml`). For an older release, a manual run of "Apple TestFlight" does the
+same afterwards: `publish-notarized-zip` uploads it over the ZIP of that release together with a new
 `StudyAtrium-macos.zip.sigstore.json` (signer: `apple-testflight.yml` on `main`) and
 `StudyAtrium-macos.zip.intoto.jsonl` (its build provenance). The release's
 `provenance.intoto.jsonl` still lists the digest of the replaced ad-hoc ZIP; it stays valid for

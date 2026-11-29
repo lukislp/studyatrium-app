@@ -1,0 +1,22 @@
+name: Build the Windows ZIP
+description: >
+  Publishes the unpackaged Windows app and zips it as StudyAtrium-windows.zip. The toolchain
+  (./.github/actions/setup-maui with platform windows) must be set up first.
+
+runs:
+  using: composite
+  steps:
+    # WindowsPackageType=None -> plain unpackaged folder, no MSIX signing needed.
+    # No -p:SelfContained/-p:RuntimeIdentifier overrides: forcing those triggered NuGet
+    # to resolve a nonexistent Microsoft.NETCore.App.Runtime.Mono.win-x64 10.0.10
+    # package (a broken runtime-pack resolution specific to that combination) -
+    # framework-dependent (needs the .NET 10 runtime on the target machine) is an
+    # acceptable tradeoff here since this is unsigned personal-use distribution anyway.
+    - name: Publish
+      shell: bash
+      run: dotnet publish src/StudyLife.App/StudyLife.App.csproj -c Release -p:WindowsPackageType=None
+    - name: Zip the publish output
+      shell: pwsh
+      run: |
+        $publishDir = Get-ChildItem -Path "src/StudyLife.App/bin/Release/net10.0-windows10.0.19041.0" -Recurse -Directory -Filter "publish" | Select-Object -First 1
+        Compress-Archive -Path "$($publishDir.FullName)/*" -DestinationPath StudyAtrium-windows.zip
