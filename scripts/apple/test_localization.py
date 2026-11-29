@@ -4,7 +4,7 @@ The Swift sources use English text as the key (`Text("Today")`, `String(localize
 string catalogs (`Localizable.xcstrings`) carry the translations. These checks need no Xcode:
 
 * every catalog is valid, English is the source language and every entry has a German translation
-  with the same placeholders as its key,
+  (a string or its plural variants) with the same placeholders as its key,
 * every `String(localized: "...")` literal in a target's sources, and every title, description and
   answer of an App Intent, has an entry in that target's catalog,
 * the main app's `de.lproj/Localizable.strings` (the App Intents that run in the app process) says the
@@ -60,6 +60,13 @@ def load_catalog(path: Path) -> dict:
     return data["strings"]
 
 
+def variant_values(localization: dict) -> list[str]:
+    """The texts of one language's entry: its one string, or every plural variant of it."""
+    if "stringUnit" in localization:
+        return [localization["stringUnit"]["value"]]
+    return [variant["stringUnit"]["value"] for variant in localization["variations"]["plural"].values()]
+
+
 def normalise(text: str) -> str:
     return PLACEHOLDER.sub("%@", text)
 
@@ -104,10 +111,10 @@ class CatalogTests(unittest.TestCase):
         for name, (catalog, _) in TARGETS.items():
             for key, entry in load_catalog(catalog).items():
                 with self.subTest(target=name, key=key):
-                    unit = entry["localizations"]["de"]["stringUnit"]
-                    self.assertEqual("translated", unit["state"])
-                    self.assertTrue(unit["value"].strip())
-                    self.assertEqual(PLACEHOLDER.findall(key), PLACEHOLDER.findall(unit["value"]))
+                    german = entry["localizations"]["de"]
+                    for value in variant_values(german):
+                        self.assertTrue(value.strip())
+                        self.assertEqual(PLACEHOLDER.findall(key), PLACEHOLDER.findall(value))
 
     def test_every_localized_literal_in_the_sources_has_a_catalog_entry(self):
         for name, (catalog, sources) in TARGETS.items():
@@ -171,6 +178,15 @@ class AppLanguageTests(unittest.TestCase):
         for literal, rest in calls:
             with self.subTest(key=literal):
                 self.assertIn("bundle: bundle", rest)
+
+    def test_plural_texts_use_the_app_language_s_plural_rules(self):
+        text = self.WIDGET_SOURCE.read_text(encoding="utf-8")
+        for literal in ("\\(days) days", "\\(days) days in a row"):
+            with self.subTest(key=literal):
+                self.assertRegex(
+                    text,
+                    r"String\(localized: \"" + re.escape(literal) + r"\", bundle: bundle, locale: locale\)",
+                )
 
     def test_the_snapshot_carries_the_app_language(self):
         source = (ROOT / "src" / "StudyLife.App" / "Services" / "HomeWidgetSnapshot.cs").read_text(encoding="utf-8")

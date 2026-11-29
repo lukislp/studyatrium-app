@@ -69,9 +69,13 @@ private func courseColor(_ hex: String) -> Color {
 
 // MARK: - App language
 
-/// The languages Localizable.xcstrings of this extension carries. The app has more; for those the
-/// widget shows English, so it never mixes the app's language with the phone's.
-private let widgetLanguages: Set<String> = ["en", "de"]
+/// The app's 26 languages (UiLanguage.All, CFBundleLocalizations in the app's Info.plist), all of which
+/// Localizable.xcstrings of this extension carries. Anything else shows English, so the widget never
+/// mixes the app's language with the phone's.
+private let widgetLanguages: Set<String> = [
+    "en", "de", "fr", "es", "it", "pt", "nl", "da", "sv", "fi", "el", "pl", "cs", "sk", "hu",
+    "ro", "bg", "hr", "sl", "et", "lv", "lt", "mt", "ga", "uk", "ru",
+]
 
 /// The app's UI language from the snapshot ("en", "de-DE", ...) reduced to what the catalog has;
 /// nil when the snapshot has none (written by an older app): then the system language applies.
@@ -95,6 +99,29 @@ func widgetBundle(_ snapshot: StudySnapshot?) -> Bundle {
 /// Locale for Text literals (catalog lookup), numbers and weekday names.
 func widgetLocale(_ snapshot: StudySnapshot?) -> Locale {
     widgetLanguageCode(snapshot).map { Locale(identifier: $0) } ?? .current
+}
+
+/// "45 min" or "2:05 h": the unit words come from the catalog, so they follow the app language.
+func widgetDuration(_ minutes: Int, bundle: Bundle) -> String {
+    if minutes >= 60 {
+        let time = String(format: "%d:%02d", minutes / 60, minutes % 60)
+        return String(localized: "\(time) h", bundle: bundle)
+    }
+    return String(localized: "\(minutes) min", bundle: bundle)
+}
+
+/// "1 day" / "5 days": the catalog's plural variants, with the plural rules of the app language.
+func widgetDays(_ days: Int, _ snapshot: StudySnapshot?) -> String {
+    let bundle = widgetBundle(snapshot)
+    let locale = widgetLocale(snapshot)
+    return String(localized: "\(days) days", bundle: bundle, locale: locale)
+}
+
+/// "1 day in a row" / "5 days in a row" (the streak), likewise.
+func widgetStreak(_ days: Int, _ snapshot: StudySnapshot?) -> String {
+    let bundle = widgetBundle(snapshot)
+    let locale = widgetLocale(snapshot)
+    return String(localized: "\(days) days in a row", bundle: bundle, locale: locale)
 }
 
 struct StudyTodayEntry: TimelineEntry {
@@ -360,8 +387,7 @@ private struct StudyTodayView: View {
                     statRow(icon: "calendar", tint: wAccent,
                             value: formatMinutes(snapshot.weekMinutes), label: String(localized: "this week", bundle: bundle))
                     statRow(icon: "flame.fill", tint: .orange,
-                            value: "\(snapshot.streakDays)",
-                            label: snapshot.streakDays == 1 ? String(localized: "day streak", bundle: bundle) : String(localized: "days in a row", bundle: bundle))
+                            value: widgetStreak(snapshot.streakDays, snapshot))
                     if let title = snapshot.currentTitle, let ends = snapshot.currentEndsAt {
                         // Planned study time is running RIGHT NOW - takes precedence over "next session".
                         statRow(icon: "play.circle.fill", tint: wAccent,
@@ -444,20 +470,22 @@ private struct StudyTodayView: View {
         }
     }
 
-    private func statRow(icon: String, tint: Color, value: String, label: String) -> some View {
+    private func statRow(icon: String, tint: Color, value: String, label: String? = nil) -> some View {
         HStack(spacing: 6) {
             Image(systemName: icon).font(.caption).foregroundStyle(tint).frame(width: 16)
             Text(value).font(.caption.weight(.semibold).monospacedDigit()).foregroundStyle(wFg)
-            Text(label).font(.caption).foregroundStyle(wFgMuted).lineLimit(1)
+            if let label {
+                Text(label).font(.caption).foregroundStyle(wFgMuted).lineLimit(1)
+            }
         }
     }
 
     private func formatMinutes(_ minutes: Int) -> String {
-        minutes >= 60 ? String(format: "%d:%02d h", minutes / 60, minutes % 60) : "\(minutes) min"
+        widgetDuration(minutes, bundle: bundle)
     }
 
     private func streakLabel(_ days: Int) -> String {
-        days == 1 ? String(localized: "1 day", bundle: bundle) : String(localized: "\(days) days", bundle: bundle)
+        widgetDays(days, entry.snapshot)
     }
 
     private func clockLabel(_ epoch: Double) -> String {
@@ -528,7 +556,7 @@ private struct StandByAwareTodayColumn: View {
                 Image(systemName: "flame.fill")
                     .font(.caption)
                     .foregroundStyle(snapshot.streakDays > 0 ? .orange : wFgMuted)
-                Text(snapshot.streakDays == 1 ? String(localized: "1 day", bundle: bundle) : String(localized: "\(snapshot.streakDays) days", bundle: bundle))
+                Text(widgetDays(snapshot.streakDays, snapshot))
                     .font(.caption).foregroundStyle(wFg)
             }
         }
@@ -554,7 +582,7 @@ private struct StandByAwareTodayColumn: View {
     }
 
     private func formatMinutesStatic(_ minutes: Int) -> String {
-        minutes >= 60 ? String(format: "%d:%02d h", minutes / 60, minutes % 60) : "\(minutes) min"
+        widgetDuration(minutes, bundle: bundle)
     }
 }
 
@@ -608,6 +636,7 @@ private struct CourseProgressView: View {
     let entry: StudyTodayEntry
 
     private var locale: Locale { widgetLocale(entry.snapshot) }
+    private var bundle: Bundle { widgetBundle(entry.snapshot) }
 
     var body: some View {
         Group {
@@ -687,6 +716,7 @@ private struct CourseProgressView: View {
     }
 
     private func hoursLabel(_ hours: Double) -> String {
-        String(format: "%.1f h", locale: locale, hours)
+        let value = String(format: "%.1f", locale: locale, hours)
+        return String(localized: "\(value) h", bundle: bundle)
     }
 }

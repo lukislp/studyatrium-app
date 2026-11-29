@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Texts of the home screen widget (StudyTodayWidgetProvider.cs) for the language cs. {0} and {1} are
+     string.Format placeholders (the provider fills them in), not Android format specifiers.
+     The same keys exist in all 26 app languages; scripts/apple/test_widget_languages.py checks them. -->
+<resources>
+    <string name="widget_label">Studijní pokrok</string>
+    <string name="widget_header_today">✦ Dnes</string>
+    <string name="widget_header_break">✦ Přestávka ☕</string>
+    <string name="widget_header_focus">✦ Soustředění běží</string>
+    <string name="widget_open_app">Otevřete StudyAtrium, abyste načetli data</string>
+    <string name="widget_studied">nastudováno</string>
+    <string name="widget_studied_today">Dnes nastudováno: {0}</string>
+    <string name="widget_study_until">Studium do {0}</string>
+    <string name="widget_week">Tento týden: {0}</string>
+    <string name="widget_minutes">{0} min</string>
+    <string name="widget_hours">{0}:{1:00} h</string>
+    <plurals name="widget_days">
+        <item quantity="one">{0} den</item>
+        <item quantity="few">{0} dny</item>
+        <item quantity="many">{0} dne</item>
+        <item quantity="other">{0} dní</item>
+    </plurals>
+</resources>

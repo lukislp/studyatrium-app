@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Texts of the home screen widget (StudyTodayWidgetProvider.cs) for the language hu. {0} and {1} are
+     string.Format placeholders (the provider fills them in), not Android format specifiers.
+     The same keys exist in all 26 app languages; scripts/apple/test_widget_languages.py checks them. -->
+<resources>
+    <string name="widget_label">Tanulási előrehaladás</string>
+    <string name="widget_header_today">✦ Ma</string>
+    <string name="widget_header_break">✦ Szünet ☕</string>
+    <string name="widget_header_focus">✦ Fókusz fut</string>
+    <string name="widget_open_app">Nyisd meg a StudyAtriumot az adatok betöltéséhez</string>
+    <string name="widget_studied">tanulás</string>
+    <string name="widget_studied_today">{0} tanulás ma</string>
+    <string name="widget_study_until">Tanulás eddig: {0}</string>
+    <string name="widget_week">Ezen a héten: {0}</string>
+    <string name="widget_minutes">{0} perc</string>
+    <string name="widget_hours">{0}:{1:00} óra</string>
+    <plurals name="widget_days">
+        <item quantity="one">{0} nap</item>
+        <item quantity="other">{0} nap</item>
+    </plurals>
+</resources>

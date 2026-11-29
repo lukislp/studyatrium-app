@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Texts of the home screen widget (StudyTodayWidgetProvider.cs) for the language hr. {0} and {1} are
+     string.Format placeholders (the provider fills them in), not Android format specifiers.
+     The same keys exist in all 26 app languages; scripts/apple/test_widget_languages.py checks them. -->
+<resources>
+    <string name="widget_label">Napredak učenja</string>
+    <string name="widget_header_today">✦ Danas</string>
+    <string name="widget_header_break">✦ Pauza ☕</string>
+    <string name="widget_header_focus">✦ Fokus u tijeku</string>
+    <string name="widget_open_app">Otvorite StudyAtrium za učitavanje podataka</string>
+    <string name="widget_studied">naučeno</string>
+    <string name="widget_studied_today">Danas naučeno: {0}</string>
+    <string name="widget_study_until">Učenje do {0}</string>
+    <string name="widget_week">Ovaj tjedan: {0}</string>
+    <string name="widget_minutes">{0} min</string>
+    <string name="widget_hours">{0}:{1:00} h</string>
+    <plurals name="widget_days">
+        <item quantity="one">{0} dan</item>
+        <item quantity="few">{0} dana</item>
+        <item quantity="other">{0} dana</item>
+    </plurals>
+</resources>

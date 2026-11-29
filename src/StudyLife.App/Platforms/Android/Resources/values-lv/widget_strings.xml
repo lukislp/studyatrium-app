@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Texts of the home screen widget (StudyTodayWidgetProvider.cs) for the language lv. {0} and {1} are
+     string.Format placeholders (the provider fills them in), not Android format specifiers.
+     The same keys exist in all 26 app languages; scripts/apple/test_widget_languages.py checks them. -->
+<resources>
+    <string name="widget_label">Mācību progress</string>
+    <string name="widget_header_today">✦ Šodien</string>
+    <string name="widget_header_break">✦ Pārtraukums ☕</string>
+    <string name="widget_header_focus">✦ Fokuss darbojas</string>
+    <string name="widget_open_app">Atveriet StudyAtrium, lai ielādētu datus</string>
+    <string name="widget_studied">mācīts</string>
+    <string name="widget_studied_today">Šodien mācīts: {0}</string>
+    <string name="widget_study_until">Mācības līdz {0}</string>
+    <string name="widget_week">Šonedēļ: {0}</string>
+    <string name="widget_minutes">{0} min</string>
+    <string name="widget_hours">{0}:{1:00} h</string>
+    <plurals name="widget_days">
+        <item quantity="zero">{0} dienu</item>
+        <item quantity="one">{0} diena</item>
+        <item quantity="other">{0} dienas</item>
+    </plurals>
+</resources>
