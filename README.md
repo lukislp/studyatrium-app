@@ -7,6 +7,9 @@
 [![License: AGPL-3.0](https://img.shields.io/github/license/lukislp/studylife-app)](LICENSE)
 [![.NET MAUI](https://img.shields.io/badge/.NET_MAUI-10.0-512BD4)](https://dotnet.microsoft.com/apps/maui)
 
+[<img src="docs/app-store-badges/download-on-the-app-store-en-us.svg" alt="Download on the App Store" height="40">](https://apps.apple.com/app/id6825451536)  
+**StudyAtrium is on the [App Store](https://apps.apple.com/app/id6825451536)** - free for iPhone, iPad and Apple Watch (more apps by the same developer: [developer page](https://apps.apple.com/developer/id6825451538)). The app connects to your own StudyAtrium server; this repository is its source. Building it yourself or installing a TestFlight build is described below.
+
 Native app shell for [StudyAtrium](https://github.com/lukislp/studylife) built on **.NET MAUI Blazor Hybrid**.
 The entire frontend (Razor components, CSS, JS interop, all 26 languages) comes **directly
 from the studylife repo via a project reference** — no copy, so the app UI is always
