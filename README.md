@@ -1052,6 +1052,9 @@ Copyright (C) 2026 Lukas Koerber
 repo, since this app is built directly on top of its (AGPL-3.0) Client project via a project
 reference.
 
+The licence covers the code, not the name, icon or App Store listing; see
+[TRADEMARKS.md](TRADEMARKS.md).
+
 Music in the demo video above: "Happy Beats & Business Moves Vol. 12" by Sascha Ende
 ([ende.app](https://ende.app/en/song/12881-happy-beats-business-moves-vol-12)), licensed under
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
