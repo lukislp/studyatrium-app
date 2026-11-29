@@ -205,9 +205,13 @@ public static class HomeWidgetSnapshot
         // as picking one on the phone.
         var settings = await state.GetSettingsAsync();
         var modes = CustomTimerModes.Combined(settings.CustomTimerModes);
-        // Weekly goal ring: same "reference" midpoint StudyMetrics' own pace-ratio calc uses
-        // for WeeklyGoalMinHours/MaxHours, so the Watch's ring agrees with the app's pacing logic.
-        var weeklyGoalMinutes = (int)((settings.WeeklyGoalMinHours + settings.WeeklyGoalMaxHours) / 2.0 * 60);
+        // Weekly goal ring: completes at the MINIMUM of the weekly target range (owner decision
+        // 2026-11-29: reaching the minimum is "on target", the same threshold the dashboard's
+        // quota tile, the weekly plan and the metrics API use). weekMinutes above is studied time
+        // only, so planned sessions never fill the ring. Without a minimum the ring falls back to
+        // the maximum, and is hidden (0) when no goal is configured.
+        var weeklyGoalHours = settings.WeeklyGoalMinHours > 0 ? settings.WeeklyGoalMinHours : settings.WeeklyGoalMaxHours;
+        var weeklyGoalMinutes = weeklyGoalHours * 60;
         // Watch recent-sessions list: the near-term GetSessionsAsync() window (-7d/+90d) is
         // plenty for "recent" (unlike streak, which genuinely needs the long-range query above).
         var recentSessions = studied.OrderByDescending(s => s.StartTime).Take(5).ToList();
