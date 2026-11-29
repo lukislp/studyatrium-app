@@ -40,6 +40,9 @@ struct StudySnapshot: Decodable {
     var ectsEarned: Double?
     var ectsTotal: Double?
     var courses: [CourseHours]?
+    /// The app's UI language ("en", "de", ...), written by HomeWidgetSnapshot.cs. The widget shows
+    /// this language, not the phone's system language - see widgetLanguageCode.
+    var language: String?
 
     var activeTimerEnd: Date? {
         guard timerRunning == true, let ends = timerEndsAt else { return nil }
@@ -62,6 +65,36 @@ private func courseColor(_ hex: String) -> Color {
         red: Double((value >> 16) & 0xFF) / 255,
         green: Double((value >> 8) & 0xFF) / 255,
         blue: Double(value & 0xFF) / 255)
+}
+
+// MARK: - App language
+
+/// The languages Localizable.xcstrings of this extension carries. The app has more; for those the
+/// widget shows English, so it never mixes the app's language with the phone's.
+private let widgetLanguages: Set<String> = ["en", "de"]
+
+/// The app's UI language from the snapshot ("en", "de-DE", ...) reduced to what the catalog has;
+/// nil when the snapshot has none (written by an older app): then the system language applies.
+func widgetLanguageCode(_ snapshot: StudySnapshot?) -> String? {
+    guard let raw = snapshot?.language, !raw.isEmpty else { return nil }
+    let code = String(raw.prefix(2)).lowercased()
+    return widgetLanguages.contains(code) ? code : "en"
+}
+
+/// Where `String(localized:bundle:)` finds the strings of that language, so code-built texts follow
+/// the app language too. English is the catalog's source language (the keys themselves): when it
+/// has no lproj, an empty bundle returns the keys as written.
+func widgetBundle(_ snapshot: StudySnapshot?) -> Bundle {
+    guard let code = widgetLanguageCode(snapshot) else { return .main }
+    if let path = Bundle.main.path(forResource: code, ofType: "lproj"), let bundle = Bundle(path: path) {
+        return bundle
+    }
+    return code == "en" ? (Bundle(url: FileManager.default.temporaryDirectory) ?? .main) : .main
+}
+
+/// Locale for Text literals (catalog lookup), numbers and weekday names.
+func widgetLocale(_ snapshot: StudySnapshot?) -> Locale {
+    widgetLanguageCode(snapshot).map { Locale(identifier: $0) } ?? .current
 }
 
 struct StudyTodayEntry: TimelineEntry {
@@ -204,6 +237,8 @@ private struct StudyTodayView: View {
     @Environment(\.widgetFamily) private var family
     let entry: StudyTodayEntry
 
+    private var bundle: Bundle { widgetBundle(entry.snapshot) }
+
     private var isAccessory: Bool {
         family == .accessoryCircular || family == .accessoryRectangular || family == .accessoryInline
     }
@@ -224,6 +259,7 @@ private struct StudyTodayView: View {
                 }
             }
         }
+        .environment(\.locale, widgetLocale(entry.snapshot))
         // Lock screen families stay transparent (iOS applies the vibrant look on
         // top itself), only the home screen cards get the app background.
         .widgetBackground(isAccessory ? Color.clear : wBg)
@@ -249,7 +285,7 @@ private struct StudyTodayView: View {
                             .font(.system(size: 13, weight: .semibold).monospacedDigit())
                             .multilineTextAlignment(.center)
                             .minimumScaleFactor(0.6)
-                        Text(snapshot.timerIsBreak == true ? String(localized: "Break") : String(localized: "Focus"))
+                        Text(snapshot.timerIsBreak == true ? String(localized: "Break", bundle: bundle) : String(localized: "Focus", bundle: bundle))
                             .font(.system(size: 9))
                     }
                 } else {
@@ -257,7 +293,7 @@ private struct StudyTodayView: View {
                         Text(formatMinutes(snapshot.todayMinutes))
                             .font(.system(size: 13, weight: .semibold).monospacedDigit())
                             .minimumScaleFactor(0.7)
-                        Text("heute").font(.system(size: 9))
+                        Text("today").font(.system(size: 9))
                     }
                 }
             }
@@ -267,7 +303,7 @@ private struct StudyTodayView: View {
                     .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                 VStack(alignment: .leading, spacing: 1) {
                     if let ends = snapshot.activeTimerEnd {
-                        Text(snapshot.timerIsBreak == true ? String(localized: "✦ Break ☕") : String(localized: "✦ Focus running"))
+                        Text(snapshot.timerIsBreak == true ? String(localized: "✦ Break ☕", bundle: bundle) : String(localized: "✦ Focus running", bundle: bundle))
                             .font(.caption2.weight(.semibold))
                         (Text("ends in ") + Text(timerInterval: Date.now...ends, countsDown: true))
                             .font(.caption2.monospacedDigit())
@@ -277,7 +313,7 @@ private struct StudyTodayView: View {
                         // Planned study time is running right now (without a focus timer).
                         Text("▶ \(title)").font(.caption2.weight(.semibold)).lineLimit(1)
                             .privacySensitive() // course/session name: redacted on the lock screen
-                        Text("Lernzeit bis \(clockLabel(ends))").font(.caption2)
+                        Text("Study time until \(clockLabel(ends))").font(.caption2)
                         Text("\(formatMinutes(snapshot.todayMinutes)) studied today")
                             .font(.caption2)
                     } else {
@@ -300,7 +336,7 @@ private struct StudyTodayView: View {
             }
         case .accessoryInline:
             if let ends = snapshot.activeTimerEnd {
-                Text("✦ \(snapshot.timerIsBreak == true ? String(localized: "Break") : String(localized: "Focus")) ")
+                Text("✦ \(snapshot.timerIsBreak == true ? String(localized: "Break", bundle: bundle) : String(localized: "Focus", bundle: bundle)) ")
                     + Text(timerInterval: Date.now...ends, countsDown: true)
             } else {
                 Text("✦ \(formatMinutes(snapshot.todayMinutes))"
@@ -322,14 +358,14 @@ private struct StudyTodayView: View {
                         .background(wAccent.opacity(0.15), in: Capsule())
                     }
                     statRow(icon: "calendar", tint: wAccent,
-                            value: formatMinutes(snapshot.weekMinutes), label: String(localized: "this week"))
+                            value: formatMinutes(snapshot.weekMinutes), label: String(localized: "this week", bundle: bundle))
                     statRow(icon: "flame.fill", tint: .orange,
                             value: "\(snapshot.streakDays)",
-                            label: snapshot.streakDays == 1 ? String(localized: "day streak") : String(localized: "days in a row"))
+                            label: snapshot.streakDays == 1 ? String(localized: "day streak", bundle: bundle) : String(localized: "days in a row", bundle: bundle))
                     if let title = snapshot.currentTitle, let ends = snapshot.currentEndsAt {
                         // Planned study time is running RIGHT NOW - takes precedence over "next session".
                         statRow(icon: "play.circle.fill", tint: wAccent,
-                                value: String(localized: "until \(clockLabel(ends))"), label: title)
+                                value: String(localized: "until \(clockLabel(ends))", bundle: bundle), label: title)
                                 .privacySensitive()
                     } else if let title = snapshot.nextTitle {
                         statRow(icon: "arrow.right.circle", tint: wFg,
@@ -363,7 +399,7 @@ private struct StudyTodayView: View {
             if let ends = snapshot.activeTimerEnd {
                 HStack(spacing: 4) {
                     Text("✦").foregroundStyle(wAccent)
-                    Text(snapshot.timerIsBreak == true ? String(localized: "Break ☕") : String(localized: "Focus running"))
+                    Text(snapshot.timerIsBreak == true ? String(localized: "Break ☕", bundle: bundle) : String(localized: "Focus running", bundle: bundle))
                         .font(.caption).foregroundStyle(wFgMuted)
                 }
                 Text(timerInterval: Date.now...ends, countsDown: true)
@@ -381,7 +417,7 @@ private struct StudyTodayView: View {
                     .font(.system(size: 30, weight: .light).monospacedDigit())
                     .foregroundStyle(snapshot.todayMinutes > 0 ? wAccent : wFgMuted)
                     .minimumScaleFactor(0.6)
-                Text("gelernt").font(.caption2).foregroundStyle(wFgMuted)
+                Text("studied").font(.caption2).foregroundStyle(wFgMuted)
             }
             if family == .systemSmall {
                 Spacer(minLength: 2)
@@ -390,7 +426,7 @@ private struct StudyTodayView: View {
                     // Planned study time is running right now - displaces the streak row in the small widget.
                     HStack(spacing: 4) {
                         Image(systemName: "play.circle.fill").font(.caption).foregroundStyle(wAccent)
-                        Text("\(title) · bis \(clockLabel(ends))")
+                        Text("\(title) · until \(clockLabel(ends))")
                             .font(.caption).foregroundStyle(wFg).lineLimit(1)
                             .privacySensitive()
                     }
@@ -399,7 +435,7 @@ private struct StudyTodayView: View {
                         Image(systemName: "flame.fill")
                             .font(.caption)
                             .foregroundStyle(snapshot.streakDays > 0 ? .orange : wFgMuted)
-                        Text(snapshot.streakDays == 1 ? "1 Tag" : "\(snapshot.streakDays) Tage")
+                        Text(streakLabel(snapshot.streakDays))
                             .font(.caption)
                             .foregroundStyle(wFg)
                     }
@@ -420,6 +456,10 @@ private struct StudyTodayView: View {
         minutes >= 60 ? String(format: "%d:%02d h", minutes / 60, minutes % 60) : "\(minutes) min"
     }
 
+    private func streakLabel(_ days: Int) -> String {
+        days == 1 ? String(localized: "1 day", bundle: bundle) : String(localized: "\(days) days", bundle: bundle)
+    }
+
     private func clockLabel(_ epoch: Double) -> String {
         let formatter = DateFormatter()
         formatter.dateFormat = "HH:mm"
@@ -433,7 +473,7 @@ private struct StudyTodayView: View {
         var calendar = Calendar.current
         calendar.timeZone = .current
         formatter.dateFormat = calendar.isDateInToday(date) ? "HH:mm" : "EE HH:mm"
-        formatter.locale = Locale(identifier: "de_DE")
+        formatter.locale = widgetLocale(snapshot)
         return formatter.string(from: date)
     }
 }
@@ -462,6 +502,8 @@ private struct StandByAwareTodayColumn: View {
     @Environment(\.showsWidgetContainerBackground) private var showsBackground
     let snapshot: StudySnapshot
 
+    private var bundle: Bundle { widgetBundle(snapshot) }
+
     var body: some View {
         if showsBackground {
             homeScreenContent
@@ -480,13 +522,13 @@ private struct StandByAwareTodayColumn: View {
                 .font(.system(size: 30, weight: .light).monospacedDigit())
                 .foregroundStyle(snapshot.todayMinutes > 0 ? wAccent : wFgMuted)
                 .minimumScaleFactor(0.6)
-            Text("gelernt").font(.caption2).foregroundStyle(wFgMuted)
+            Text("studied").font(.caption2).foregroundStyle(wFgMuted)
             Spacer(minLength: 2)
             HStack(spacing: 4) {
                 Image(systemName: "flame.fill")
                     .font(.caption)
                     .foregroundStyle(snapshot.streakDays > 0 ? .orange : wFgMuted)
-                Text(snapshot.streakDays == 1 ? "1 Tag" : "\(snapshot.streakDays) Tage")
+                Text(snapshot.streakDays == 1 ? String(localized: "1 day", bundle: bundle) : String(localized: "\(snapshot.streakDays) days", bundle: bundle))
                     .font(.caption).foregroundStyle(wFg)
             }
         }
@@ -501,7 +543,7 @@ private struct StandByAwareTodayColumn: View {
                 .foregroundStyle(.white)
                 .minimumScaleFactor(0.5)
             HStack(spacing: 8) {
-                Text("heute gelernt").font(.callout).foregroundStyle(.white.opacity(0.6))
+                Text("studied today").font(.callout).foregroundStyle(.white.opacity(0.6))
                 if snapshot.streakDays > 0 {
                     Label("\(snapshot.streakDays)", systemImage: "flame.fill")
                         .font(.callout).foregroundStyle(.orange)
@@ -565,6 +607,8 @@ private struct CourseProgressView: View {
     @Environment(\.widgetFamily) private var family
     let entry: StudyTodayEntry
 
+    private var locale: Locale { widgetLocale(entry.snapshot) }
+
     var body: some View {
         Group {
             if let snapshot = entry.snapshot, let total = snapshot.ectsTotal, total > 0 {
@@ -579,6 +623,7 @@ private struct CourseProgressView: View {
                 }
             }
         }
+        .environment(\.locale, locale)
         .widgetBackground(wBg)
     }
 
@@ -627,10 +672,13 @@ private struct CourseProgressView: View {
                     .frame(maxHeight: .infinity)
             }
             .frame(width: 60, height: 6)
+            // Own width, never wrapped or cut: "243.4 h" is wider than the 38 pt this used to reserve.
+            // The course name (lineLimit 1) gives way instead.
             Text(hoursLabel(course.hours))
                 .font(.caption2.monospacedDigit())
                 .foregroundStyle(wFgMuted)
-                .frame(width: 38, alignment: .trailing)
+                .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
         }
     }
 
@@ -639,6 +687,6 @@ private struct CourseProgressView: View {
     }
 
     private func hoursLabel(_ hours: Double) -> String {
-        String(format: "%.1fh", hours)
+        String(format: "%.1f h", locale: locale, hours)
     }
 }

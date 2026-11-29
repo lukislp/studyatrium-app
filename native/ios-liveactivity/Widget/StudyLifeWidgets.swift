@@ -231,10 +231,17 @@ private struct CountdownText: View {
         }
     }
 
-    private var staticRemaining: String {
-        let total = max(0, state.secondsLeft)
-        return String(format: "%d:%02d", total / 60, total % 60)
+    private var staticRemaining: String { formatRemaining(seconds: state.secondsLeft) }
+}
+
+/// The frozen remainder of a paused timer, in the same shape Text(timerInterval:) uses while it
+/// runs: m:ss below an hour, h:mm:ss from one hour on ("1:59:55", not "119:55").
+func formatRemaining(seconds: Int) -> String {
+    let total = max(0, seconds)
+    if total >= 3600 {
+        return String(format: "%d:%02d:%02d", total / 3600, (total % 3600) / 60, total % 60)
     }
+    return String(format: "%d:%02d", total / 60, total % 60)
 }
 
 private func phaseLabel(_ state: TimerActivityAttributes.ContentState) -> String {

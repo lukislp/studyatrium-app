@@ -148,5 +148,44 @@ class AppIntentStringsTests(unittest.TestCase):
                 self.assertIn(normalise(literal), translated)
 
 
+class AppLanguageTests(unittest.TestCase):
+    """The home screen widgets run in their own process with the phone's language; they show the app's
+    (the snapshot's `language`, see HomeWidgetSnapshot.cs), so nothing may be hard-wired in either language."""
+
+    WIDGET_SOURCE = NATIVE / "ios-liveactivity" / "Widget" / "StudyTodayWidget.swift"
+    # German words that used to be typed into the views ("heute", "gelernt", "1 Tag", "Lernzeit bis").
+    GERMAN_WORDS = re.compile(r'"[^"\n]*\b(heute|gelernt|Tage?|Lernzeit|bis)\b[^"\n]*"')
+
+    def test_no_german_words_are_hard_coded_in_the_widget_views(self):
+        for number, line in enumerate(self.WIDGET_SOURCE.read_text(encoding="utf-8").splitlines(), 1):
+            code = line.split("//")[0]
+            if code.lstrip().startswith("///"):
+                continue
+            with self.subTest(line=number):
+                self.assertIsNone(self.GERMAN_WORDS.search(code), f"{number}: {line.strip()}")
+
+    def test_code_built_texts_follow_the_app_language(self):
+        text = self.WIDGET_SOURCE.read_text(encoding="utf-8")
+        calls = re.findall(r"String\(localized: " + SWIFT_LITERAL + r"([^)]*)\)", text)
+        self.assertTrue(calls)
+        for literal, rest in calls:
+            with self.subTest(key=literal):
+                self.assertIn("bundle: bundle", rest)
+
+    def test_the_snapshot_carries_the_app_language(self):
+        source = (ROOT / "src" / "StudyLife.App" / "Services" / "HomeWidgetSnapshot.cs").read_text(encoding="utf-8")
+        self.assertIn('json.WriteString("language", LocalDate.Language);', source)
+        self.assertIn("var language: String?", self.WIDGET_SOURCE.read_text(encoding="utf-8"))
+
+
+class LiveActivityFormatTests(unittest.TestCase):
+    """A paused timer shows the frozen remainder in the shape Text(timerInterval:) uses while it runs."""
+
+    def test_the_paused_remainder_switches_to_hours_like_the_running_countdown(self):
+        source = (NATIVE / "ios-liveactivity" / "Widget" / "StudyLifeWidgets.swift").read_text(encoding="utf-8")
+        self.assertIn('String(format: "%d:%02d:%02d", total / 3600', source)
+        self.assertIn("if total >= 3600", source)
+
+
 if __name__ == "__main__":
     unittest.main()

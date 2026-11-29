@@ -23,6 +23,28 @@
         }
       }
     },
+    "%@ · until %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · bis %@"
+          }
+        }
+      }
+    },
+    "%lld days": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Tage"
+          }
+        }
+      }
+    },
     "%lld hours and %lld minutes": {
       "extractionState": "manual",
       "localizations": {
@@ -41,6 +63,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld Minuten"
+          }
+        }
+      }
+    },
+    "1 day": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 Tag"
           }
         }
       }
@@ -276,6 +309,17 @@
         }
       }
     },
+    "Study time until %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lernzeit bis %@"
+          }
+        }
+      }
+    },
     "Tells you how much you have studied in StudyAtrium this week.": {
       "extractionState": "manual",
       "localizations": {
@@ -441,6 +485,28 @@
         }
       }
     },
+    "studied": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "gelernt"
+          }
+        }
+      }
+    },
+    "studied today": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "heute gelernt"
+          }
+        }
+      }
+    },
     "this week": {
       "extractionState": "manual",
       "localizations": {
@@ -448,6 +514,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "diese Woche"
+          }
+        }
+      }
+    },
+    "today": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "heute"
           }
         }
       }
