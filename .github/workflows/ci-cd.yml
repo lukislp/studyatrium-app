@@ -1,5 +1,8 @@
 name: CI/CD
 
+# Tests only. Nothing in this workflow releases: a release is started by hand with release.yml,
+# which first checks that the test-* jobs below succeeded for the commit it releases (their job
+# names are the required status checks of the branch ruleset and the release gate, keep them).
 on:
   push:
     branches: [main]
@@ -61,35 +64,15 @@ jobs:
             tuf-repo-cdn.sigstore.dev:443
             uploads.github.com:443
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: ./.github/actions/checkout-studylife
-      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+      - uses: ./.github/actions/setup-maui
         with:
-          dotnet-version: "10.0.x"
-      # maui-ios/maui-maccatalyst aren't even installable on Linux ("Workload ID maui-ios
-      # isn't supported on this platform"), so installing every workload everywhere (an
-      # earlier attempt) can't work here. A -p:TargetFrameworks=/-p:TargetFramework=
-      # command-line override was tried next - those are *global* MSBuild properties, so
-      # they also propagate into the referenced StudyLife.Client/StudyLife.Shared projects
-      # (plain net10.0 libraries, not MAUI multi-targeted) and corrupt their restore.
-      # Reducing <TargetFrameworks> (plural) to one item was tried after that - restore
-      # then worked, but Publish itself still refused ("targets multiple frameworks"),
-      # because the plural element name alone keeps the SDK in cross-targeting/outer-build
-      # mode regardless of list length, which requires an explicit -f/-p:TargetFramework
-      # to select from it - right back to the global-property propagation problem.
-      # Renaming the element to the *singular* <TargetFramework> sidesteps all of this:
-      # a real single-targeted project needs no outer/inner build split and no
-      # command-line selection at all, and it's still just a local edit to this one file.
-      - run: sed -i -E 's|<TargetFrameworks>[^<]*</TargetFrameworks>|<TargetFramework>net10.0-android</TargetFramework>|' src/StudyLife.App/StudyLife.App.csproj
-      # Pinned to a workload set, like the Apple jobs: an unpinned install takes whatever set was
-      # published last, so the same commit could build against different Android packs from one
-      # day to the next. All jobs use the same set (10.0.401); raise it in every job together.
-      - run: dotnet workload install maui-android --version 10.0.401
+          platform: android
       # Runs the release build script (scripts/build-android-apk.sh) end to end - version
       # injection, signing through env: password references, apksigner/aapt2 verification -
-      # with a throwaway key generated here, because release-android only runs after a merge.
+      # with a throwaway key generated here, because the release key exists only in release.yml.
       # The resulting APK is a test build: its key exists for this run only, so it can never
       # update an installed release. It stays downloadable for trying out a pull request,
-      # under an artifact name the release job's "StudyAtrium-*" download pattern does not match.
+      # under an artifact name the release workflow's "StudyAtrium-*" download pattern does not match.
       - name: Generate a throwaway signing key
         run: |
           keytool -genkeypair -noprompt -keystore "$RUNNER_TEMP/throwaway.keystore" \
@@ -306,21 +289,9 @@ jobs:
             tuf-repo-cdn.sigstore.dev:443
             uploads.github.com:443
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: ./.github/actions/checkout-studylife
-      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+      - uses: ./.github/actions/setup-maui
         with:
-          dotnet-version: "10.0.x"
-      # BSD/macOS sed requires -i to take an explicit backup-suffix argument (even '') -
-      # `sed -i -E '...'` silently consumes -E as that suffix instead of enabling extended
-      # regex, so the substitution below was running in basic-regex mode without the author
-      # noticing (it happened to still match, since the pattern doesn't need ERE syntax).
-      - run: sed -i '' -E 's|<TargetFrameworks>[^<]*</TargetFrameworks>|<TargetFramework>net10.0-maccatalyst</TargetFramework>|' src/StudyLife.App/StudyLife.App.csproj
-      # Workload set 10.0.401.1 (2026-09-28) moved microsoft.net.sdk.maccatalyst to 27.0.10722,
-      # which hard-requires Xcode 27.0 - but macos-latest (macos-26-arm64) still ships Xcode 26.6
-      # as its newest Xcode, so an unpinned install fails at publish with "requires Xcode 27.0".
-      # 10.0.401 (maccatalyst 26.5.10318) is the last set that builds on that image. Drop the
-      # pin once the runner image lists an Xcode 27.x under /Applications.
-      - run: dotnet workload install maui-maccatalyst --version 10.0.401
+          platform: maccatalyst
       # The TestFlight path (apple-testflight.yml) with ad-hoc signatures: same build, inside-out
       # signing with the real entitlements (App Sandbox for TestFlight, hardened runtime for
       # the ZIP), a launch check of both variants and an unsigned .pkg - no secrets needed.
@@ -329,7 +300,7 @@ jobs:
           SIGN_MODE: adhoc
           APP_VERSION: 9.87.65
         run: bash scripts/apple/release-maccatalyst.sh
-      # Not "StudyAtrium-*": the release asset comes from release-macos, never from this job.
+      # Not "StudyAtrium-*": the release asset is built by release.yml, never by this job.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: macos-test-app
@@ -370,13 +341,9 @@ jobs:
             tuf-repo-cdn.sigstore.dev:443
             uploads.github.com:443
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: ./.github/actions/checkout-studylife
-      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+      - uses: ./.github/actions/setup-maui
         with:
-          dotnet-version: "10.0.x"
-      # Same single-target patch and workload pin as test-maccatalyst (see the comments there).
-      - run: sed -i '' -E 's|<TargetFrameworks>[^<]*</TargetFrameworks>|<TargetFramework>net10.0-ios</TargetFramework>|' src/StudyLife.App/StudyLife.App.csproj
-      - run: dotnet workload install maui-ios --version 10.0.401
+          platform: ios
       - run: bash scripts/apple/install-xcodegen.sh
       - name: Build the full iOS bundle and sign it ad hoc
         env:
@@ -421,41 +388,13 @@ jobs:
             tuf-repo-cdn.sigstore.dev:443
             uploads.github.com:443
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: ./.github/actions/checkout-studylife
-      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+      - uses: ./.github/actions/setup-maui
         with:
-          dotnet-version: "10.0.x"
-      # The Windows TFM is added by a *second*, conditional <TargetFrameworks> element
-      # (only active when IsOSPlatform('windows')) that appends onto the first via
-      # $(TargetFrameworks). Converting only that second line to singular <TargetFramework>
-      # left the first (still plural, still listing android;ios;maccatalyst) in place too -
-      # restore ended up using that stale plural list instead of the intended windows-only
-      # target, so publish then found no matching entry in project.assets.json. Deleting the
-      # first line outright removes the ambiguity: only the singular declaration remains.
-      - name: Restrict to one target framework
-        shell: bash
-        run: |
-          sed -i -E \
-            -e '/<TargetFrameworks>net10\.0-android;net10\.0-ios;net10\.0-maccatalyst<\/TargetFrameworks>/d' \
-            -e 's|<TargetFrameworks (Condition="[^"]*")>\$\(TargetFrameworks\);net10\.0-windows10\.0\.19041\.0</TargetFrameworks>|<TargetFramework \1>net10.0-windows10.0.19041.0</TargetFramework>|' \
-            src/StudyLife.App/StudyLife.App.csproj
-      # Same workload set as test-android (see the comment there).
-      - run: dotnet workload install maui-windows --version 10.0.401
-      # WindowsPackageType=None -> plain unpackaged folder, no MSIX signing needed.
-      # No -p:SelfContained/-p:RuntimeIdentifier overrides: forcing those triggered NuGet
-      # to resolve a nonexistent Microsoft.NETCore.App.Runtime.Mono.win-x64 10.0.10
-      # package (a broken runtime-pack resolution specific to that combination) -
-      # framework-dependent (needs the .NET 10 runtime on the target machine) is an
-      # acceptable tradeoff here since this is unsigned personal-use distribution anyway.
-      - run: dotnet publish src/StudyLife.App/StudyLife.App.csproj -c Release -p:WindowsPackageType=None
-      - name: Zip the publish output
-        shell: pwsh
-        run: |
-          $publishDir = Get-ChildItem -Path "src/StudyLife.App/bin/Release/net10.0-windows10.0.19041.0" -Recurse -Directory -Filter "publish" | Select-Object -First 1
-          Compress-Archive -Path "$($publishDir.FullName)/*" -DestinationPath StudyAtrium-windows.zip
+          platform: windows
+      - uses: ./.github/actions/build-windows-zip
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: StudyAtrium-windows
+          name: windows-test-app
           path: StudyAtrium-windows.zip
           retention-days: 5
 
@@ -493,277 +432,14 @@ jobs:
             tuf-repo-cdn.sigstore.dev:443
             uploads.github.com:443
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: ./.github/actions/checkout-studylife
-      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+      - uses: ./.github/actions/setup-maui
         with:
-          dotnet-version: "10.0.x"
-      - run: sed -i -E 's|<TargetFrameworks>[^<]*</TargetFrameworks>|<TargetFramework>net10.0-android</TargetFramework>|' src/StudyLife.App/StudyLife.App.csproj
-      # Same workload set as test-android (see the comment there).
-      - run: dotnet workload install maui-android --version 10.0.401
+          platform: android
       - run: dotnet format src/StudyLife.App/StudyLife.App.csproj --verify-no-changes
       # The plain libraries need no workload; the one cross-platform edit above does not touch them.
       - run: dotnet format src/StudyLife.App.Core/StudyLife.App.Core.csproj --verify-no-changes
       - run: dotnet format tests/StudyLife.App.Core.Tests/StudyLife.App.Core.Tests.csproj --verify-no-changes
 
-  # ---------------------------------------------------------------------
-  # Version / release — push to main only
-  # ---------------------------------------------------------------------
-  get-version:
-    needs: [test-android, test-ios, test-maccatalyst, test-windows, test-lint, test-native-parity, test-licences, test-privacy, test-unit]
-    if: github.event_name == 'push'
-    # Dry run: works out the next version from the Conventional Commits (rules in
-    # .github/lktec-bot.yml) and creates nothing. `release` below cuts the tag.
-    concurrency:
-      group: studylife-app-release-chain
-      cancel-in-progress: false
-    uses: lukislp/lktec-bot/.github/workflows/release.yml@9dde007c809a2cee2b696e92344f6c4ed8dd91c7 # v0.13.2
-    with:
-      dry-run: true
-    secrets:
-      app-id: ${{ secrets.LKTEC_BOT_APP_ID }}
-      private-key: ${{ secrets.LKTEC_BOT_PRIVATE_KEY }}
-  # The release APK. Built only after get-version has determined the next version, so the
-  # app carries it (ApplicationDisplayVersion = versionName, ApplicationVersion = versionCode),
-  # and signed with the project's own release key, so every release installs as an update over
-  # the previous one. Android only accepts an update when the signing certificate is identical
-  # and the versionCode is higher - the per-runner debug key of test-android and the fixed
-  # versionCode 1 broke both. Secrets (README, "Release signing"): ANDROID_KEYSTORE_BASE64,
-  # ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS and the optional ANDROID_KEY_PASSWORD
-  # (defaults to the keystore password). A missing secret fails this job and with it the
-  # release - a debug-signed APK is never published again.
-  release-android:
-    needs: [get-version]
-    if: github.event_name == 'push' && needs.get-version.outputs.released == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - name: Harden Runner
-        uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
-        with:
-          egress-policy: block
-          allowed-endpoints: >
-            *.githubapp.com:443
-            *.blob.core.windows.net:443
-            aka.ms:443
-            api.github.com:443
-            api.nuget.org:443
-            builds.dotnet.microsoft.com:443
-            crl3.digicert.com:80
-            dc.services.visualstudio.com:443
-            github.com:22
-            github.com:443
-            release-assets.githubusercontent.com:443
-            results-receiver.actions.githubusercontent.com:443
-            run-actions-*.actions.githubusercontent.com:443
-            token.actions.githubusercontent.com:443
-            tuf-repo-cdn.sigstore.dev:443
-            uploads.github.com:443
-      - name: Release keystore configured?
-        env:
-          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-        run: |
-          missing=""
-          [ -n "$ANDROID_KEYSTORE_BASE64" ] || missing="$missing ANDROID_KEYSTORE_BASE64"
-          [ -n "$ANDROID_KEYSTORE_PASSWORD" ] || missing="$missing ANDROID_KEYSTORE_PASSWORD"
-          [ -n "$ANDROID_KEY_ALIAS" ] || missing="$missing ANDROID_KEY_ALIAS"
-          if [ -n "$missing" ]; then
-            echo "::error::Release signing secrets missing:$missing. No release is published without a release-signed APK (README, \"Release signing\")."
-            exit 1
-          fi
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: ./.github/actions/checkout-studylife
-      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
-        with:
-          dotnet-version: "10.0.x"
-      # Same single-target patch as test-android (see the comment there).
-      - run: sed -i -E 's|<TargetFrameworks>[^<]*</TargetFrameworks>|<TargetFramework>net10.0-android</TargetFramework>|' src/StudyLife.App/StudyLife.App.csproj
-      # Same workload set as test-android (see the comment there).
-      - run: dotnet workload install maui-android --version 10.0.401
-      # versionName = the release version, versionCode = major * 10000 + minor * 100 + patch
-      # (scripts/build-android-apk.sh documents the limits). The script decodes the keystore
-      # into RUNNER_TEMP, deletes it on exit, and fails on a debug certificate or a version
-      # mismatch; the job summary lists the signer certificate's SHA-256.
-      - name: Build, sign and verify the release APK
-        env:
-          APP_VERSION: ${{ needs.get-version.outputs.version }}
-          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-          APK_OUTPUT: StudyAtrium-android.apk
-          APK_SUMMARY_TITLE: release
-        run: bash scripts/build-android-apk.sh build
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: StudyAtrium-android
-          path: StudyAtrium-android.apk
-          if-no-files-found: error
-          retention-days: 5
-
-  # The StudyAtrium-macos.zip release asset: the same build and inside-out signing as
-  # test-maccatalyst, ad hoc with the hardened runtime and the release version - no Apple
-  # secret, no environment, no approval, so a release never waits for the owner (Gatekeeper
-  # treats the app as unsigned, as before TestFlight existed). TestFlight builds and the
-  # Developer ID notarized ZIP are made on demand by .github/workflows/apple-testflight.yml,
-  # which replaces this ZIP in the release when it notarizes one (README, "Apple release signing").
-  release-macos:
-    needs: [get-version]
-    if: github.event_name == 'push' && needs.get-version.outputs.released == 'true'
-    runs-on: macos-latest
-    timeout-minutes: 30
-    steps:
-      - name: Harden Runner
-        uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
-        with:
-          egress-policy: block
-          allowed-endpoints: >
-            *.githubapp.com:443
-            *.blob.core.windows.net:443
-            aka.ms:443
-            api.github.com:443
-            api.nuget.org:443
-            builds.dotnet.microsoft.com:443
-            crl3.digicert.com:80
-            dc.services.visualstudio.com:443
-            github.com:22
-            github.com:443
-            release-assets.githubusercontent.com:443
-            results-receiver.actions.githubusercontent.com:443
-            run-actions-*.actions.githubusercontent.com:443
-            token.actions.githubusercontent.com:443
-            tuf-repo-cdn.sigstore.dev:443
-            uploads.github.com:443
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: ./.github/actions/checkout-studylife
-      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
-        with:
-          dotnet-version: "10.0.x"
-      # Same single-target patch and workload pin as test-maccatalyst (see the comments there).
-      - run: sed -i '' -E 's|<TargetFrameworks>[^<]*</TargetFrameworks>|<TargetFramework>net10.0-maccatalyst</TargetFramework>|' src/StudyLife.App/StudyLife.App.csproj
-      - run: dotnet workload install maui-maccatalyst --version 10.0.401
-      - name: Build, sign ad hoc and launch-check the Mac app
-        env:
-          SIGN_MODE: adhoc
-          APP_VERSION: ${{ needs.get-version.outputs.version }}
-        run: bash scripts/apple/release-maccatalyst.sh
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: StudyAtrium-macos
-          path: StudyAtrium-macos.zip
-          if-no-files-found: error
-          retention-days: 5
-
-  release:
-    # Tags and publishes the GitHub release once both release builds exist. The assets are
-    # attached by release-assets below.
-    needs: [get-version, release-android, release-macos]
-    if: github.event_name == 'push' && needs.get-version.outputs.released == 'true'
-    concurrency:
-      group: studylife-app-release-chain
-      cancel-in-progress: false
-    uses: lukislp/lktec-bot/.github/workflows/release.yml@9dde007c809a2cee2b696e92344f6c4ed8dd91c7 # v0.13.2
-    secrets:
-      app-id: ${{ secrets.LKTEC_BOT_APP_ID }}
-      private-key: ${{ secrets.LKTEC_BOT_PRIVATE_KEY }}
-
-  # Attaches the build artifacts to the release the job above created, then signs them and
-  # attaches the build provenance.
-  release-assets:
-    needs: [get-version, release]
-    if: github.event_name == 'push' && needs.release.outputs.released == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    permissions:
-      contents: write
-      # Keyless signing + build provenance for the release assets (see the last steps).
-      id-token: write
-      attestations: write
-    steps:
-      - name: Harden Runner
-        uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
-        with:
-          egress-policy: block
-          allowed-endpoints: >
-            *.githubapp.com:443
-            *.blob.core.windows.net:443
-            aka.ms:443
-            api.github.com:443
-            api.nuget.org:443
-            builds.dotnet.microsoft.com:443
-            crl3.digicert.com:80
-            dc.services.visualstudio.com:443
-            fulcio.sigstore.dev:443
-            github.com:22
-            github.com:443
-            registry.npmjs.org:443
-            rekor.sigstore.dev:443
-            release-assets.githubusercontent.com:443
-            results-receiver.actions.githubusercontent.com:443
-            run-actions-*.actions.githubusercontent.com:443
-            timestamp.sigstore.dev:443
-            token.actions.githubusercontent.com:443
-            tuf-repo-cdn.sigstore.dev:443
-            uploads.github.com:443
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          pattern: StudyAtrium-*
-          path: release-assets
-          merge-multiple: true
-      - name: Attach the release assets
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GH_REPO: ${{ github.repository }}
-          TAG: ${{ needs.release.outputs.tag }}
-        run: |
-          gh release upload "$TAG" --clobber \
-            "release-assets/StudyAtrium-android.apk#Android (.apk, release-signed, sideload - updates install over the previous release)" \
-            "release-assets/StudyAtrium-macos.zip#macOS (Mac Catalyst, unsigned for Gatekeeper - right-click \"Open\" once, or xattr -cr)" \
-            "release-assets/StudyAtrium-windows.zip#Windows (unsigned - SmartScreen warning expected, click \"More info\" -> \"Run anyway\")"
-      # The APK was built with the version get-version predicted. Only an out-of-band push that
-      # changes the bump level between the two jobs can make them differ.
-      - name: Check the released version against the APK's
-        env:
-          PREDICTED: ${{ needs.get-version.outputs.version }}
-          PUBLISHED: ${{ needs.release.outputs.version }}
-        run: |
-          if [ "$PREDICTED" != "$PUBLISHED" ]; then
-            echo "::warning::Released $PUBLISHED, but the attached APK was built as $PREDICTED. The next release corrects it."
-          fi
-      # Signed release assets (OpenSSF Scorecard "Signed-Releases"): a keyless Sigstore
-      # signature bundle per asset plus one GitHub build-provenance attestation, uploaded next
-      # to the assets so a download can be verified offline:
-      #   cosign verify-blob --bundle <asset>.sigstore.json \
-      #     --certificate-identity-regexp '^https://github.com/lukislp/studylife-app/' \
-      #     --certificate-oidc-issuer https://token.actions.githubusercontent.com <asset>
-      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
-      - name: Sign the release assets and attach the signature bundles
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GH_REPO: ${{ github.repository }}
-          TAG: ${{ needs.release.outputs.tag }}
-        run: |
-          for f in release-assets/StudyAtrium-*; do
-            cosign sign-blob --yes --bundle "$f.sigstore.json" "$f"
-            cosign verify-blob --bundle "$f.sigstore.json" \
-              --certificate-identity-regexp '^https://github.com/lukislp/studylife-app/\.github/workflows/ci-cd\.yml@refs/heads/main$' \
-              --certificate-oidc-issuer https://token.actions.githubusercontent.com "$f"
-            gh release upload "$TAG" "$f.sigstore.json" --clobber
-          done
-      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
-        id: provenance
-        with:
-          subject-path: |
-            release-assets/StudyAtrium-*
-      - name: Attach the build provenance to the release
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GH_REPO: ${{ github.repository }}
-          TAG: ${{ needs.release.outputs.tag }}
-        run: |
-          cp "${{ steps.provenance.outputs.bundle-path }}" provenance.intoto.jsonl
-          gh release upload "$TAG" provenance.intoto.jsonl --clobber
   # ---------------------------------------------------------------------
   # Signature backfill for older releases - manual dispatch only
   # ---------------------------------------------------------------------
@@ -775,12 +451,12 @@ jobs:
   # the bundle and uploads the bundle next to the asset. Re-running it is a no-op for
   # assets that already have a bundle.
   #
-  # It deliberately lives in THIS workflow file instead of a file of its own. The keyless
-  # certificate's identity is "<repo>/<workflow path>@<ref>", so a dispatch of
-  # .github/workflows/ci-cd.yml on refs/heads/main mints exactly the identity the
-  # release path mints, and the bundles satisfy the very same
-  # --certificate-identity-regexp the release job pins. That is asserted per asset below -
-  # a mismatch fails the step before anything is uploaded.
+  # The keyless certificate's identity is "<repo>/<workflow path>@<ref>", so the bundles
+  # minted here carry the identity of THIS file on refs/heads/main - the identity the
+  # releases before release.yml were signed with (this workflow was their release workflow).
+  # Releases made by release.yml are signed on their own and never need a backfill. The
+  # identity is asserted per asset below; a mismatch fails the step before anything is
+  # uploaded. The README's verification command accepts every signing workflow.
   #
   # No build provenance is attached here on purpose: attest-build-provenance would assert
   # that this run built the artifact, which is false for an artifact downloaded from an

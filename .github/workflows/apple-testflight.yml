@@ -1,18 +1,41 @@
 name: Apple TestFlight
 
-# On demand only (Actions -> "Apple TestFlight" -> Run workflow): builds the iPhone app (with
-# the Apple Watch app) and the Mac app of an EXISTING release, signs them with the Apple
-# secrets of the GitHub Environment "release" and uploads them to TestFlight. Releases
-# themselves (ci-cd.yml) never wait for this workflow or for an approval; the owner decides
-# when a release goes to TestFlight. With the optional Developer ID secrets the Mac job also
-# notarizes StudyAtrium-macos.zip, and publish-notarized-zip replaces the ad-hoc signed ZIP of
-# that release with it. With macos_zip_only the run uploads nothing to TestFlight and only
-# produces that notarized ZIP (the Developer ID secrets are then required). README, "Apple
-# release signing".
+# Builds the iPhone app (with the Apple Watch app) and the Mac app, signs them with the Apple
+# secrets of the GitHub Environment "release" and uploads them to TestFlight. Two ways in:
 #
-# Only a tag of the form vX.Y.Z that has a GitHub release and whose commit is on main is
-# accepted; the jobs check out exactly that commit (no free-form ref, no caches).
+# 1. Called by release.yml (workflow_call), the normal path: the release workflow passes the
+#    commit and the version it is about to release. The jobs check out exactly that commit
+#    and wait for the owner's approval of the environment "release". Nothing is published
+#    here: when the Developer ID secrets are set, the notarized StudyAtrium-macos.zip is
+#    handed back as an artifact for release.yml to attach to the release it creates afterwards.
+# 2. On demand (Actions -> "Apple TestFlight" -> Run workflow) for an EXISTING release: ships
+#    that tag again (rebuild), or with macos_zip_only only produces the notarized ZIP (no
+#    TestFlight upload, the Developer ID secrets are then required), and publish-notarized-zip
+#    replaces the ad-hoc signed ZIP of that release with it. Only a tag of the form vX.Y.Z that
+#    has a GitHub release and whose commit is on main is accepted.
+#
+# README, "Apple release signing". In both ways the jobs check out one exact commit (no free-form
+# ref, no caches).
 on:
+  workflow_call:
+    inputs:
+      sha:
+        description: "The commit to build, 40 lower-case hex digits (the one release.yml releases)."
+        required: true
+        type: string
+      version:
+        description: "The release version x.y.z that commit is released as."
+        required: true
+        type: string
+      rebuild:
+        description: "Same as the manual input: 1-99 turns the build number into <code>.<n>. Empty for the first upload."
+        required: false
+        default: ""
+        type: string
+    outputs:
+      notarized:
+        description: "true when testflight-macos produced a notarized StudyAtrium-macos.zip (artifact notarized-macos-zip)."
+        value: ${{ jobs.testflight-macos.outputs.notarized }}
   workflow_dispatch:
     inputs:
       tag:
@@ -68,23 +91,38 @@ jobs:
           INPUT_TAG: ${{ inputs.tag }}
           INPUT_REBUILD: ${{ inputs.rebuild }}
           ZIP_ONLY: ${{ inputs.macos_zip_only }}
+          # Set only when release.yml calls this workflow: the commit and version it releases.
+          CALL_SHA: ${{ inputs.sha }}
+          CALL_VERSION: ${{ inputs.version }}
         run: |
           set -euo pipefail
           fail() { echo "::error::$*"; exit 1; }
-          TAG="$INPUT_TAG"
-          if [ -z "$TAG" ]; then
-            TAG="$(gh release view --repo "$REPO" --json tagName --jq .tagName)" || fail "There is no release yet."
+          if [ -n "$CALL_SHA" ]; then
+            # The release does not exist yet (release.yml creates it after this workflow), so
+            # there is no tag to look up; the caller vouches for commit and version.
+            [[ "$CALL_SHA" =~ ^[0-9a-f]{40}$ ]] || fail "sha must be a full commit id of 40 lower-case hex digits."
+            TAG="v$CALL_VERSION"
+          else
+            TAG="$INPUT_TAG"
+            if [ -z "$TAG" ]; then
+              TAG="$(gh release view --repo "$REPO" --json tagName --jq .tagName)" || fail "There is no release yet."
+            fi
           fi
           # Minor and patch stay below 100: the build number formula (scripts/build-android-apk.sh).
           [[ "$TAG" =~ ^v(0|[1-9][0-9]{0,3})\.(0|[1-9][0-9]?)\.(0|[1-9][0-9]?)$ ]] \
             || fail "'$TAG' is not a release tag of the form vMAJOR.MINOR.PATCH."
           [[ "$INPUT_REBUILD" =~ ^([1-9][0-9]?)?$ ]] || fail "rebuild must be empty or a number from 1 to 99."
-          gh api "repos/$REPO/git/ref/tags/$TAG" --silent || fail "Tag $TAG does not exist."
-          gh release view "$TAG" --repo "$REPO" --json tagName --jq .tagName > /dev/null \
-            || fail "Tag $TAG has no GitHub release."
-          # The commit the tag points to (annotated tags are peeled).
-          SHA="$(gh api "repos/$REPO/commits/tags/$TAG" --jq .sha)"
-          [[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || fail "Could not resolve $TAG to a commit."
+          if [ -n "$CALL_SHA" ]; then
+            SHA="$CALL_SHA"
+          else
+            gh api "repos/$REPO/git/ref/tags/$TAG" --silent || fail "Tag $TAG does not exist."
+            gh release view "$TAG" --repo "$REPO" --json tagName --jq .tagName > /dev/null \
+              || fail "Tag $TAG has no GitHub release."
+            # The commit the tag points to (annotated tags are peeled).
+            SHA="$(gh api "repos/$REPO/commits/tags/$TAG" --jq .sha)"
+            [[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || fail "Could not resolve $TAG to a commit."
+          fi
+          # Also for the caller's commit: the environment "release" ships what is on main only.
           STATUS="$(gh api "repos/$REPO/compare/$SHA...main" --jq .status)"
           case "$STATUS" in
             ahead | identical) ;;
@@ -101,7 +139,7 @@ jobs:
             echo ""
             echo "| | |"
             echo "| --- | --- |"
-            echo "| Tag | \`$TAG\` |"
+            echo "| Tag | \`$TAG\`${CALL_SHA:+ (to be created by the release)} |"
             echo "| Commit | \`$SHA\` |"
             echo "| Rebuild | \`${INPUT_REBUILD:-none}\` |"
             echo "| Notarized macOS ZIP only | \`$ZIP_ONLY\` |"
@@ -169,13 +207,9 @@ jobs:
           ASC_API_KEY_ID: ${{ secrets.ASC_API_KEY_ID }}
           ASC_API_ISSUER_ID: ${{ secrets.ASC_API_ISSUER_ID }}
         run: bash scripts/apple/keychain.sh check ios
-      - uses: ./.github/actions/checkout-studylife
-      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+      - uses: ./.github/actions/setup-maui
         with:
-          dotnet-version: "10.0.x"
-      # Same single-target patch and workload pin as test-ios in ci-cd.yml (see the comments there).
-      - run: sed -i '' -E 's|<TargetFrameworks>[^<]*</TargetFrameworks>|<TargetFramework>net10.0-ios</TargetFramework>|' src/StudyLife.App/StudyLife.App.csproj
-      - run: dotnet workload install maui-ios --version 10.0.401
+          platform: ios
       - run: bash scripts/apple/install-xcodegen.sh
       - name: Build number
         id: build
@@ -290,13 +324,9 @@ jobs:
           ASC_API_ISSUER_ID: ${{ secrets.ASC_API_ISSUER_ID }}
           REQUIRE_DEVELOPER_ID: ${{ inputs.macos_zip_only }}
         run: bash scripts/apple/keychain.sh check macos
-      - uses: ./.github/actions/checkout-studylife
-      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+      - uses: ./.github/actions/setup-maui
         with:
-          dotnet-version: "10.0.x"
-      # Same single-target patch and workload pin as test-maccatalyst in ci-cd.yml.
-      - run: sed -i '' -E 's|<TargetFrameworks>[^<]*</TargetFrameworks>|<TargetFramework>net10.0-maccatalyst</TargetFramework>|' src/StudyLife.App/StudyLife.App.csproj
-      - run: dotnet workload install maui-maccatalyst --version 10.0.401
+          platform: maccatalyst
       - name: Build number
         id: build
         env:
@@ -342,7 +372,7 @@ jobs:
           UPLOAD_TIMEOUT_SECONDS: "1800"
         run: bash scripts/apple/upload-testflight.sh StudyAtrium-macos.pkg macos
       # keychain.sh setup leaves DEVELOPER_ID_IDENTITY empty without the Developer ID secrets;
-      # the ZIP is then ad-hoc signed and the release keeps the one ci-cd.yml attached.
+      # the ZIP is then ad-hoc signed and the release keeps the one release.yml built itself.
       - name: Notarized ZIP for the release?
         id: zip
         run: |
@@ -362,13 +392,15 @@ jobs:
         if: always()
         run: if [ -f scripts/apple/keychain.sh ]; then bash scripts/apple/keychain.sh cleanup; fi
 
-  # Replaces the release's ad-hoc signed StudyAtrium-macos.zip with the notarized one, signed the
-  # way ci-cd.yml signs release assets: a keyless Sigstore bundle (identity: this workflow on
-  # main) and a build provenance attestation, both uploaded next to the ZIP. No Apple secret
-  # and no checkout here; the only job with write access to the repository.
+  # Manual runs only: replaces the release's ad-hoc signed StudyAtrium-macos.zip with the notarized
+  # one, signed the way release.yml signs release assets: a keyless Sigstore bundle (identity:
+  # this workflow on main) and a build provenance attestation, both uploaded next to the ZIP. No
+  # Apple secret and no checkout here; the only job with write access to the repository. When
+  # release.yml calls this workflow the release does not exist yet; release.yml then takes the
+  # notarized-macos-zip artifact and attaches, signs and attests it with the other assets.
   publish-notarized-zip:
     needs: [resolve, testflight-macos]
-    if: needs.testflight-macos.outputs.notarized == 'true'
+    if: needs.testflight-macos.outputs.notarized == 'true' && inputs.sha == ''
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:

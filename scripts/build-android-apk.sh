@@ -1,8 +1,9 @@
 #!/bin/bash
 # Builds, signs and verifies the Android APK with a given keystore and app version. CI uses it
-# twice (.github/workflows/ci-cd.yml): release-android signs with the release key from the
-# repository secrets, test-android with a throwaway key generated on the runner, so a pull
-# request exercises the exact signing path a release takes.
+# twice: build-android of .github/workflows/release.yml signs with the release key from the
+# repository secrets, test-android of ci-cd.yml with a throwaway key generated on the runner, so
+# a pull request exercises the exact signing path a release takes. The release workflow also asks
+# it (version-code) whether a version fits the scheme below, before anything is built.
 #
 # Android installs an APK as an update only when its signing certificate matches the installed
 # one and its versionCode is higher. Hence one fixed release key, and a versionCode derived
@@ -15,7 +16,7 @@
 # all used versionCode 1.
 #
 # Usage, from the repo root, with ./studylife checked out and the csproj already reduced to
-# the single net10.0-android target (see test-android in ci-cd.yml):
+# the single net10.0-android target (see test-android in ci-cd.yml and the setup-maui action):
 #
 #   scripts/build-android-apk.sh version-code 1.8.28   # prints 10828
 #   scripts/build-android-apk.sh build                 # builds StudyAtrium-android.apk
