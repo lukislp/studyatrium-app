@@ -239,7 +239,7 @@ class AndroidWidgetStringsTests(unittest.TestCase):
 
     def test_the_provider_uses_the_resources_and_the_app_language(self):
         text = PROVIDER.read_text(encoding="utf-8")
-        for fragment in ("Resource.Plurality.widget_days", "LocalizedContext(context, s.Language)",
+        for fragment in ("Resource.Plurals.widget_days", "LocalizedContext(context, s.Language)",
                          'GetString("language")', 'Label = "@string/widget_label"'):
             with self.subTest(fragment=fragment):
                 self.assertIn(fragment, text)

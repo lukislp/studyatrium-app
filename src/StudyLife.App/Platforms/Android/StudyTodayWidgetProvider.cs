@@ -195,7 +195,7 @@ public class StudyTodayWidgetProvider : AppWidgetProvider
         try
         {
             var configuration = new global::Android.Content.Res.Configuration(context.Resources!.Configuration);
-            configuration.SetLocale(new Java.Util.Locale(language[..2].ToLowerInvariant()));
+            configuration.SetLocale(Java.Util.Locale.ForLanguageTag(language[..2].ToLowerInvariant()));
             return context.CreateConfigurationContext(configuration) ?? context;
         }
         catch
@@ -214,7 +214,7 @@ public class StudyTodayWidgetProvider : AppWidgetProvider
 
     /// <summary>"1 day" / "5 days" with the plural rules of the language (widget_days).</summary>
     private static string Days(Context texts, int days) =>
-        string.Format(texts.Resources!.GetQuantityString(Resource.Plurality.widget_days, days), days);
+        string.Format(texts.Resources!.GetQuantityString(Resource.Plurals.widget_days, days), days);
 
     private static string FormatNext(DateTimeOffset start, string? language)
     {
