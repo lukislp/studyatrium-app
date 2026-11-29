@@ -262,6 +262,9 @@ public static class HomeWidgetSnapshot
         {
             json.WriteStartObject();
             json.WriteString("day", now.ToString("yyyy-MM-dd"));
+            // The app's UI language: the widgets (their own process, with the phone's language) show
+            // this one, so the widget never mixes the app's language with the system's.
+            json.WriteString("language", LocalDate.Language);
             json.WriteNumber("todayMinutes", todayMinutes);
             json.WriteNumber("weekMinutes", weekMinutes);
             json.WriteNumber("weeklyGoalMinutes", weeklyGoalMinutes);
