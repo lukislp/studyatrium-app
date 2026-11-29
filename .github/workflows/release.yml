@@ -1,0 +1,483 @@
+name: Release
+
+# The only way a release is made: Actions -> "Release" -> Run workflow (branch main), then approve
+# the deployments of the environment "release". A push to main releases nothing (ci-cd.yml only
+# tests). The run releases the commit it was started on - the head of main at that moment - and
+# nothing else:
+#
+#   gate ........ the test-* jobs of ci-cd.yml succeeded for this exact commit (no re-run)
+#   version ..... lktec-bot, dry run: the version the Conventional Commits since the last release
+#                 give this commit; nothing releasable ends the run here, cleanly
+#   guard ....... the version fits the build number scheme (scripts/build-android-apk.sh)
+#   build-* ..... release-signed Android APK, ad-hoc signed Mac ZIP, Windows ZIP at that version
+#   apple ....... apple-testflight.yml: iPhone + Mac build, TestFlight upload (owner approval)
+#   release ..... lktec-bot: tag and GitHub release at exactly this commit, only after all of the
+#                 above succeeded
+#   release-assets: the builds, their Sigstore signatures and the provenance go onto the release
+#
+# So a tag and a release exist only for a version that is in TestFlight. README, "Releasing (maintainers)".
+on:
+  workflow_dispatch:
+
+# One release chain at a time; a second run waits instead of racing the first for the tag.
+concurrency:
+  group: studylife-app-release-chain
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      checks: read
+    steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        with:
+          egress-policy: block
+          allowed-endpoints: >
+            api.github.com:443
+            github.com:443
+      - name: Only from main
+        run: |
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo "::error::A release is started from the branch main, not from $GITHUB_REF."
+            exit 1
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      # The required checks are the test-* jobs of ci-cd.yml at this commit (scripts/ci/verify-ci.sh).
+      - name: CI succeeded for this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/ci/verify-ci.sh "$GITHUB_SHA"
+
+  # Dry run: works out the next version from the Conventional Commits (rules in
+  # .github/lktec-bot.yml) for exactly this commit and creates nothing. The `release` job at the
+  # end cuts the tag at the same commit; in between, main may move on without affecting it.
+  version:
+    needs: [gate]
+    permissions:
+      contents: read
+      actions: read
+    uses: lukislp/lktec-bot/.github/workflows/release.yml@1a1eaa0ceb58e998e25eb1b9002831f00305aa74 # v0.14.0
+    with:
+      dry-run: true
+      sha: ${{ github.sha }}
+    secrets:
+      app-id: ${{ secrets.LKTEC_BOT_APP_ID }}
+      private-key: ${{ secrets.LKTEC_BOT_PRIVATE_KEY }}
+
+  # Stops the chain before any build when there is nothing to release, or when the version does
+  # not fit the build number (CFBundleVersion and Android versionCode: major * 10000 + minor * 100
+  # + patch; minor and patch must stay below 100). The formula lives in
+  # scripts/build-android-apk.sh only; this job asks it.
+  guard:
+    needs: [version]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      proceed: ${{ steps.scheme.outputs.proceed }}
+    steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        with:
+          egress-policy: block
+          allowed-endpoints: >
+            api.github.com:443
+            github.com:443
+      - name: Nothing to release
+        if: needs.version.outputs.released != 'true'
+        env:
+          DECISION: ${{ needs.version.outputs.decision }}
+        run: |
+          {
+            echo "### Nothing to release"
+            echo ""
+            echo "No Conventional Commit since the last release asks for one at \`$GITHUB_SHA\` (decision: \`$DECISION\`)."
+            echo "No build was started and nothing was uploaded."
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: needs.version.outputs.released == 'true'
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: The version fits the build number scheme
+        id: scheme
+        if: needs.version.outputs.released == 'true'
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          code="$(bash scripts/build-android-apk.sh version-code "$VERSION")"
+          echo "proceed=true" >> "$GITHUB_OUTPUT"
+          {
+            echo "### Releasing $VERSION"
+            echo ""
+            echo "| | |"
+            echo "| --- | --- |"
+            echo "| Version | \`$VERSION\` |"
+            echo "| Commit | \`$GITHUB_SHA\` |"
+            echo "| Build number | \`$code\` |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # The release APK, built at the version the dry run determined (ApplicationDisplayVersion =
+  # versionName, ApplicationVersion = versionCode) and signed with the project's own release key,
+  # so every release installs as an update over the previous one. Android only accepts an update
+  # when the signing certificate is identical and the versionCode is higher. Secrets (README,
+  # "Android release signing"): ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD,
+  # ANDROID_KEY_ALIAS and the optional ANDROID_KEY_PASSWORD (defaults to the keystore password).
+  # A missing secret fails this job and with it the release - a debug-signed APK is never
+  # published.
+  build-android:
+    needs: [guard, version]
+    if: needs.guard.outputs.proceed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        with:
+          egress-policy: block
+          allowed-endpoints: >
+            *.githubapp.com:443
+            *.blob.core.windows.net:443
+            aka.ms:443
+            api.github.com:443
+            api.nuget.org:443
+            builds.dotnet.microsoft.com:443
+            crl3.digicert.com:80
+            dc.services.visualstudio.com:443
+            github.com:22
+            github.com:443
+            release-assets.githubusercontent.com:443
+            results-receiver.actions.githubusercontent.com:443
+            run-actions-*.actions.githubusercontent.com:443
+            token.actions.githubusercontent.com:443
+            tuf-repo-cdn.sigstore.dev:443
+            uploads.github.com:443
+      - name: Release keystore configured?
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          missing=""
+          [ -n "$ANDROID_KEYSTORE_BASE64" ] || missing="$missing ANDROID_KEYSTORE_BASE64"
+          [ -n "$ANDROID_KEYSTORE_PASSWORD" ] || missing="$missing ANDROID_KEYSTORE_PASSWORD"
+          [ -n "$ANDROID_KEY_ALIAS" ] || missing="$missing ANDROID_KEY_ALIAS"
+          if [ -n "$missing" ]; then
+            echo "::error::Release signing secrets missing:$missing. No release is published without a release-signed APK (README, \"Android release signing\")."
+            exit 1
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: ./.github/actions/setup-maui
+        with:
+          platform: android
+      # The script decodes the keystore into RUNNER_TEMP, deletes it on exit, and fails on a debug
+      # certificate or a version mismatch; the job summary lists the signer certificate's SHA-256.
+      - name: Build, sign and verify the release APK
+        env:
+          APP_VERSION: ${{ needs.version.outputs.version }}
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          APK_OUTPUT: StudyAtrium-android.apk
+          APK_SUMMARY_TITLE: release
+        run: bash scripts/build-android-apk.sh build
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: StudyAtrium-android
+          path: StudyAtrium-android.apk
+          if-no-files-found: error
+          retention-days: 5
+
+  # The StudyAtrium-macos.zip release asset: the same build and inside-out signing as
+  # test-maccatalyst, ad hoc with the hardened runtime and the release version - no Apple secret
+  # (Gatekeeper treats the app as unsigned). When the Developer ID secrets are set, the Apple
+  # job below also notarizes a ZIP and release-assets uses that one instead.
+  build-macos:
+    needs: [guard, version]
+    if: needs.guard.outputs.proceed == 'true'
+    runs-on: macos-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        with:
+          egress-policy: block
+          allowed-endpoints: >
+            *.githubapp.com:443
+            *.blob.core.windows.net:443
+            aka.ms:443
+            api.github.com:443
+            api.nuget.org:443
+            builds.dotnet.microsoft.com:443
+            crl3.digicert.com:80
+            dc.services.visualstudio.com:443
+            github.com:22
+            github.com:443
+            release-assets.githubusercontent.com:443
+            results-receiver.actions.githubusercontent.com:443
+            run-actions-*.actions.githubusercontent.com:443
+            token.actions.githubusercontent.com:443
+            tuf-repo-cdn.sigstore.dev:443
+            uploads.github.com:443
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: ./.github/actions/setup-maui
+        with:
+          platform: maccatalyst
+      - name: Build, sign ad hoc and launch-check the Mac app
+        env:
+          SIGN_MODE: adhoc
+          APP_VERSION: ${{ needs.version.outputs.version }}
+        run: bash scripts/apple/release-maccatalyst.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: StudyAtrium-macos
+          path: StudyAtrium-macos.zip
+          if-no-files-found: error
+          retention-days: 5
+
+  build-windows:
+    needs: [guard]
+    if: needs.guard.outputs.proceed == 'true'
+    runs-on: windows-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        with:
+          # audit, not block: same as test-windows in ci-cd.yml (harden-runner >= 2.20 enforces the
+          # block on Windows runners too, and the agent's DNS setup failed there on 2026-09-23;
+          # the list below is the Linux jobs' list and is not known to be complete for Windows).
+          egress-policy: audit
+          allowed-endpoints: >
+            *.githubapp.com:443
+            *.blob.core.windows.net:443
+            aka.ms:443
+            api.github.com:443
+            api.nuget.org:443
+            builds.dotnet.microsoft.com:443
+            crl3.digicert.com:80
+            dc.services.visualstudio.com:443
+            fulcio.sigstore.dev:443
+            github.com:22
+            github.com:443
+            rekor.sigstore.dev:443
+            release-assets.githubusercontent.com:443
+            results-receiver.actions.githubusercontent.com:443
+            run-actions-*.actions.githubusercontent.com:443
+            timestamp.sigstore.dev:443
+            token.actions.githubusercontent.com:443
+            tuf-repo-cdn.sigstore.dev:443
+            uploads.github.com:443
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: ./.github/actions/setup-maui
+        with:
+          platform: windows
+      - uses: ./.github/actions/build-windows-zip
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: StudyAtrium-windows
+          path: StudyAtrium-windows.zip
+          if-no-files-found: error
+          retention-days: 5
+
+  # iPhone app (with the Apple Watch app) and Mac app to TestFlight, after the owner approved the
+  # environment "release" (the approval is asked inside the called workflow, on its two jobs).
+  # Runs after the other builds, so a failed build never leaves an upload behind: App Store
+  # Connect does not accept the same build number twice. See apple-testflight.yml.
+  apple:
+    needs: [guard, version, build-android, build-macos, build-windows]
+    if: needs.guard.outputs.proceed == 'true'
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    # Only a ceiling: a called workflow cannot ask for more than its caller grants, and the
+    # called file also contains the manual-only job publish-notarized-zip, which signs and
+    # writes to a release. That job does not run here (the release does not exist yet), and
+    # every job that holds Apple secrets sets contents: read itself.
+    uses: ./.github/workflows/apple-testflight.yml
+    with:
+      sha: ${{ github.sha }}
+      version: ${{ needs.version.outputs.version }}
+    # The Apple secrets belong to the environment "release" of the called jobs; inherit makes
+    # sure they reach them through the workflow call.
+    secrets: inherit
+
+  # Tags and publishes the GitHub release at exactly the commit that was built and uploaded.
+  # The assets are attached by release-assets below.
+  release:
+    needs: [guard, version, build-android, build-macos, build-windows, apple]
+    if: needs.guard.outputs.proceed == 'true'
+    permissions:
+      contents: read
+      actions: read
+    uses: lukislp/lktec-bot/.github/workflows/release.yml@1a1eaa0ceb58e998e25eb1b9002831f00305aa74 # v0.14.0
+    with:
+      sha: ${{ github.sha }}
+    secrets:
+      app-id: ${{ secrets.LKTEC_BOT_APP_ID }}
+      private-key: ${{ secrets.LKTEC_BOT_PRIVATE_KEY }}
+
+  # TestFlight has the build but no release exists: fail loudly so the owner acts. A failed
+  # `release` job lands here too (its outputs are empty then).
+  release-check:
+    needs: [version, apple, release]
+    if: always() && needs.apple.result == 'success' && needs.release.outputs.released != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: The release was not made
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+          RESULT: ${{ needs.release.result }}
+          DECISION: ${{ needs.release.outputs.decision }}
+        run: |
+          msg="Version $VERSION ($GITHUB_SHA) is in TestFlight, but no release was made (release job: $RESULT, decision: '${DECISION:-none}'). Do not start a new Release run for this version: App Store Connect already has its build number. If the release job failed, use \"Re-run failed jobs\" on this run; otherwise tag and release the commit by hand."
+          echo "::error::$msg"
+          {
+            echo "### Release missing after TestFlight upload"
+            echo ""
+            echo "$msg"
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit 1
+
+  # Attaches the build artifacts to the release the job above created, then signs them and
+  # attaches the build provenance.
+  release-assets:
+    needs: [version, apple, release]
+    if: needs.release.outputs.released == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      # Keyless signing + build provenance for the release assets (see the last steps).
+      id-token: write
+      attestations: write
+    steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        with:
+          egress-policy: block
+          allowed-endpoints: >
+            *.githubapp.com:443
+            *.blob.core.windows.net:443
+            aka.ms:443
+            api.github.com:443
+            api.nuget.org:443
+            builds.dotnet.microsoft.com:443
+            crl3.digicert.com:80
+            dc.services.visualstudio.com:443
+            fulcio.sigstore.dev:443
+            github.com:22
+            github.com:443
+            registry.npmjs.org:443
+            rekor.sigstore.dev:443
+            release-assets.githubusercontent.com:443
+            results-receiver.actions.githubusercontent.com:443
+            run-actions-*.actions.githubusercontent.com:443
+            timestamp.sigstore.dev:443
+            token.actions.githubusercontent.com:443
+            tuf-repo-cdn.sigstore.dev:443
+            uploads.github.com:443
+      # The APK, ZIP and version above were built for the version the dry run predicted; the
+      # release is pinned to the same commit, so the two must agree.
+      - name: Check the released version against the builds'
+        env:
+          PREDICTED: ${{ needs.version.outputs.version }}
+          PUBLISHED: ${{ needs.release.outputs.version }}
+        run: |
+          if [ "$PREDICTED" != "$PUBLISHED" ]; then
+            echo "::error::Released $PUBLISHED, but the assets were built as $PREDICTED."
+            exit 1
+          fi
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: StudyAtrium-*
+          path: release-assets
+          merge-multiple: true
+      # With the Developer ID secrets, apple-testflight.yml notarized the Mac ZIP: it takes the
+      # place of the ad-hoc signed one, and is signed and attested below like the other assets.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: needs.apple.outputs.notarized == 'true'
+        with:
+          name: notarized-macos-zip
+          path: release-assets
+      - name: Attach the release assets
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.release.outputs.tag }}
+          NOTARIZED: ${{ needs.apple.outputs.notarized }}
+        run: |
+          set -euo pipefail
+          mac_label='macOS (Mac Catalyst, unsigned for Gatekeeper - right-click "Open" once, or xattr -cr)'
+          if [ "$NOTARIZED" = "true" ]; then
+            mac_label='macOS (Mac Catalyst, Developer ID signed and notarized)'
+          fi
+          gh release upload "$TAG" --clobber \
+            "release-assets/StudyAtrium-android.apk#Android (.apk, release-signed, sideload - updates install over the previous release)" \
+            "release-assets/StudyAtrium-macos.zip#$mac_label" \
+            "release-assets/StudyAtrium-windows.zip#Windows (unsigned - SmartScreen warning expected, click \"More info\" -> \"Run anyway\")"
+      # Signed release assets (OpenSSF Scorecard "Signed-Releases"): a keyless Sigstore
+      # signature bundle per asset plus one GitHub build-provenance attestation, uploaded next
+      # to the assets so a download can be verified offline:
+      #   cosign verify-blob --bundle <asset>.sigstore.json \
+      #     --certificate-identity-regexp '^https://github.com/lukislp/studylife-app/' \
+      #     --certificate-oidc-issuer https://token.actions.githubusercontent.com <asset>
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+      - name: Sign the release assets and attach the signature bundles
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.release.outputs.tag }}
+        run: |
+          for f in release-assets/StudyAtrium-*; do
+            cosign sign-blob --yes --bundle "$f.sigstore.json" "$f"
+            cosign verify-blob --bundle "$f.sigstore.json" \
+              --certificate-identity-regexp '^https://github.com/lukislp/studylife-app/\.github/workflows/release\.yml@refs/heads/main$' \
+              --certificate-oidc-issuer https://token.actions.githubusercontent.com "$f"
+            gh release upload "$TAG" "$f.sigstore.json" --clobber
+          done
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        id: provenance
+        with:
+          subject-path: |
+            release-assets/StudyAtrium-*
+      - name: Attach the build provenance to the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.release.outputs.tag }}
+          BUNDLE: ${{ steps.provenance.outputs.bundle-path }}
+        run: |
+          cp "$BUNDLE" provenance.intoto.jsonl
+          gh release upload "$TAG" provenance.intoto.jsonl --clobber

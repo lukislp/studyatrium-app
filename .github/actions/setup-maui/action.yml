@@ -1,0 +1,73 @@
+name: Set up the MAUI toolchain for one platform
+description: >
+  Checks out the pinned StudyAtrium client into ./studylife, installs .NET 10, reduces the app
+  project to the single target framework of the platform and installs that platform's MAUI
+  workload at the pinned workload set. The one place that knows the target frameworks and the
+  workload set; every build and test job of ci-cd.yml, release.yml and apple-testflight.yml
+  uses it. The repository itself must be checked out first.
+
+inputs:
+  platform:
+    description: android, ios, maccatalyst or windows.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - uses: ./.github/actions/checkout-studylife
+    - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+      with:
+        dotnet-version: "10.0.x"
+    # maui-ios/maui-maccatalyst aren't even installable on Linux ("Workload ID maui-ios isn't
+    # supported on this platform"), so installing every workload everywhere can't work. A
+    # -p:TargetFrameworks=/-p:TargetFramework= command-line override was tried next - those are
+    # *global* MSBuild properties, so they also propagate into the referenced
+    # StudyLife.Client/StudyLife.Shared projects (plain net10.0 libraries, not MAUI
+    # multi-targeted) and corrupt their restore. Reducing <TargetFrameworks> (plural) to one
+    # item was tried after that - restore then worked, but Publish itself still refused ("targets
+    # multiple frameworks"), because the plural element name alone keeps the SDK in
+    # cross-targeting/outer-build mode regardless of list length. Renaming the element to the
+    # *singular* <TargetFramework> sidesteps all of this: a real single-targeted project needs no
+    # outer/inner build split and no command-line selection at all, and it's still just a local
+    # edit to this one file.
+    #
+    # Windows: the TFM is added by a *second*, conditional <TargetFrameworks> element (only
+    # active when IsOSPlatform('windows')) that appends onto the first via $(TargetFrameworks).
+    # Converting only that second line to singular <TargetFramework> left the first (still
+    # plural, still listing android;ios;maccatalyst) in place too - restore ended up using that
+    # stale plural list instead of the intended windows-only target. Deleting the first line
+    # outright removes the ambiguity: only the singular declaration remains.
+    - name: Restrict the app project to one target framework
+      shell: bash
+      env:
+        PLATFORM: ${{ inputs.platform }}
+        CSPROJ: src/StudyLife.App/StudyLife.App.csproj
+      run: |
+        set -euo pipefail
+        # BSD/macOS sed requires -i to take an explicit backup-suffix argument (even '').
+        if [ "$(uname)" = Darwin ]; then inplace=(-i ''); else inplace=(-i); fi
+        if [ "$PLATFORM" = windows ]; then
+          sed "${inplace[@]}" -E \
+            -e '/<TargetFrameworks>net10\.0-android;net10\.0-ios;net10\.0-maccatalyst<\/TargetFrameworks>/d' \
+            -e 's|<TargetFrameworks (Condition="[^"]*")>\$\(TargetFrameworks\);net10\.0-windows10\.0\.19041\.0</TargetFrameworks>|<TargetFramework \1>net10.0-windows10.0.19041.0</TargetFramework>|' \
+            "$CSPROJ"
+        else
+          case "$PLATFORM" in
+            android | ios | maccatalyst) ;;
+            *) echo "::error::unknown platform '$PLATFORM'"; exit 1 ;;
+          esac
+          sed "${inplace[@]}" -E "s|<TargetFrameworks>[^<]*</TargetFrameworks>|<TargetFramework>net10.0-$PLATFORM</TargetFramework>|" "$CSPROJ"
+        fi
+    # Pinned to a workload set: an unpinned install takes whatever set was published last, so the
+    # same commit could build against different platform packs from one day to the next. Every
+    # job uses this one set; raise it here. Workload set 10.0.401.1 (2026-09-28) moved
+    # microsoft.net.sdk.maccatalyst to 27.0.10722, which hard-requires Xcode 27.0 - but
+    # macos-latest (macos-26-arm64) still ships Xcode 26.6 as its newest Xcode, so an unpinned
+    # install fails at publish with "requires Xcode 27.0". 10.0.401 (maccatalyst 26.5.10318) is
+    # the last set that builds on that image. Drop the pin once the runner image lists an Xcode
+    # 27.x under /Applications.
+    - name: Install the MAUI workload
+      shell: bash
+      env:
+        PLATFORM: ${{ inputs.platform }}
+      run: dotnet workload install "maui-$PLATFORM" --version 10.0.401

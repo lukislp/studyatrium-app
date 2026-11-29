@@ -20,7 +20,9 @@ modules:
     # ones: minor and patch updates are armed, including the studylife.version pin.
     renovate: true
   # Tags and publishes a release from the Conventional Commits on the default branch (see
-  # docs/modules/release.md in lukislp/lktec-bot).
+  # docs/modules/release.md in lukislp/lktec-bot). Only the manually started workflow
+  # .github/workflows/release.yml runs it (dry run first, the real run after TestFlight);
+  # a push to main does not release.
   release:
     enabled: true
     mode: tag
