@@ -18,7 +18,8 @@
 #                                         REQUIRE_DEVELOPER_ID=true makes them mandatory)
 #   APPLE_PROFILE_IOS_BASE64            App Store profiles, base64 (ios only) for
 #   APPLE_PROFILE_IOS_WIDGETS_BASE64      app.studylife.mobile, .widgets, .share,
-#   APPLE_PROFILE_IOS_SHARE_BASE64        .watchkitapp and .watchkitapp.widgets
+#   APPLE_PROFILE_IOS_SHARE_BASE64        .intents (App Intents extension, Siri queries),
+#   APPLE_PROFILE_IOS_INTENTS_BASE64      .watchkitapp and .watchkitapp.widgets
 #   APPLE_PROFILE_WATCH_BASE64
 #   APPLE_PROFILE_WATCH_WIDGETS_BASE64
 #   APPLE_PROFILE_MAC_BASE64            Mac Catalyst App Store profile (macos only)
@@ -46,7 +47,7 @@ fail() { echo "::error::$*" >&2; exit 1; }
 required_secrets() {
   local common="APPLE_TEAM_ID APPLE_DISTRIBUTION_P12_BASE64 APPLE_DISTRIBUTION_P12_PASSWORD ASC_API_KEY_P8_BASE64 ASC_API_KEY_ID ASC_API_ISSUER_ID"
   case "$1" in
-    ios) echo "$common APPLE_PROFILE_IOS_BASE64 APPLE_PROFILE_IOS_WIDGETS_BASE64 APPLE_PROFILE_IOS_SHARE_BASE64 APPLE_PROFILE_WATCH_BASE64 APPLE_PROFILE_WATCH_WIDGETS_BASE64" ;;
+    ios) echo "$common APPLE_PROFILE_IOS_BASE64 APPLE_PROFILE_IOS_WIDGETS_BASE64 APPLE_PROFILE_IOS_SHARE_BASE64 APPLE_PROFILE_IOS_INTENTS_BASE64 APPLE_PROFILE_WATCH_BASE64 APPLE_PROFILE_WATCH_WIDGETS_BASE64" ;;
     macos) echo "$common APPLE_MAC_INSTALLER_P12_BASE64 APPLE_MAC_INSTALLER_P12_PASSWORD APPLE_PROFILE_MAC_BASE64" ;;
     *) fail "unknown platform '$1' (ios or macos)" ;;
   esac
@@ -174,6 +175,7 @@ setup() {
     install_profile APPLE_PROFILE_IOS_BASE64 app.mobileprovision
     install_profile APPLE_PROFILE_IOS_WIDGETS_BASE64 widgets.mobileprovision
     install_profile APPLE_PROFILE_IOS_SHARE_BASE64 share.mobileprovision
+    install_profile APPLE_PROFILE_IOS_INTENTS_BASE64 intents.mobileprovision
     install_profile APPLE_PROFILE_WATCH_BASE64 watchkitapp.mobileprovision
     install_profile APPLE_PROFILE_WATCH_WIDGETS_BASE64 watchkitapp-widgets.mobileprovision
   else

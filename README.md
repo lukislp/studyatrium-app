@@ -85,6 +85,7 @@ CI and releases, never a local build.
 | Username + password sign-in (when the server allows it) | ✓ | ✓ directly in the app, no browser sheet (see below) |
 | Lock screen / Dynamic Island focus timer (Live Activity) | ✗ | ✓ (iOS; local updates on any tier, remote push updates while the app is fully closed need paid signing - see below) |
 | Siri/Shortcuts "Open Focus" | ✗ | ✓ (iOS, navigates straight to the focus page) |
+| Siri/Shortcuts streak, today, this week | ✗ | ✓ (iOS, answered from the widget snapshot, also with the app closed; see [Siri and Shortcuts](#siri-and-shortcuts)) |
 | Home screen widget (today's study time, streak) | ✗ | ✓ (iOS/Android) |
 | Share sheet → new note | ✗ | ✓ (share any text from another app directly into a StudyAtrium note) |
 | Study readiness score + sleep consistency (Dashboard) | ✗ | ✓ (iOS, via Apple HealthKit - Heart Rate Variability + Sleep Analysis, read-only, on-device only) |
@@ -472,7 +473,7 @@ zips it with `ditto -c -k --sequesterRsrc --keepParent`, unpacks that ZIP again 
 three checks on the unpacked app. Its SHA-256 is in the job summary of both jobs.
 
 No Developer ID provisioning profile is needed: the Mac app uses no capability that requires
-one (push, App Groups, HealthKit, Associated Domains and the widget/share/watch extensions
+one (push, App Groups, HealthKit, Associated Domains and the widget/share/App Intents/watch extensions
 exist on iOS only; the Mac build is a single bundle).
 
 *Verifying the notarized ZIP on a Mac:*
@@ -524,6 +525,7 @@ the App Group is `group.app.studylife.mobile`):
 | `app.studylife.mobile` | iOS app, also the Mac Catalyst app (same ID, one App Store Connect record with iOS and macOS) | App Groups, Push Notifications, HealthKit |
 | `app.studylife.mobile.widgets` | widgets / Live Activity extension | App Groups |
 | `app.studylife.mobile.share` | share extension | App Groups |
+| `app.studylife.mobile.intents` | App Intents extension (Siri streak/today/week with the app closed) | App Groups |
 | `app.studylife.mobile.watchkitapp` | Apple Watch app | App Groups |
 | `app.studylife.mobile.watchkitapp.widgets` | watch complications | App Groups |
 
@@ -541,7 +543,7 @@ profile does not grant a declared entitlement.
 | Apple Distribution certificate | iOS app + bundles, Mac TestFlight app | 1 year |
 | Mac Installer Distribution certificate (common name "3rd Party Mac Developer Installer") | the TestFlight `.pkg` | 1 year |
 | Developer ID Application certificate (optional; required for `macos_zip_only`) | notarized `StudyAtrium-macos.zip` | several years (see the portal) |
-| App Store profiles (iOS) for the five bundle IDs above | iOS | 1 year, or until the certificate is revoked |
+| App Store profiles (iOS) for the six bundle IDs above | iOS | 1 year, or until the certificate is revoked |
 | Mac Catalyst App Store profile for `app.studylife.mobile` | Mac TestFlight | 1 year |
 | App Store Connect API key, role **Developer** (team key) | TestFlight upload (`altool`) and notarization (`notarytool`) | until revoked |
 
@@ -563,6 +565,7 @@ file):
 | `APPLE_PROFILE_IOS_BASE64` | profile for `app.studylife.mobile` (iOS App Store) | `testflight-ios` |
 | `APPLE_PROFILE_IOS_WIDGETS_BASE64` | profile for `app.studylife.mobile.widgets` | `testflight-ios` |
 | `APPLE_PROFILE_IOS_SHARE_BASE64` | profile for `app.studylife.mobile.share` | `testflight-ios` |
+| `APPLE_PROFILE_IOS_INTENTS_BASE64` | profile for `app.studylife.mobile.intents` (App Intents extension) | `testflight-ios` |
 | `APPLE_PROFILE_WATCH_BASE64` | profile for `app.studylife.mobile.watchkitapp` | `testflight-ios` |
 | `APPLE_PROFILE_WATCH_WIDGETS_BASE64` | profile for `app.studylife.mobile.watchkitapp.widgets` | `testflight-ios` |
 | `APPLE_PROFILE_MAC_BASE64` | Mac Catalyst App Store profile for `app.studylife.mobile` | `testflight-macos` |
@@ -598,7 +601,7 @@ fails at the end of the job with App Store Connect's duplicate-build error, and 
 points to `rebuild`.
 
 **Renewals.** Apple Distribution and Mac Installer certificates expire after a year; create new
-ones, regenerate all six profiles (a profile is bound to its certificate), and replace the
+ones, regenerate all seven profiles (a profile is bound to its certificate), and replace the
 `.p12`, password and profile secrets. Profiles alone also expire yearly - regenerate and
 replace them. The Developer ID certificate lives longer and needs no profile (see "Rotating
 the Developer ID certificate" above). The API key stays valid until it is revoked.
@@ -775,6 +778,39 @@ the `case` in `scripts/store-screenshots/capture.sh` and the workflow's `languag
   dialog. A sheet that cannot be shown throws, so the client shows its error text.
 - `Services/NativeTelemetry.cs` + `Services/TelemetryBridge.cs` — back the studylife repo's
   `INativeTelemetry`/`IClientPlatform` (see "Telemetry (native)" below).
+
+### Siri and Shortcuts
+
+Four App Shortcuts, registered without any setup in the Shortcuts app (German and English
+phrases): open the focus timer, and ask for the study streak, today's and this week's study time.
+
+| Shortcut | Intent | Runs in | Why there |
+| --- | --- | --- | --- |
+| Open focus timer | `StudyLifeOpenFocusIntent` (`native/ios-liveactivity/TimerControlIntent.swift`) | the app (`openAppWhenRun`) | it navigates the .NET app to `/focus`; an app extension may not open the app this way |
+| Streak, today, this week | `StudyLifeStreakQueryIntent`, `StudyLifeTodayQueryIntent`, `StudyLifeWeekQueryIntent` (`native/ios-intents/StudyStatsQueryIntents.swift`) | the App Intents extension `app.studylife.mobile.intents` when the app is not in the foreground | read-only answers from the widget snapshot in the App Group; no .NET needed |
+
+- **Why an extension.** For an intent that does not open the app, iOS otherwise launches the app
+  process in the background. The .NET MAUI startup takes longer than Siri waits, so with the app
+  closed Siri answered "App-Kurzbefehl kann nicht ausgeführt werden" (device test 2026-11-29). An
+  App Intents extension is a small Swift process; iOS prefers it for a background intent (Apple,
+  "Configuring the runtime behavior of your app intents").
+- **One source, two bundles.** `StudyStatsQueryIntents.swift` is compiled into the extension
+  (`StudyLifeIntentsShell` in `native/ios-signing/project.yml`) and into the app's Swift library
+  (`native/ios-liveactivity/build.sh`), because the app's provider names the query types. No copy of
+  the code exists. The extension's only other file is its `@main` entry point.
+- **One provider, in the app.** `StudyLifeAppShortcuts` (`native/ios-liveactivity/StudyLifeAppShortcuts.swift`)
+  is compiled into the app only. It has to be where "Open focus timer" can run, and an app has one
+  provider. The widget extension no longer compiles the queries or the provider.
+- **Data.** The extension reads `widget-snapshot.json` from `group.app.studylife.mobile`, the same file
+  the widgets show (`Services/HomeWidgetSnapshot.cs` writes it on every app contact). It never makes
+  a network call, so the answer is as of the last app contact (counters reset at the day and week
+  rollover). Without a snapshot it asks the user to open StudyAtrium once.
+- **Build and release.** The extension is an ExtensionKit extension, so Xcode embeds it under
+  `StudyLife.App.app/Extensions/` (not `PlugIns/`). `scripts/apple/release-ios.sh` copies it into the
+  IPA, fails if it is missing, has no `Metadata.appintents` or is not an App Intents extension, and
+  signs it with the App Group entitlement (`scripts/apple/entitlements/ios-extension.plist`). iOS
+  only: the Mac Catalyst app ships no extensions. `scripts/apple/test_intents_extension.py` (CI)
+  checks the wiring.
 
 ## Telemetry (native)
 
@@ -1037,16 +1073,17 @@ separately from the web UI:
   "5 days"); the widget extension declares them in `CFBundleLocalizations` there. The Live Activity, the
   Siri and Shortcuts answers and the Watch catalogs hold English (the key) and German; every other language
   shows the English text there.
-- **Siri and Shortcuts answers** (App Intents): the same keys, in the widget catalog for the extension
-  and in `src/StudyLife.App/Platforms/iOS/de.lproj/Localizable.strings` for the app process. Siri's
+- **Siri and Shortcuts answers** (App Intents): the same keys, in the widget catalog (focus and Live
+  Activity intents), in `native/ios-intents/Localizable.xcstrings` (the stat queries, App Intents
+  extension) and in `src/StudyLife.App/Platforms/iOS/de.lproj/Localizable.strings` for the app process. Siri's
   spoken trigger phrases are the one exception: they are written inline in `StudyLifeAppShortcuts`
-  (`native/ios-liveactivity/TimerControlIntent.swift`), German and English only, with several wordings per
+  (`native/ios-liveactivity/StudyLifeAppShortcuts.swift`), German and English only, with several wordings per
   shortcut (open focus, streak, today, this week), each containing the app name exactly once.
 - **Permission prompts, home-screen shortcuts and the calendar file type name**: the 26
   `Platforms/iOS/<language>.lproj/InfoPlist.strings` files.
 - `scripts/apple/test_localization.py` (CI) checks that every catalog entry has a German translation
   with matching placeholders, that every localised literal in the Swift sources has an entry, that the
-  app's `Localizable.strings` equals the widget catalog and that no German text is left in the views.
+  app's `Localizable.strings` equals the extension catalogs and that no German text is left in the views.
   `scripts/apple/test_widget_languages.py` checks that every widget text exists in all 26 languages on
   both platforms (iOS catalog and Android resources), with the plural variants each language needs and
   the same placeholders.

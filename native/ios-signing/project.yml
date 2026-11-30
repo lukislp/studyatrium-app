@@ -52,6 +52,8 @@ targets:
         embed: true
       - target: StudyLifeShareShell
         embed: true
+      - target: StudyLifeIntentsShell
+        embed: true
       - target: StudyLifeWatchShell
         embed: true
   StudyLifeWidgetsShell:
@@ -94,6 +96,45 @@ targets:
     # Same App Group as the main app (reading side of the widget snapshot).
     entitlements:
       path: WidgetShell/StudyLifeWidgetsShell.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.app.studylife.mobile
+  # App Intents extension: answers the read-only Siri/Shortcuts queries (streak, today, this week)
+  # from the App Group snapshot without launching the .NET app - with the app closed, iOS runs a
+  # background intent here instead of cold-starting the app (whose startup is slower than Siri
+  # waits). Pure Swift. An ExtensionKit extension (Xcode's "App Intents Extension" template), so
+  # it lands in StudyLifeShell.app/Extensions/, not PlugIns/. The App Shortcuts provider and
+  # "Open focus timer" (openAppWhenRun) stay in the app; see native/ios-intents.
+  StudyLifeIntentsShell:
+    type: extensionkit-extension
+    platform: iOS
+    deploymentTarget: "16.2"
+    sources:
+      - path: ../ios-intents/StudyLifeIntentsExtension.swift
+      - path: ../ios-intents/StudyStatsQueryIntents.swift
+      # English keys, German translations (see scripts/apple/test_localization.py)
+      - path: ../ios-intents/Localizable.xcstrings
+    info:
+      path: IntentsShell/Info.plist
+      properties:
+        CFBundleDisplayName: StudyAtrium
+        # XcodeGen writes CFBundleVersion "1" otherwise; the bundles must carry the parent app's
+        # build number (xcodebuild warns, App Store Connect rejects a mismatch).
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        EXAppExtensionAttributes:
+          EXExtensionPointIdentifier: com.apple.appintents-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.studylife.mobile.intents
+        DEVELOPMENT_TEAM: YOUR_TEAM_ID
+        CODE_SIGN_STYLE: Automatic
+        GENERATE_INFOPLIST_FILE: NO
+        CURRENT_PROJECT_VERSION: 1
+        MARKETING_VERSION: "1.0"
+    # Same App Group as the main app (reading side of the widget snapshot).
+    entitlements:
+      path: IntentsShell/StudyLifeIntentsShell.entitlements
       properties:
         com.apple.security.application-groups:
           - group.app.studylife.mobile

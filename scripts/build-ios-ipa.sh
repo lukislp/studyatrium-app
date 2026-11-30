@@ -30,10 +30,16 @@ unzip -q "$IPA" -d "$WORK"
 # exclusively by Xcode during an app build - reproduced here via the const-value route
 # (same approach as Bazel's rules_apple; const values come from native/ios-liveactivity/build.sh).
 NATIVE_DIR="$(cd ../../native/ios-liveactivity && pwd)"
+INTENTS_DIR="$(cd ../../native/ios-intents && pwd)"
 XCODE_BUILD_VERSION=$(xcodebuild -version | awk '/Build version/ {print $3}')
+# The App Shortcuts provider and the query intents it names must be in the list: the processor
+# only writes metadata for types declared in these files (the App Intents extension gets its own
+# Metadata.appintents from xcodebuild, see native/ios-signing/project.yml).
 SFL=$(mktemp); printf '%s\n' \
     "$NATIVE_DIR/TimerActivityAttributes.swift" \
     "$NATIVE_DIR/TimerControlIntent.swift" \
+    "$NATIVE_DIR/StudyLifeAppShortcuts.swift" \
+    "$INTENTS_DIR/StudyStatsQueryIntents.swift" \
     "$NATIVE_DIR/LiveActivityBridge.swift" > "$SFL"
 SCV=$(mktemp); printf '%s\n' "$NATIVE_DIR/out/StudyLifeLiveActivity.swiftconstvalues" > "$SCV"
 xcrun appintentsmetadataprocessor \
