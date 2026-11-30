@@ -10,7 +10,8 @@ string catalogs (`Localizable.xcstrings`) carry the translations. These checks n
 * the main app's `de.lproj/Localizable.strings` (the App Intents that run in the app process) says the
   same as the widget and App Intents extension catalogs, which hold the same intents for the extensions,
 * no German text is left in the views,
-* the two symbolic push fallback keys exist, with text, in every declared language's Localizable.strings.
+* the two symbolic push fallback keys and the four Live Activity phase announcement keys exist, with text, in
+  every declared language's Localizable.strings; the phase bodies carry exactly `%1$@`, `%2$@`, `%3$@`.
 """
 
 import json
@@ -58,6 +59,15 @@ INFO_PLISTS = (IOS_PLATFORM / "Info.plist", ROOT / "src" / "StudyLife.App" / "Pl
 # looks them up in the main bundle's Localizable.strings, so they are app-only keys: not English sentences,
 # not part of any extension catalog.
 PUSH_KEYS = ("push.fallback.title", "push.fallback.body")
+# The four symbolic keys of a Live Activity phase announcement (a focus phase or a break begins). The push
+# relay sends only these keys with three numeric string arguments (1 round, 2 total rounds, 3 minutes); iOS
+# resolves them in the same main bundle table. The titles take no argument.
+PHASE_TITLE_KEYS = ("liveactivity.phase.focus.title", "liveactivity.phase.break.title")
+PHASE_BODY_KEYS = ("liveactivity.phase.focus.body", "liveactivity.phase.break.body")
+PHASE_KEYS = PHASE_TITLE_KEYS + PHASE_BODY_KEYS
+PHASE_SPECIFIERS = ("%1$@", "%2$@", "%3$@")
+# Everything that is a symbolic app-only key rather than an App Intents translation.
+APP_ONLY_KEYS = PUSH_KEYS + PHASE_KEYS
 
 PLACEHOLDER = re.compile(r"%(?:\d+\$)?(?:lld|@|d|f)")
 BACKSLASH = chr(92)
@@ -124,8 +134,8 @@ def strings_file(path: Path) -> dict[str, str]:
 
 
 def intent_strings(path: Path) -> dict[str, str]:
-    """The App Intents translations of a Localizable.strings file: everything except the push keys."""
-    return {key: value for key, value in strings_file(path).items() if key not in PUSH_KEYS}
+    """The App Intents translations of a Localizable.strings file: everything except the app-only symbolic keys."""
+    return {key: value for key, value in strings_file(path).items() if key not in APP_ONLY_KEYS}
 
 
 def declared_languages(plist: Path) -> list[str]:
@@ -229,6 +239,58 @@ class PushFallbackStringsTests(unittest.TestCase):
         for name, (catalog, _) in TARGETS.items():
             with self.subTest(target=name):
                 self.assertFalse(set(PUSH_KEYS) & set(load_catalog(catalog)))
+
+
+class LiveActivityPhaseStringsTests(unittest.TestCase):
+    """The announcement of a new Live Activity phase: `liveactivity.phase.{focus,break}.{title,body}` in the main
+    bundle's Localizable.strings, English included. The relay passes the same three arguments, as strings, to
+    title and body: so the bodies use the positional object specifiers `%1$@` (round), `%2$@` (total rounds) and
+    `%3$@` (minutes) and the titles none; `%d`/`%lld` would read a string as a number."""
+
+    def texts(self, key: str) -> dict[str, str]:
+        out = {}
+        for language in declared_languages(INFO_PLISTS[0]):
+            path = IOS_PLATFORM / f"{language}.lproj" / "Localizable.strings"
+            out[language] = strings_file(path).get(key, "")
+        return out
+
+    def test_every_declared_language_has_all_four_keys_with_text(self):
+        for key in PHASE_KEYS:
+            for language, text in self.texts(key).items():
+                with self.subTest(language=language, key=key):
+                    self.assertTrue(text.strip(), f"{language}: {key} is missing or empty")
+
+    def test_no_undeclared_language_carries_the_phase_keys(self):
+        declared = set(declared_languages(INFO_PLISTS[0]))
+        for folder in IOS_PLATFORM.glob("*.lproj"):
+            path = folder / "Localizable.strings"
+            language = folder.name.removesuffix(".lproj")
+            if path.exists() and any(key in strings_file(path) for key in PHASE_KEYS):
+                with self.subTest(language=language):
+                    self.assertIn(language, declared)
+
+    def test_each_body_has_the_three_positional_specifiers_once_and_nothing_else(self):
+        for key in PHASE_BODY_KEYS:
+            for language, text in self.texts(key).items():
+                with self.subTest(language=language, key=key):
+                    for specifier in PHASE_SPECIFIERS:
+                        self.assertEqual(text.count(specifier), 1, f"{language}: {key} needs {specifier} exactly once: {text}")
+                    # Every percent sign must belong to one of the three specifiers: no %d, %lld, %@, %%, stray %.
+                    rest = text
+                    for specifier in PHASE_SPECIFIERS:
+                        rest = rest.replace(specifier, "")
+                    self.assertNotIn("%", rest, f"{language}: {key} has another format specifier or a stray %: {text}")
+
+    def test_the_titles_have_no_specifier_and_no_percent_sign(self):
+        for key in PHASE_TITLE_KEYS:
+            for language, text in self.texts(key).items():
+                with self.subTest(language=language, key=key):
+                    self.assertNotIn("%", text, f"{language}: {key} must not contain a specifier or %: {text}")
+
+    def test_the_phase_keys_are_not_extension_catalog_entries(self):
+        for name, (catalog, _) in TARGETS.items():
+            with self.subTest(target=name):
+                self.assertFalse(set(PHASE_KEYS) & set(load_catalog(catalog)))
 
 
 class AppLanguageTests(unittest.TestCase):

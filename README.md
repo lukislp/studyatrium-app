@@ -1098,10 +1098,16 @@ separately from the web UI:
   English sentences: iOS looks the `title-loc-key` and `loc-key` of an end-to-end encrypted push up in the
   main bundle's `Localizable.strings` and shows that neutral text until a notification extension has
   decrypted the payload, or when decryption fails. They are app-only and not part of any extension catalog.
+  The same file carries the announcement of a new Live Activity timer phase, `liveactivity.phase.focus.title`,
+  `.focus.body`, `liveactivity.phase.break.title` and `.break.body`. The push relay sends only these keys with
+  three numeric arguments, passed as strings to title and body alike: `%1$@` is the round, `%2$@` the total
+  number of rounds and `%3$@` the minutes of the phase. The titles use none of them and the bodies each exactly
+  once (never `%d`), and the minute is written as an abbreviation so that no plural form is needed.
 - `scripts/apple/test_localization.py` (CI) checks that every catalog entry has a German translation
   with matching placeholders, that every localised literal in the Swift sources has an entry, that the
   app's `Localizable.strings` equals the extension catalogs, that no German text is left in the views and
-  that both push fallback keys exist in every declared language.
+  that both push fallback keys and the four phase keys exist in every declared language, with the three
+  positional specifiers in the phase bodies.
   `scripts/apple/test_widget_languages.py` checks that every widget text exists in all 26 languages on
   both platforms (iOS catalog and Android resources), with the plural variants each language needs and
   the same placeholders.

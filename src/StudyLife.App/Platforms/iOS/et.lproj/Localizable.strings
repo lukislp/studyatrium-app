@@ -1,3 +1,8 @@
 /* Fallback text of a push notification the app could not decrypt (see README, localisation). */
 "push.fallback.title" = "StudyAtrium";
 "push.fallback.body" = "Sul on uus teavitus.";
+/* Announcement when a Live Activity timer phase begins; arguments: 1 round, 2 total rounds, 3 minutes (see README, localisation). */
+"liveactivity.phase.focus.title" = "Tagasi asja juurde";
+"liveactivity.phase.focus.body" = "Ring %1$@/%2$@ – keskendumine %3$@ min.";
+"liveactivity.phase.break.title" = "Aeg pausiks";
+"liveactivity.phase.break.body" = "Ring %1$@/%2$@ tehtud – paus %3$@ min.";

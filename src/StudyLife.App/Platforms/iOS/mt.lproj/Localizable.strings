@@ -1,3 +1,8 @@
 /* Fallback text of a push notification the app could not decrypt (see README, localisation). */
 "push.fallback.title" = "StudyAtrium";
 "push.fallback.body" = "Għandek notifika ġdida.";
+/* Announcement when a Live Activity timer phase begins; arguments: 1 round, 2 total rounds, 3 minutes (see README, localisation). */
+"liveactivity.phase.focus.title" = "Lura għax-xogħol";
+"liveactivity.phase.focus.body" = "Rawnd %1$@ minn %2$@ – fokus ta' %3$@ min.";
+"liveactivity.phase.break.title" = "Ħin għal waqfa";
+"liveactivity.phase.break.body" = "Rawnd %1$@ minn %2$@ lest – waqfa ta' %3$@ min.";
