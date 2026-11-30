@@ -746,7 +746,9 @@ the `case` in `scripts/store-screenshots/capture.sh` and the workflow's `languag
 - `Services/TimerLiveActivity.cs` — facade over the Swift bridge (`native/ios-liveactivity`);
   `TimerLiveActivityCoordinator` additionally registers the ActivityKit push token with the
   server (`PUT /api/timerstate/liveactivity-token`, removed again with `DELETE` when the activity ends and before sign-out) so the worker can push phase transitions
-  via APNs while the app is terminated (paid signing only, see above).
+  via APNs while the app is terminated (paid signing only, see above). The server keeps one timer
+  and one token per device (sign-in session) and pushes each device only its own timer; every
+  sign-out ends the card (see "What stays on the device after sign-out").
 - `Services/HomeWidgetSnapshot.cs` — writes a JSON snapshot to the shared App Group
   container for the home screen widget (`native/ios-liveactivity/Widget/StudyTodayWidget.swift`);
   the widget itself makes no network calls, it only ever shows the state as of the last
@@ -1014,7 +1016,10 @@ Nothing of the account's content. Every sign-out removes the copies the app keep
 view (`NativeLocalCopies.WipeAsync`, the one function account deletion and the server switch use
 as well): the home screen widget snapshot (iOS App Group container, Android app data) and a
 widget refresh, the copy on a paired Apple Watch (replaced by an empty snapshot), the "next
-session starts soon" Live Activity, and the Spotlight index entries (notes and courses), the files in the cache's `exports` folder (data export,
+session starts soon" Live Activity, the focus timer's Live Activity (Android: its ongoing timer
+notification; `TimerLiveActivity.EndOnThisDevice`) - it showed this device's timer of the session that
+ended, and the server stops updating it with the session; while signed out the coordinator does not
+show it again even if the local timer keeps running (`LiveActivityPlan`, `signedIn`) - and the Spotlight index entries (notes and courses), the files in the cache's `exports` folder (data export,
 recovery codes), text shared into the app that was not yet turned into a note (the queue and the share
 extension's inbox file, so it never reaches the next account), the system's URL response cache and the
 notifications already delivered (iOS and Mac Catalyst). The
