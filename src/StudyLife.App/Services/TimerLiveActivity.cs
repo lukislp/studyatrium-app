@@ -45,6 +45,20 @@ public static class TimerLiveActivity
 #endif
     }
 
+    /// <summary>Removes the focus timer's lock screen card of this device, whatever the platform: the
+    /// iOS Live Activity (every activity of the type, also one that survived an app restart) or
+    /// Android's ongoing timer notification. Part of the local wipe on sign-out (NativeLocalCopies);
+    /// the server-side push token goes separately (BeforeSignOutHandler, and the server drops it with
+    /// the session).</summary>
+    public static void EndOnThisDevice()
+    {
+#if ANDROID
+        AndroidTimerNotification.End();
+#else
+        End();
+#endif
+    }
+
     /// <summary>Fires when the pause/resume button on the Live Activity card was pressed
     /// (StudyLifeTimerToggleIntent runs in the app process and calls back here through the
     /// registered C callback). Arrives from a non-UI thread.</summary>
@@ -205,14 +219,19 @@ public sealed class TimerLiveActivityCoordinator : IDisposable
 {
     private readonly TimerService _timer;
     private readonly HttpClient? _http;
+    private readonly Func<bool> _isSignedIn;
     private LiveActivityShown? _shown;
     private bool _selfCheckDone;
     private int _tokenRegistered;
 
-    public TimerLiveActivityCoordinator(TimerService timer, HttpClient? http = null)
+    /// <param name="isSignedIn">Whether a session is signed in. Signed out, the card stays off even if
+    /// the local timer keeps ticking (LiveActivityPlan); the sign-out wipe itself ends a shown card
+    /// right away (NativeLocalCopies). Null = always signed in.</param>
+    public TimerLiveActivityCoordinator(TimerService timer, HttpClient? http = null, Func<bool>? isSignedIn = null)
     {
         _timer = timer;
         _http = http;
+        _isSignedIn = isSignedIn ?? (() => true);
         _timer.OnTick += HandleTick;
         _timer.OnSessionComplete += HandleComplete;
         // LoadMode (mode switch, also the automatic one when the focus page opens) stops a running
@@ -293,12 +312,14 @@ public sealed class TimerLiveActivityCoordinator : IDisposable
         var mode = _timer.CurrentMode;
         if (mode == null) return;
 
-        var step = LiveActivityPlan.OnTick(isRunning, isBreak, round, secondsLeft, mode.FocusMinutes, _shown, DateTimeOffset.Now);
+        var signedIn = _isSignedIn();
+        var step = LiveActivityPlan.OnTick(isRunning, isBreak, round, secondsLeft, mode.FocusMinutes, _shown, DateTimeOffset.Now, signedIn);
         _shown = step.Shown;
         switch (step.Action)
         {
             case LiveActivityAction.End:
-                EndCard();
+                if (signedIn) EndCard();
+                else EndCardAfterSignOut();
                 return;
             case LiveActivityAction.None:
                 return;
@@ -348,6 +369,16 @@ public sealed class TimerLiveActivityCoordinator : IDisposable
 #endif
     }
 
+    /// <summary>Ends a card the local timer would still show after a sign-out, WITHOUT the token
+    /// deletion: the session is gone (the request could only fail), and the server already dropped
+    /// the token - before the sign-out (BeforeSignOutHandler) or with the revoked session.</summary>
+    private void EndCardAfterSignOut()
+    {
+        _shown = null;
+        Volatile.Write(ref _tokenRegistered, 0);
+        TimerLiveActivity.EndOnThisDevice();
+    }
+
 #if ANDROID
     /// <summary>Same state logic as the iOS branch, target is the chronometer notification.</summary>
     private void HandleTickAndroid(int secondsLeft, bool isBreak, int round, bool isRunning)
@@ -355,7 +386,7 @@ public sealed class TimerLiveActivityCoordinator : IDisposable
         var mode = _timer.CurrentMode;
         if (mode == null) return;
 
-        var step = LiveActivityPlan.OnTick(isRunning, isBreak, round, secondsLeft, mode.FocusMinutes, _shown, DateTimeOffset.Now);
+        var step = LiveActivityPlan.OnTick(isRunning, isBreak, round, secondsLeft, mode.FocusMinutes, _shown, DateTimeOffset.Now, _isSignedIn());
         _shown = step.Shown;
         switch (step.Action)
         {
