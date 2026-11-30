@@ -178,6 +178,42 @@ class AppLanguageTests(unittest.TestCase):
         self.assertIn("var language: String?", self.WIDGET_SOURCE.read_text(encoding="utf-8"))
 
 
+class SiriPhraseTests(unittest.TestCase):
+    """The spoken trigger phrases of the App Shortcuts (German and English, inline in the provider)."""
+
+    SHORTCUT = re.compile(r"AppShortcut\(intent: (\w+)\(\), phrases: \[(.*?)\]\)", re.S)
+    APP_NAME = BACKSLASH + "(.applicationName)"
+
+    def shortcuts(self) -> dict:
+        found = {
+            intent: re.findall(SWIFT_LITERAL, body)
+            for intent, body in self.SHORTCUT.findall(INTENT_FILE.read_text(encoding="utf-8"))
+        }
+        self.assertEqual(len(found), 4, "expected the four App Shortcuts")
+        return found
+
+    def test_every_phrase_names_the_app_exactly_once(self):
+        for intent, phrases in self.shortcuts().items():
+            for phrase in phrases:
+                with self.subTest(intent=intent, phrase=phrase):
+                    self.assertEqual(phrase.count(self.APP_NAME), 1)
+
+    def test_no_phrase_is_listed_twice_or_shared_between_shortcuts(self):
+        seen = {}
+        for intent, phrases in self.shortcuts().items():
+            for phrase in phrases:
+                with self.subTest(intent=intent, phrase=phrase):
+                    self.assertNotIn(phrase.lower(), seen, f"also used by {seen.get(phrase.lower())}")
+                seen[phrase.lower()] = intent
+
+    def test_every_shortcut_has_german_and_english_variants(self):
+        english = re.compile(r"^(start|begin|launch|open|what|how|check|show|my|today|this|study)\b", re.I)
+        for intent, phrases in self.shortcuts().items():
+            with self.subTest(intent=intent):
+                en = [p for p in phrases if english.match(p)]
+                self.assertGreaterEqual(len(en), 4)
+                self.assertGreaterEqual(len(phrases) - len(en), 4)
+
 class LiveActivityFormatTests(unittest.TestCase):
     """A paused timer shows the frozen remainder in the shape Text(timerInterval:) uses while it runs."""
 
