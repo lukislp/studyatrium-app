@@ -723,6 +723,18 @@ the `case` in `scripts/store-screenshots/capture.sh` and the workflow's `languag
   hand-over order, when Health access is asked for); unit-tested in `tests/StudyLife.App.Core.Tests` (CI job `test-unit`,
   `dotnet test tests/StudyLife.App.Core.Tests`). The MAUI app implements its small interfaces
   (`AppHandOverSteps`, `NativeHealthData`).
+- `src/StudyLife.App.Core/Relay` — the device-independent part of registering this device with
+  the push relay ([`lukislp/push-relay`](https://github.com/lukislp/push-relay), contract
+  `relay.v1`): strict base64url and JSON reading, the registration document as exact bytes, the
+  hash the device attests, the register wrapper, reading the relay's answers, opening encrypted
+  alert content, and the use case `DeviceRegistration` (first registration, renewal at app start
+  and at the ticket's half-life, a new attestation once a ticket can no longer be renewed) over
+  ports for attestation, the secure store and the transport. The relay's host is a constructor
+  input of `RelayEndpoint`, compiled into the app; a server only names its `server_id`.
+  **Nothing uses it yet:** no port is implemented, nothing is registered in `MauiProgram`, and
+  the app behaves as before. The tests run against a pinned copy of the contract's vectors
+  (`tests/StudyLife.App.Core.Tests/Relay/Vectors`, Apache-2.0; `SOURCE.json` names the commit
+  and the SHA-256 of every file, and a test fails when a file differs).
 - Signed-out server check (`AppRoot`, `Services/AppConnectivitySignal.cs`, `SignInServerProbe`, `SignInServerStatus` and `ServerRecheckPolicy` in `StudyLife.App.Core`): the device's own reachability comes first. When MAUI reports `NetworkAccess.None` (Wi-Fi, LAN and mobile data all off), the bar says so at once and the server is not asked (the question cannot succeed); retries pause until the network returns, then the check runs at once. With any network (also `ConstrainedInternet`: a captive portal, a LAN that may not reach the server) the server check is the source of truth. The bar keeps re-checking an unreachable server (backoff 2 s, 5 s, 10 s, 30 s, then every 60 s, via the shared `Reasker`) and checks again at once when MAUI reports a connectivity change (`Connectivity.ConnectivityChanged`; `ConnectivityWatch` maps it and drops repeated reports of the same state) or the app resumes. The check never takes its answer from a cache: `api/instance` is sent with `Cache-Control: private, max-age=60`, and on Apple platforms NSUrlSession's shared URL cache used to answer it with Wi-Fi off (so the bar never said "cannot be reached"); the request now says `no-cache, no-store` and the Apple handler runs with `DisableCaching` (`Services/ServerCheckHandler.cs`). A check that fails unexpectedly counts as unreachable, so the bar never stays silently without a notice. A wrong certificate or a server that is not StudyAtrium is not polled, only re-checked on those events. One check at a time, stops once signed in and on dispose, paused while the app is in the background (`IConnectivitySignal.CanAsk` from `App.InForeground`, for the bar and the shared form alike), continuing on resume. When the server turns reachable the shell raises the same `IConnectivitySignal`, so the shared sign-in page (password form) re-asks too. Needs the StudyAtrium release that introduced `IConnectivitySignal` and `Reasker` in `studylife.version`.
 - `Components/AppRoot.razor` — root: first-launch dialog → boot sequence (session token,
   UI language from the system setting for the app via `UiLanguageStartup`, before the dialog texts load) like in
@@ -1093,10 +1105,16 @@ separately from the web UI:
   English sentences: iOS looks the `title-loc-key` and `loc-key` of an end-to-end encrypted push up in the
   main bundle's `Localizable.strings` and shows that neutral text until a notification extension has
   decrypted the payload, or when decryption fails. They are app-only and not part of any extension catalog.
+  The same file carries the announcement of a new Live Activity timer phase, `liveactivity.phase.focus.title`,
+  `.focus.body`, `liveactivity.phase.break.title` and `.break.body`. The push relay sends only these keys with
+  three numeric arguments, passed as strings to title and body alike: `%1$@` is the round, `%2$@` the total
+  number of rounds and `%3$@` the minutes of the phase. The titles use none of them and the bodies each exactly
+  once (never `%d`), and the minute is written as an abbreviation so that no plural form is needed.
 - `scripts/apple/test_localization.py` (CI) checks that every catalog entry has a German translation
   with matching placeholders, that every localised literal in the Swift sources has an entry, that the
   app's `Localizable.strings` equals the extension catalogs, that no German text is left in the views and
-  that both push fallback keys exist in every declared language.
+  that both push fallback keys and the four phase keys exist in every declared language, with the three
+  positional specifiers in the phase bodies.
   `scripts/apple/test_widget_languages.py` checks that every widget text exists in all 26 languages on
   both platforms (iOS catalog and Android resources), with the plural variants each language needs and
   the same placeholders.

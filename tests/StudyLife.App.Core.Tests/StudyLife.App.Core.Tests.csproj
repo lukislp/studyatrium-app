@@ -25,6 +25,12 @@
         <Using Include="Xunit" />
     </ItemGroup>
 
+    <!-- The pinned copy of the push relay's contract vectors (Relay/Vectors/SOURCE.json names the
+         commit and the hash of every file). Read from the output folder: the tests need no network. -->
+    <ItemGroup>
+        <None Update="Relay\Vectors\*.json" CopyToOutputDirectory="PreserveNewest" />
+    </ItemGroup>
+
     <ItemGroup>
         <ProjectReference Include="..\..\src\StudyLife.App.Core\StudyLife.App.Core.csproj" />
     </ItemGroup>
