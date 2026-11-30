@@ -811,6 +811,13 @@ phrases): open the focus timer, and ask for the study streak, today's and this w
   signs it with the App Group entitlement (`scripts/apple/entitlements/ios-extension.plist`). iOS
   only: the Mac Catalyst app ships no extensions. `scripts/apple/test_intents_extension.py` (CI)
   checks the wiring.
+- **Registration.** iOS only runs an intent in the extension if it registers the bundle as an
+  extension, which needs `CFBundlePackageType` `XPC!` in its `Info.plist`. XcodeGen writes no package
+  type for an `extensionkit-extension` target, so `project.yml` sets it from Xcode's
+  `PRODUCT_BUNDLE_PACKAGE_TYPE` (1.14.0 shipped without it, and Siri kept cold-starting the app).
+  `scripts/apple/intents_bundle.py` checks the assembled bundle in `release-ios.sh`: every embedded
+  extension declares `XPC!`, and every intent the extension declares has the same action identifier
+  in the app's metadata and backs one of its App Shortcuts.
 
 ## Telemetry (native)
 

@@ -122,6 +122,11 @@ targets:
         # build number (xcodebuild warns, App Store Connect rejects a mismatch).
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleShortVersionString: $(MARKETING_VERSION)
+        # XcodeGen writes no CFBundlePackageType for an extensionkit-extension (it does for
+        # app-extension targets), so 1.14.0 shipped this bundle without one while every other appex
+        # says XPC!. Xcode's own template takes it from the build setting (XPC! for this product
+        # type); without it iOS did not use the extension and Siri still cold-started the app.
+        CFBundlePackageType: $(PRODUCT_BUNDLE_PACKAGE_TYPE)
         EXAppExtensionAttributes:
           EXExtensionPointIdentifier: com.apple.appintents-extension
     settings:
