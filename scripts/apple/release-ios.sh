@@ -121,6 +121,41 @@ cp -R "$SHELL_APP/PlugIns" "$APP/PlugIns"
 cp -R "$SHELL_APP/Extensions" "$APP/Extensions"
 cp -R "$SHELL_APP/Watch" "$APP/Watch"
 
+# TEMPORARY DIAGNOSTICS (fix/siri-extension-routing): dump the intents wiring of the bundle.
+echo "::group::DIAG intents bundle layout"
+find "$APP/Extensions" -maxdepth 3 | sed "s|$APP/||"
+find "$APP" -maxdepth 2 -name "Metadata.appintents" | sed "s|$APP/||"
+for f in "$APP/Extensions"/*.appex/Info.plist; do echo "--- $f"; plutil -convert json -o - "$f"; echo; done
+for d in "$APP/Metadata.appintents" "$APP"/Extensions/*.appex/Metadata.appintents "$APP"/PlugIns/*.appex/Metadata.appintents; do
+  [ -d "$d" ] || continue
+  echo "=== $d"; ls -la "$d"
+  for f in "$d"/*; do
+    echo "--- $(basename "$f") ($(wc -c < "$f") bytes)"
+    python3 - "$f" <<'PY' || { head -c 4000 "$f" | strings | head -50 || true; }
+import json, sys
+data = json.load(open(sys.argv[1]))
+def short(v, n=600):
+    s = json.dumps(v, sort_keys=True)
+    return s if len(s) <= n else s[:n] + "..."
+if isinstance(data, dict):
+    for k, v in data.items():
+        if k == "actions" and isinstance(v, dict):
+            for ak, av in v.items():
+                keep = {kk: av.get(kk) for kk in ("identifier", "fullyQualifiedTypeName", "mangledTypeName",
+                        "openAppWhenRun", "isDiscoverable", "presentationStyle", "availabilityAnnotations",
+                        "effectiveBundleIdentifiers", "systemProtocols", "typeName") if kk in av}
+                print("ACTION", ak, json.dumps(keep, sort_keys=True))
+                print("  keys:", sorted(av.keys()))
+        else:
+            print("KEY", k, short(v, 3000))
+else:
+    print(short(data, 4000))
+PY
+    true
+  done
+done
+echo "::endgroup::"
+
 # The privacy manifest and the localised purpose strings must have reached the app bundle
 # (App Store Connect ITMS-91053, crash on a protected API without a purpose string). The sources
 # are checked by scripts/privacy/check.py in CI; this checks the finished bundle. The extensions
@@ -184,6 +219,9 @@ for b in $(bundles_inside_out); do sign_bundle "$b"; done
 sign_bundle "$APP"
 
 codesign --verify --deep --strict --verbose=2 "$APP"
+echo "::group::DIAG intents extension signature"
+for b in "$APP"/Extensions/*.appex; do codesign -d --entitlements - --xml "$b" 2>/dev/null | plutil -convert json -o - - || true; echo; codesign -dv "$b" 2>&1 || true; done
+echo "::endgroup::"
 if [ "$SIGN_MODE" = app-store ]; then
   codesign -d --entitlements - --xml "$APP" > "$WORK/final-ents.plist" 2>/dev/null
   plutil -extract get-task-allow raw -o - "$WORK/final-ents.plist" | grep -qx false \
