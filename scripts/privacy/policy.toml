@@ -140,6 +140,11 @@ manifest = ""
 sources = ["native/ios-share/*.swift"]
 
 [[bundle]]
+name = "push"                      # notification service extension (pass-through)
+manifest = ""
+sources = ["native/ios-push/*.swift"]
+
+[[bundle]]
 name = "watch"                     # Apple Watch app
 manifest = ""
 sources = ["native/watchos-app/*.swift"]

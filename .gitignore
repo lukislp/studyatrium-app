@@ -487,6 +487,7 @@ artifacts/
 # artifacts. Never commit these; only project.yml's own YOUR_TEAM_ID placeholder is tracked.
 native/ios-signing/StudyLifeShell.xcodeproj/
 native/ios-signing/ShareShell/
+native/ios-signing/PushShell/
 native/ios-signing/WidgetShell/
 native/ios-signing/IntentsShell/
 native/ios-signing/WatchWidgetsShell/
