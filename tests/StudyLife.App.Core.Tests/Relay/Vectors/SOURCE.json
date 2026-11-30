@@ -1,0 +1,15 @@
+{
+  "about": "Test vectors of the relay.v1 contract, copied unchanged from the push relay's repository. TEST ONLY: every key, token and nonce in them is derived from a public label and protects nothing. To update: copy the files again from a newer commit, then set commit and the SHA-256 of every file here. VectorFilesTests fails when a file and its recorded hash differ.",
+  "repository": "https://github.com/lukislp/push-relay",
+  "commit": "b42c20c465d792493c2f738f19121a47dd434f9e",
+  "path": "contract/relay.v1/vectors",
+  "copyright": "2026 Lukas Körber",
+  "license": "Apache-2.0 (LICENSE-Apache-2.0.txt in this folder)",
+  "files": {
+    "keys.json": "46a567c14d91af827d99a4656e38a457fb2ee775bea64fdcc50c65e5c0d93a78",
+    "challenge.json": "799aedfb351cff2938d70947b541e8221a80347f3c4b613e9a2f7c648724e7ee",
+    "registration.json": "1c448078382c5fe95a833c4b34e5104863758d2429afdc27f700fb6b3d3e28d6",
+    "register_request.json": "f348efe2d976dd28f1d9db61bc0433ceff368b330d24a408e3f1dd60998af194",
+    "content.json": "47a4d51f831bf259389e33c3cd5361d6e53355cacd170a5d6023363aaf600388"
+  }
+}
