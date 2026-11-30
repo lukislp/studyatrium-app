@@ -103,6 +103,16 @@ public class RenewalRuleTests
     }
 
     [Fact]
+    public void AfterLeavingAServer_NothingIsStored_SoTheNextRunRegistersFromTheStartWithANewContentKey()
+    {
+        foreach (var occasion in Enum.GetValues<RegistrationOccasion>())
+        {
+            Assert.Equal(RegistrationStep.Attest, RenewalRule.Decide(null, false, Request, occasion, Obtained));
+            Assert.True(RenewalRule.NeedsNewContentKey(null, false, Request, occasion));
+        }
+    }
+
+    [Fact]
     public void ANewContentKey_IsDueOnInstallOnAServerSwitchAndOnSignIn()
     {
         bool New(DeviceRegistrationState? state, bool hasKey, RegistrationOccasion occasion, ServerId? server = null) =>

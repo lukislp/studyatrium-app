@@ -728,8 +728,11 @@ the `case` in `scripts/store-screenshots/capture.sh` and the workflow's `languag
   `relay.v1`): strict base64url and JSON reading, the registration document as exact bytes, the
   hash the device attests, the register wrapper, reading the relay's answers, opening encrypted
   alert content, and the use case `DeviceRegistration` (first registration, renewal at app start
-  and at the ticket's half-life, a new attestation once a ticket can no longer be renewed) over
-  ports for attestation, the secure store and the transport. The relay's host is a constructor
+  and at the ticket's half-life, a new attestation once a ticket can no longer be renewed, a new
+  registration in the same run after a refused assertion) over ports for attestation, the secure
+  store and the transport, and `DeviceDeparture`, which deletes the content key and the ticket when
+  the device leaves a server (it makes no network call). A `200` is read per endpoint, as the
+  contract's table says. The relay's host is a constructor
   input of `RelayEndpoint`, compiled into the app; a server only names its `server_id`.
   **Nothing uses it yet:** no port is implemented, nothing is registered in `MauiProgram`, and
   the app behaves as before. The tests run against a pinned copy of the contract's vectors

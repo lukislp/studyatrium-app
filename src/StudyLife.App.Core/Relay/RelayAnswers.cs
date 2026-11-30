@@ -91,7 +91,10 @@ public sealed record RelayResponse(int Status, ReadOnlyMemory<byte> Body);
 
 /// <summary>
 /// Reads the relay's answers by the rule "Reading an answer" of relay.v1, section 7.3. A <c>200</c> is an
-/// answer only when its body is exactly one shape of the contract under the JSON rules of section 1 (valid
+/// answer only when its body is exactly one of the shapes the endpoint gives (a registration: the ticket
+/// answer, <c>ticket_invalid</c>, <c>rejected</c>, <c>rate_limited</c>, <c>unavailable</c>; a challenge: the
+/// challenge, <c>rejected</c>, <c>rate_limited</c>, <c>unavailable</c>; any other shape of the result schema,
+/// such as a bare <c>accepted</c>, is "no answer") under the JSON rules of section 1 (valid
 /// UTF-8, no member twice, no unknown or differently cased member, no <c>null</c>, plain integers, nothing
 /// after the object). A <c>429</c> is read only as <c>rate_limited</c> and a <c>503</c> only as
 /// <c>unavailable</c>. Everything else is "no answer": never a guessed success.
@@ -114,7 +117,7 @@ public static class RelayAnswers
             && Challenge.Parse(text) is { } challenge)
             return new ChallengeAnswer.Issued(challenge);
 
-        return Result(response.Status, members) is { } result ? new ChallengeAnswer.Typed(result) : new ChallengeAnswer.None();
+        return Result(response.Status, members, GivenByChallenge) is { } result ? new ChallengeAnswer.Typed(result) : new ChallengeAnswer.None();
     }
 
     public static RegisterAnswer ReadRegister(RelayResponse? response)
@@ -132,8 +135,19 @@ public static class RelayAnswers
             && members.TryGetValue("expires_at", out var expiryMember) && expiryMember.IsInteger(out var expiresAt))
             return new RegisterAnswer.Registered(ticket, deviceRef, expiresAt);
 
-        return Result(response.Status, members) is { } typed ? new RegisterAnswer.Typed(typed) : new RegisterAnswer.None();
+        return Result(response.Status, members, GivenByRegister) is { } typed ? new RegisterAnswer.Typed(typed) : new RegisterAnswer.None();
     }
+
+    /// <summary>The typed results a <c>200</c> to <c>POST /v1/register</c> may be (relay.v1, section 7.3,
+    /// rule 1): <c>ticket_invalid</c>, <c>rejected</c>, <c>rate_limited</c>, <c>unavailable</c>. The ticket
+    /// answer is read before this.</summary>
+    private static bool GivenByRegister(RelayResult result) =>
+        result is RelayResult.TicketInvalid or RelayResult.Rejected or RelayResult.RateLimited or RelayResult.Unavailable;
+
+    /// <summary>The typed results a <c>200</c> to <c>POST /v1/challenge</c> may be (rule 1):
+    /// <c>rejected</c>, <c>rate_limited</c>, <c>unavailable</c>. The challenge is read before this.</summary>
+    private static bool GivenByChallenge(RelayResult result) =>
+        result is RelayResult.Rejected or RelayResult.RateLimited or RelayResult.Unavailable;
 
     /// <summary>A device reference: <c>b64</c> of 32 bytes, 43 characters (relay.v1, section 5).</summary>
     public static bool IsDeviceRef(string? text) =>
@@ -144,14 +158,15 @@ public static class RelayAnswers
             ? StrictJson.ReadObject(response.Body.Span)
             : null;
 
-    /// <summary>A typed result this status may carry: any on <c>200</c>, only <c>rate_limited</c> on
-    /// <c>429</c>, only <c>unavailable</c> on <c>503</c>.</summary>
-    private static RelayResult? Result(int status, Dictionary<string, StrictJsonValue> members)
+    /// <summary>A typed result this status may carry: on <c>200</c> only what the endpoint gives
+    /// (<paramref name="givenBy200"/>), only <c>rate_limited</c> on <c>429</c>, only <c>unavailable</c> on
+    /// <c>503</c>. Another shape of the result schema is "no answer" (null).</summary>
+    private static RelayResult? Result(int status, Dictionary<string, StrictJsonValue> members, Func<RelayResult, bool> givenBy200)
     {
         var result = Result(members);
         return status switch
         {
-            200 => result,
+            200 => result is not null && givenBy200(result) ? result : null,
             429 => result as RelayResult.RateLimited,
             503 => result as RelayResult.Unavailable,
             _ => null,

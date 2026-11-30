@@ -66,9 +66,19 @@ public abstract record RegistrationOutcome
 /// that a failure in between never leaves a key in use that an earlier server knows.</item>
 /// <item><c>ticket_invalid</c> on a renewal: the stored ticket is deleted and the device registers again
 /// with a new attested key, in the same run. The same when the attested key is gone from the device.</item>
+/// <item><c>rejected</c> / <c>bad_assertion</c> on a renewal (relay.v1, 4.5; owner decision 2026-11-30): the
+/// stored ticket stays, it is not cleared before the new registration has succeeded, and the renewal is not
+/// sent again with that key. The device registers from the start (a new attested key, no ticket in the
+/// document) in the same run, once. A ticket from that replaces the stored ticket and the key handle; whether
+/// a new content key is due follows <see cref="RenewalRule.NeedsNewContentKey"/> for the run. If that is
+/// refused as well, or cannot be made, the ticket and the content key stay and the outcome reports it; the
+/// caller tries again no earlier than at the next app start.</item>
 /// <item>Every other refusal, a limit, "unavailable" and "no answer": the stored ticket and content key
 /// stay as they are.</item>
 /// </list>
+/// <para>After the device has left a server (<see cref="DeviceDeparture"/>) both stores are empty:
+/// <see cref="RenewalRule"/> then says to register from the start, with a new attested key and a new
+/// content key.</para>
 /// <para>Nothing here throws for these outcomes; only the caller's own cancellation does. The relay is
 /// the one given at construction. Nothing a server or the relay sends can name another.</para>
 /// </summary>
@@ -157,6 +167,14 @@ public sealed class DeviceRegistration(
             return ProofFailure(asserted.Done ? asserted.Value?.Status : null);
 
         var answer = await SendAsync(challenge, document, proof.Assertion, cancellationToken);
+        if (answer.AssertionRefused)
+        {
+            // relay.v1, 4.5: the ticket stays (it still serves pushes until it expires) and nothing is cleared
+            // before the new registration has succeeded. The renewal is not sent again with this key; the
+            // device registers from the start, once. If that is refused too, its outcome is the report and
+            // the ticket is still there for the next run.
+            return await RegisterAsync(run, cancellationToken);
+        }
         if (answer.TicketInvalid)
         {
             var cleared = await Try(async () =>
@@ -184,7 +202,8 @@ public sealed class DeviceRegistration(
         };
     }
 
-    private sealed record Sent(RegisterAnswer.Registered? Accepted, bool TicketInvalid, RegistrationOutcome? Failure);
+    private sealed record Sent(
+        RegisterAnswer.Registered? Accepted, bool TicketInvalid, RegistrationOutcome? Failure, bool AssertionRefused = false);
 
     private async Task<Sent> SendAsync(Challenge challenge, RegistrationDocument document, ReadOnlyMemory<byte> proof, CancellationToken cancellationToken)
     {
@@ -199,6 +218,8 @@ public sealed class DeviceRegistration(
         {
             RegisterAnswer.Registered registered => new Sent(registered, false, null),
             RegisterAnswer.Typed { Result: RelayResult.TicketInvalid } when document.IsRenewal => new Sent(null, true, null),
+            RegisterAnswer.Typed { Result: RelayResult.Rejected { Reason: RejectionReason.BadAssertion } } when document.IsRenewal =>
+                new Sent(null, false, null, AssertionRefused: true),
             RegisterAnswer.Typed typed => new Sent(null, false, Failure(typed.Result)),
             _ => new Sent(null, false, new RegistrationOutcome.RetryLater(RetryCause.Relay)),
         };
@@ -249,7 +270,7 @@ public sealed class DeviceRegistration(
         RelayResult.Rejected { Reason: RejectionReason.BadChallenge or RejectionReason.ChallengeExpired } =>
             new RegistrationOutcome.RetryLater(RetryCause.Relay),
         RelayResult.Rejected => new RegistrationOutcome.Refused(RefusalClass.Request),
-        // "unavailable", and results the contract gives a push but not a registration.
+        // "unavailable". The reader gives nothing else for a registration or a challenge.
         _ => new RegistrationOutcome.RetryLater(RetryCause.Relay),
     };
 

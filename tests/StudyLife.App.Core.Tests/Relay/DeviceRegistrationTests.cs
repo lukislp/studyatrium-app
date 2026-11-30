@@ -430,6 +430,187 @@ public class DeviceRegistrationTests
         Assert.IsType<RegistrationOutcome.Registered>(await Run());
     }
 
+    // A refused assertion (relay.v1, 4.5) ---------------------------------------------------------
+
+    private static readonly string[] RenewalThenNewRegistration =
+        ["/v1/challenge", "/v1/register", "/v1/challenge", "/v1/register"];
+
+    private int _mark;
+
+    /// <summary>The requests that follow are the ones of the run under test.</summary>
+    private void Mark() => _mark = _relay.Requests.Count;
+
+    private RelayRequest[] Since() => [.. _relay.Requests.Skip(_mark)];
+
+    private string[] Paths() => [.. Since().Select(r => r.Address.AbsolutePath)];
+
+    private int Renewals() => Since().Count(r => r.Address.AbsolutePath == "/v1/register" && Wrapper(r).TryGetProperty("assertion", out _));
+
+    /// <summary>The relay refuses the renewal (second register request) with <c>bad_assertion</c> and
+    /// answers the third as <paramref name="afterwards"/> says.</summary>
+    private void RefuseTheRenewal(Func<RelayResponse?> afterwards) =>
+        _relay.OnRegister = n => n switch
+        {
+            2 => FakeRelay.Json(200, """{"result":"rejected","reason":"bad_assertion"}"""),
+            3 => afterwards(),
+            _ => FakeRelay.Accepted("t1.k1.dGlja2V0" + n, ExpiresAt),
+        };
+
+    [Theory]
+    [InlineData(RegistrationOccasion.AppStart, false)]
+    [InlineData(RegistrationOccasion.SignIn, true)]
+    public async Task ARefusedAssertion_IsFollowedByOneNewRegistration_AndTheNewTicketReplacesTheOldOne(RegistrationOccasion occasion, bool newContentKey)
+    {
+        var first = await Registered();
+        RefuseTheRenewal(() => FakeRelay.Accepted("t1.k1.bmV3", ExpiresAt));
+        Mark();
+
+        var outcome = Assert.IsType<RegistrationOutcome.Registered>(await Run(occasion));
+
+        Assert.Equal(RenewalThenNewRegistration, Paths());
+        Assert.Equal(1, Renewals());
+        var register = Since().Where(r => r.Address.AbsolutePath == "/v1/register").ToArray();
+        Assert.True(Wrapper(register[0]).TryGetProperty("assertion", out _));
+        Assert.Contains("\"ticket\":\"t1.k1.dGlja2V01\"", RegistrationText(register[0]), StringComparison.Ordinal);
+        Assert.True(Wrapper(register[1]).TryGetProperty("attestation", out _));
+        Assert.DoesNotContain("\"ticket\"", RegistrationText(register[1]), StringComparison.Ordinal);
+
+        // The stored registration was never cleared; the new one replaced it.
+        Assert.Equal(0, _registrations.Clears);
+        Assert.Equal("t1.k1.bmV3", _registrations.State!.Ticket.Value);
+        Assert.Equal("key-2", _registrations.State.KeyHandle);
+        Assert.Equal(2, _attestation.AttestedHashes.Count);
+        Assert.Single(_attestation.AssertedHashes);
+        Assert.Same(_registrations.State.Ticket, outcome.HandOver.Ticket);
+        // Whether the content key is new follows the run's occasion, as for any other registration.
+        Assert.Equal(newContentKey, !ReferenceEquals(first.ContentKey, outcome.HandOver.ContentKey));
+        Assert.Same(_contentKeys.Key, outcome.HandOver.ContentKey);
+    }
+
+    public static TheoryData<int?, string, RegistrationOutcome> RefusalsOfTheNewRegistration() => new()
+    {
+        { 200, """{"result":"rejected","reason":"bad_attestation"}""", new RegistrationOutcome.Refused(RefusalClass.DeviceProof) },
+        { 200, """{"result":"rejected","reason":"bad_assertion"}""", new RegistrationOutcome.Refused(RefusalClass.DeviceProof) },
+        { 200, """{"result":"rejected","reason":"bad_token"}""", new RegistrationOutcome.Refused(RefusalClass.Request) },
+        { 200, """{"result":"rejected","reason":"challenge_expired"}""", new RegistrationOutcome.RetryLater(RetryCause.Relay) },
+        { 200, """{"result":"rate_limited","retry_after":30}""", new RegistrationOutcome.RetryLater(RetryCause.RateLimited, TimeSpan.FromSeconds(30)) },
+        { 200, """{"result":"unavailable","handed_off":false}""", new RegistrationOutcome.RetryLater(RetryCause.Relay) },
+        // A ticket_invalid does not answer a first registration, so it is no answer to it.
+        { 200, """{"result":"ticket_invalid"}""", new RegistrationOutcome.RetryLater(RetryCause.Relay) },
+        { 200, "<html>captive portal</html>", new RegistrationOutcome.RetryLater(RetryCause.Relay) },
+        { 500, "", new RegistrationOutcome.RetryLater(RetryCause.Relay) },
+        { null, "", new RegistrationOutcome.RetryLater(RetryCause.Relay) },
+    };
+
+    [Theory]
+    [MemberData(nameof(RefusalsOfTheNewRegistration))]
+    public async Task ARefusedAssertion_WhenTheNewRegistrationIsRefusedToo_KeepsTheTicketAndTriesNoMore(int? status, string body, RegistrationOutcome expected)
+    {
+        await Registered();
+        var (state, key) = (_registrations.State, _contentKeys.Key);
+        RefuseTheRenewal(() => status is { } s ? FakeRelay.Json(s, body) : null);
+        Mark();
+
+        Assert.Equal(expected, await Run(RegistrationOccasion.SignIn));
+
+        // Exactly: the renewal, then one new registration. Never a second renewal.
+        Assert.Equal(RenewalThenNewRegistration, Paths());
+        Assert.Equal(1, Renewals());
+        Assert.Equal(2, _attestation.AttestedHashes.Count);
+        Assert.Single(_attestation.AssertedHashes);
+        // The ticket and the content key are as they were, byte for byte; nothing was cleared or saved.
+        Assert.Same(state, _registrations.State);
+        Assert.Same(key, _contentKeys.Key);
+        Assert.Equal(0, _registrations.Clears);
+        Assert.Equal(1, _registrations.Saves);
+        Assert.Equal(1, _contentKeys.Saves);
+    }
+
+    [Fact]
+    public async Task ARefusedAssertion_WhenTheChallengeForTheNewRegistrationFails_KeepsTheTicket()
+    {
+        await Registered();
+        var state = _registrations.State;
+        RefuseTheRenewal(() => null);
+        _relay.OnChallenge = n => n == 3 ? FakeRelay.Json(200, """{"result":"unavailable","handed_off":false}""") : FakeRelay.Json(200, $$"""{"challenge":"{{FakeRelay.Challenge1}}"}""");
+        Mark();
+
+        Assert.Equal(new RegistrationOutcome.RetryLater(RetryCause.Relay), await Run());
+
+        Assert.Equal(["/v1/challenge", "/v1/register", "/v1/challenge"], Paths());
+        Assert.Same(state, _registrations.State);
+        Assert.Equal(0, _registrations.Clears);
+    }
+
+    public static TheoryData<string> AttestationTroubleAfterARefusedAssertion() => ["not supported", "try later", "key lost", "throws"];
+
+    [Theory]
+    [MemberData(nameof(AttestationTroubleAfterARefusedAssertion))]
+    public async Task ARefusedAssertion_WhenTheDeviceCannotAttestNow_KeepsTheTicket(string trouble)
+    {
+        await Registered();
+        var (state, key) = (_registrations.State, _contentKeys.Key);
+        RefuseTheRenewal(() => FakeRelay.Accepted("t1.k1.bmV3", ExpiresAt));
+        _attestation.OnAttest = trouble switch
+        {
+            "not supported" => () => KeyAttestation.Failed(ProofStatus.NotSupported),
+            "try later" => () => KeyAttestation.Failed(ProofStatus.TryLater),
+            "key lost" => () => KeyAttestation.Failed(ProofStatus.KeyLost),
+            _ => () => throw new InvalidOperationException("no service"),
+        };
+        Mark();
+
+        var outcome = await Run();
+
+        Assert.Equal(trouble == "not supported" ? new RegistrationOutcome.NotSupported() : new RegistrationOutcome.RetryLater(RetryCause.Attestation), outcome);
+        // The renewal and the challenge for the new registration; the new registration itself is never sent.
+        Assert.Equal(["/v1/challenge", "/v1/register", "/v1/challenge"], Paths());
+        Assert.Equal(2, _attestation.AttestedHashes.Count);
+        Assert.Same(state, _registrations.State);
+        Assert.Same(key, _contentKeys.Key);
+        Assert.Equal(0, _registrations.Clears);
+    }
+
+    [Fact]
+    public async Task ARefusedAssertion_WhenTheNewTicketCannotBeStored_KeepsTheOldOne()
+    {
+        await Registered();
+        var state = _registrations.State;
+        RefuseTheRenewal(() => FakeRelay.Accepted("t1.k1.bmV3", ExpiresAt));
+        _registrations.FailSave = true;
+
+        Assert.Equal(new RegistrationOutcome.RetryLater(RetryCause.Storage), await Run());
+
+        Assert.Same(state, _registrations.State);
+        Assert.Equal(0, _registrations.Clears);
+        Assert.Equal(1, Renewals());
+    }
+
+    [Fact]
+    public async Task ARefusedAssertion_WhenTheNewContentKeyCannotBeStored_KeepsTicketAndKey()
+    {
+        await Registered();
+        var (state, key) = (_registrations.State, _contentKeys.Key);
+        RefuseTheRenewal(() => FakeRelay.Accepted("t1.k1.bmV3", ExpiresAt));
+        _contentKeys.FailSave = true;
+
+        Assert.Equal(new RegistrationOutcome.RetryLater(RetryCause.Storage), await Run(RegistrationOccasion.SignIn));
+
+        Assert.Same(state, _registrations.State);
+        Assert.Same(key, _contentKeys.Key);
+        Assert.Equal(0, _registrations.Clears);
+    }
+
+    [Fact]
+    public async Task ABadAssertionToAFirstRegistration_IsARefusalOfTheDeviceProof_WithoutAnotherTry()
+    {
+        _relay.OnRegister = _ => FakeRelay.Json(200, """{"result":"rejected","reason":"bad_assertion"}""");
+
+        Assert.Equal(new RegistrationOutcome.Refused(RefusalClass.DeviceProof), await Run());
+
+        Assert.Single(_relay.Sent("/v1/register"));
+    }
+
     [Fact]
     public async Task AnAttestedKeyThatIsGone_IsReplacedByANewRegistrationInTheSameRun()
     {
