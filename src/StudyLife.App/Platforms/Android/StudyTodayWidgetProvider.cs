@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using Android.App;
 using Android.Appwidget;
@@ -18,8 +19,10 @@ namespace StudyLife.App;
 /// Limitation compared to iOS: there is no precomputed timeline, so a state change (phase end)
 /// only becomes visible on the next update (app contact or the 30-minute system tick from
 /// studylife_widget_info.xml).
+/// The texts live in Resources/values*/widget_strings.xml (the app's 26 languages). The widget shows the
+/// app's language like the iOS widgets do: the snapshot carries it ("language"), see LocalizedContext.
 /// </summary>
-[BroadcastReceiver(Label = "Lernfortschritt", Exported = true)]
+[BroadcastReceiver(Label = "@string/widget_label", Exported = true)]
 [IntentFilter(new[] { "android.appwidget.action.APPWIDGET_UPDATE" })]
 [MetaData("android.appwidget.provider", Resource = "@xml/studylife_widget_info")]
 public class StudyTodayWidgetProvider : AppWidgetProvider
@@ -69,29 +72,31 @@ public class StudyTodayWidgetProvider : AppWidgetProvider
             views.SetViewVisibility(Resource.Id.widget_chrono, global::Android.Views.ViewStates.Gone);
             views.SetViewVisibility(Resource.Id.widget_value, global::Android.Views.ViewStates.Gone);
             views.SetTextViewText(Resource.Id.widget_header, "✦ StudyAtrium");
-            views.SetTextViewText(Resource.Id.widget_subtitle, "App öffnen, um Daten zu laden");
+            views.SetTextViewText(Resource.Id.widget_subtitle, context.GetString(Resource.String.widget_open_app));
             views.SetTextViewText(Resource.Id.widget_footer, "");
             return views;
         }
 
         var s = snapshot.Value;
+        var texts = LocalizedContext(context, s.Language);
         var now = DateTimeOffset.Now;
+        var week = string.Format(texts.GetString(Resource.String.widget_week)!, FormatMinutes(texts, s.WeekMinutes));
         var footer = s.StreakDays > 0
-            ? $"🔥 {s.StreakDays} {(s.StreakDays == 1 ? "Tag" : "Tage")} · Woche {FormatMinutes(s.WeekMinutes)}"
-            : $"Woche {FormatMinutes(s.WeekMinutes)}";
+            ? $"🔥 {Days(texts, s.StreakDays)} · {week}"
+            : week;
 
         if (s.TimerEndsAt is { } timerEnd && timerEnd > now && s.TimerRunning)
         {
             // Focus timer is running: the system Chronometer counts down the phase itself
             // (SetChronometerCountDown from API 24 - our minimum is above that).
             views.SetTextViewText(Resource.Id.widget_header,
-                s.TimerIsBreak ? "✦ Pause ☕" : "✦ Fokus läuft");
+                texts.GetString(s.TimerIsBreak ? Resource.String.widget_header_break : Resource.String.widget_header_focus));
             views.SetViewVisibility(Resource.Id.widget_value, global::Android.Views.ViewStates.Gone);
             views.SetViewVisibility(Resource.Id.widget_chrono, global::Android.Views.ViewStates.Visible);
             views.SetChronometerCountDown(Resource.Id.widget_chrono, true);
             views.SetChronometer(Resource.Id.widget_chrono,
                 SystemClock.ElapsedRealtime() + (long)(timerEnd - now).TotalMilliseconds, null, true);
-            views.SetTextViewText(Resource.Id.widget_subtitle, $"Heute {FormatMinutes(s.TodayMinutes)} gelernt");
+            views.SetTextViewText(Resource.Id.widget_subtitle, StudiedToday(texts, s.TodayMinutes));
         }
         else if (s.CurrentTitle is not null && s.CurrentEndsAt is { } currentEnd && currentEnd > now)
         {
@@ -105,17 +110,18 @@ public class StudyTodayWidgetProvider : AppWidgetProvider
             views.SetChronometer(Resource.Id.widget_chrono,
                 SystemClock.ElapsedRealtime() - (long)TimeSpan.FromMinutes(s.TodayMinutes).TotalMilliseconds,
                 null, true);
-            views.SetTextViewText(Resource.Id.widget_subtitle, $"Lernzeit bis {currentEnd.ToLocalTime():HH:mm}");
+            views.SetTextViewText(Resource.Id.widget_subtitle,
+                string.Format(texts.GetString(Resource.String.widget_study_until)!, currentEnd.ToLocalTime().ToString("HH:mm")));
         }
         else
         {
-            views.SetTextViewText(Resource.Id.widget_header, "✦ Heute");
+            views.SetTextViewText(Resource.Id.widget_header, texts.GetString(Resource.String.widget_header_today));
             views.SetViewVisibility(Resource.Id.widget_chrono, global::Android.Views.ViewStates.Gone);
             views.SetViewVisibility(Resource.Id.widget_value, global::Android.Views.ViewStates.Visible);
-            views.SetTextViewText(Resource.Id.widget_value, FormatMinutes(s.TodayMinutes));
-            views.SetTextViewText(Resource.Id.widget_subtitle, "gelernt");
+            views.SetTextViewText(Resource.Id.widget_value, FormatMinutes(texts, s.TodayMinutes));
+            views.SetTextViewText(Resource.Id.widget_subtitle, texts.GetString(Resource.String.widget_studied));
             if (s.NextTitle is not null && s.NextStartsAt is { } nextStart && nextStart > now)
-                footer += $" · → {FormatNext(nextStart)} {s.NextTitle}";
+                footer += $" · → {FormatNext(nextStart, s.Language)} {s.NextTitle}";
         }
         views.SetTextViewText(Resource.Id.widget_footer, footer);
         return views;
@@ -125,7 +131,8 @@ public class StudyTodayWidgetProvider : AppWidgetProvider
         int TodayMinutes, int WeekMinutes, int StreakDays,
         string? NextTitle, DateTimeOffset? NextStartsAt,
         string? CurrentTitle, DateTimeOffset? CurrentEndsAt,
-        bool TimerRunning, bool TimerIsBreak, DateTimeOffset? TimerEndsAt);
+        bool TimerRunning, bool TimerIsBreak, DateTimeOffset? TimerEndsAt,
+        string? Language);
 
     /// <summary>Counterpart to loadSnapshot+baked in StudyTodayWidget.swift: read the raw JSON,
     /// zero out on rollover, add in the elapsed portion of the ongoing study session.</summary>
@@ -171,7 +178,7 @@ public class StudyTodayWidgetProvider : AppWidgetProvider
                 currentEnd is { } ce && ce > now ? GetString("currentTitle") : null, currentEnd,
                 root.TryGetProperty("timerRunning", out var tr) && tr.GetBoolean(),
                 root.TryGetProperty("timerIsBreak", out var tb) && tb.GetBoolean(),
-                GetEpoch("timerEndsAt"));
+                GetEpoch("timerEndsAt"), GetString("language"));
         }
         catch
         {
@@ -179,14 +186,54 @@ public class StudyTodayWidgetProvider : AppWidgetProvider
         }
     }
 
-    private static string FormatMinutes(int minutes) =>
-        minutes >= 60 ? $"{minutes / 60}:{minutes % 60:D2} h" : $"{minutes} min";
+    /// <summary>A context whose resources are in the app's language from the snapshot ("de", "pt-BR", ...),
+    /// the way the iOS widgets pick it. Without one (an older snapshot) the context is returned as it is:
+    /// the system / per-app language; a language without widget strings shows the English default.</summary>
+    private static Context LocalizedContext(Context context, string? language)
+    {
+        if (string.IsNullOrEmpty(language) || language.Length < 2) return context;
+        try
+        {
+            var configuration = new global::Android.Content.Res.Configuration(context.Resources!.Configuration);
+            configuration.SetLocale(Java.Util.Locale.ForLanguageTag(language[..2].ToLowerInvariant()));
+            return context.CreateConfigurationContext(configuration) ?? context;
+        }
+        catch
+        {
+            return context;
+        }
+    }
 
-    private static string FormatNext(DateTimeOffset start)
+    private static string FormatMinutes(Context texts, int minutes) =>
+        minutes >= 60
+            ? string.Format(texts.GetString(Resource.String.widget_hours)!, minutes / 60, minutes % 60)
+            : string.Format(texts.GetString(Resource.String.widget_minutes)!, minutes);
+
+    private static string StudiedToday(Context texts, int minutes) =>
+        string.Format(texts.GetString(Resource.String.widget_studied_today)!, FormatMinutes(texts, minutes));
+
+    /// <summary>"1 day" / "5 days" with the plural rules of the language (widget_days).</summary>
+    private static string Days(Context texts, int days) =>
+        string.Format(texts.Resources!.GetQuantityString(Resource.Plurals.widget_days, days), days);
+
+    private static string FormatNext(DateTimeOffset start, string? language)
     {
         var local = start.ToLocalTime();
         return local.Date == DateTime.Now.Date
             ? local.ToString("HH:mm")
-            : local.ToString("ddd HH:mm", new System.Globalization.CultureInfo("de-DE"));
+            : local.ToString("ddd HH:mm", CultureFor(language));
+    }
+
+    /// <summary>The culture for the weekday names; the app language when .NET knows it, else the current one.</summary>
+    private static CultureInfo CultureFor(string? language)
+    {
+        try
+        {
+            return string.IsNullOrEmpty(language) ? CultureInfo.CurrentCulture : CultureInfo.GetCultureInfo(language);
+        }
+        catch (CultureNotFoundException)
+        {
+            return CultureInfo.CurrentCulture;
+        }
     }
 }

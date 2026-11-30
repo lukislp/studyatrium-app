@@ -70,12 +70,15 @@ targets:
       - path: ../ios-liveactivity/UpcomingSessionActivity.swift
       - path: ../ios-liveactivity/Widget/StudyLifeWidgets.swift
       - path: ../ios-liveactivity/Widget/StudyTodayWidget.swift
-      # English keys, German translations (see scripts/apple/test_localization.py)
+      # English keys, translations in the app's 26 languages (see scripts/apple/test_localization.py)
       - path: ../ios-liveactivity/Widget/Localizable.xcstrings
     info:
       path: WidgetShell/Info.plist
       properties:
         CFBundleDisplayName: StudyAtrium
+        # The app's 26 languages (same list as CFBundleLocalizations in Platforms/iOS/Info.plist), so iOS
+        # loads the extension's catalog for every one of them. scripts/apple/test_widget_languages.py checks it.
+        CFBundleLocalizations: [en, de, fr, es, it, pt, nl, da, sv, fi, el, pl, cs, sk, hu, ro, bg, hr, sl, et, lv, lt, mt, ga, uk, ru]
         # XcodeGen writes CFBundleVersion "1" otherwise; the bundles must carry the parent app's
         # build number (xcodebuild warns, App Store Connect rejects a mismatch).
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)

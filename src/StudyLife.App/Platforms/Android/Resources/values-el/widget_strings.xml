@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Texts of the home screen widget (StudyTodayWidgetProvider.cs) for the language el. {0} and {1} are
+     string.Format placeholders (the provider fills them in), not Android format specifiers.
+     The same keys exist in all 26 app languages; scripts/apple/test_widget_languages.py checks them. -->
+<resources>
+    <string name="widget_label">Πρόοδος μελέτης</string>
+    <string name="widget_header_today">✦ Σήμερα</string>
+    <string name="widget_header_break">✦ Διάλειμμα ☕</string>
+    <string name="widget_header_focus">✦ Η συγκέντρωση τρέχει</string>
+    <string name="widget_open_app">Ανοίξτε το StudyAtrium για φόρτωση δεδομένων</string>
+    <string name="widget_studied">μελέτη</string>
+    <string name="widget_studied_today">Μελέτη σήμερα: {0}</string>
+    <string name="widget_study_until">Μελέτη έως {0}</string>
+    <string name="widget_week">Αυτή την εβδομάδα: {0}</string>
+    <string name="widget_minutes">{0} λεπ.</string>
+    <string name="widget_hours">{0}:{1:00} ώ.</string>
+    <plurals name="widget_days">
+        <item quantity="one">{0} ημέρα</item>
+        <item quantity="other">{0} ημέρες</item>
+    </plurals>
+</resources>

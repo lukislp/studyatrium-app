@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Texts of the home screen widget (StudyTodayWidgetProvider.cs) for the language ro. {0} and {1} are
+     string.Format placeholders (the provider fills them in), not Android format specifiers.
+     The same keys exist in all 26 app languages; scripts/apple/test_widget_languages.py checks them. -->
+<resources>
+    <string name="widget_label">Progres de studiu</string>
+    <string name="widget_header_today">✦ Astăzi</string>
+    <string name="widget_header_break">✦ Pauză ☕</string>
+    <string name="widget_header_focus">✦ Focus în desfășurare</string>
+    <string name="widget_open_app">Deschide StudyAtrium pentru a încărca datele</string>
+    <string name="widget_studied">studiat</string>
+    <string name="widget_studied_today">Astăzi studiat: {0}</string>
+    <string name="widget_study_until">Studiu până la {0}</string>
+    <string name="widget_week">Săptămâna aceasta: {0}</string>
+    <string name="widget_minutes">{0} min</string>
+    <string name="widget_hours">{0}:{1:00} h</string>
+    <plurals name="widget_days">
+        <item quantity="one">{0} zi</item>
+        <item quantity="few">{0} zile</item>
+        <item quantity="other">{0} de zile</item>
+    </plurals>
+</resources>

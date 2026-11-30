@@ -1062,14 +1062,17 @@ and device-link pages the app opens in the system browser get the app's language
 they do not fall back to whatever that browser stored.
 
 Native-only surfaces added by this repo follow the same system setting, but they are localised
-separately from the web UI, and not yet in all 26 languages:
+separately from the web UI:
 
 - **Widgets, Live Activity, Watch app and watch complications** (`native/`): the Swift code uses
   English text as the key (`Text("Today")`, `String(localized: "Break")`), and one string catalog per
   Xcode target carries the translations: `native/ios-liveactivity/Widget/Localizable.xcstrings`,
   `native/watchos-app/Localizable.xcstrings` and `native/watchos-app/Widgets/Localizable.xcstrings`
-  (wired into `native/ios-signing/project.yml`). Today they hold English (the key) and German; every
-  other language shows the English text.
+  (wired into `native/ios-signing/project.yml`). The home screen widgets (`StudyTodayWidget.swift`)
+  are translated into all 26 languages, with the plural variants each language needs ("1 day", "2 days",
+  "5 days"); the widget extension declares them in `CFBundleLocalizations` there. The Live Activity, the
+  Siri and Shortcuts answers and the Watch catalogs hold English (the key) and German; every other language
+  shows the English text there.
 - **Siri and Shortcuts answers** (App Intents): the same keys, in the widget catalog (focus and Live
   Activity intents), in `native/ios-intents/Localizable.xcstrings` (the stat queries, App Intents
   extension) and in `src/StudyLife.App/Platforms/iOS/de.lproj/Localizable.strings` for the app process. Siri's
@@ -1081,12 +1084,18 @@ separately from the web UI, and not yet in all 26 languages:
 - `scripts/apple/test_localization.py` (CI) checks that every catalog entry has a German translation
   with matching placeholders, that every localised literal in the Swift sources has an entry, that the
   app's `Localizable.strings` equals the extension catalogs and that no German text is left in the views.
+  `scripts/apple/test_widget_languages.py` checks that every widget text exists in all 26 languages on
+  both platforms (iOS catalog and Android resources), with the plural variants each language needs and
+  the same placeholders.
 
 The notifications the shell raises itself (stand-up nudge, streak milestone) use the
-`NativeNotificationText` table of the Client project. Still German-only native code: the Android home
-screen widget (`Platforms/Android/StudyTodayWidgetProvider.cs`). To add a language, add its
-translation to each catalog entry (Xcode: open the catalog and add the language) and its file under
-`Platforms/iOS/<language>.lproj/Localizable.strings`.
+`NativeNotificationText` table of the Client project. The Android home screen widget
+(`Platforms/Android/StudyTodayWidgetProvider.cs`) takes its texts from
+`Platforms/Android/Resources/values*/widget_strings.xml` (all 26 languages, plurals included) and shows
+the app's language from the snapshot, like the iOS widgets. The widget translations are machine
+translations, kept to the wording of the app's own `i18ntext` tables. To add a language, add its
+translation to each catalog entry (Xcode: open the catalog and add the language), a `widget_strings.xml`
+for it and its file under `Platforms/iOS/<language>.lproj/Localizable.strings`.
 
 ## License
 

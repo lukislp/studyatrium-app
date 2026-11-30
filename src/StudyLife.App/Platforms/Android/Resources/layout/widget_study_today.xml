@@ -4,6 +4,7 @@
      time while a study session is running) - visibility and mode are set by
      StudyTodayWidgetProvider. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
@@ -18,7 +19,7 @@
         android:textColor="#6b6965"
         android:maxLines="1"
         android:ellipsize="end"
-        android:text="✦ Heute" />
+        android:text="@string/widget_header_today" />
 
     <Chronometer
         android:id="@+id/widget_chrono"
@@ -37,7 +38,7 @@
         android:textColor="#CC785C"
         android:fontFamily="sans-serif-light"
         android:maxLines="1"
-        android:text="0 min" />
+        tools:text="0 min" />
 
     <TextView
         android:id="@+id/widget_subtitle"
@@ -47,7 +48,7 @@
         android:textColor="#6b6965"
         android:maxLines="1"
         android:ellipsize="end"
-        android:text="gelernt" />
+        android:text="@string/widget_studied" />
 
     <TextView
         android:id="@+id/widget_footer"
