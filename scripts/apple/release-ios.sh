@@ -143,7 +143,9 @@ if isinstance(data, dict):
             for ak, av in v.items():
                 keep = {kk: av.get(kk) for kk in ("identifier", "fullyQualifiedTypeName", "mangledTypeName",
                         "openAppWhenRun", "isDiscoverable", "presentationStyle", "availabilityAnnotations",
-                        "effectiveBundleIdentifiers", "systemProtocols", "typeName") if kk in av}
+                        "effectiveBundleIdentifiers", "systemProtocols", "typeName", "mangledTypeNameByBundleIdentifier",
+                        "mangledTypeNameByBundleIdentifierV2", "mangledTypeNameV2", "supportedModes",
+                        "visibilityMetadata", "requiredCapabilities", "authenticationPolicy") if kk in av}
                 print("ACTION", ak, json.dumps(keep, sort_keys=True))
                 print("  keys:", sorted(av.keys()))
         else:
@@ -153,6 +155,14 @@ else:
 PY
     true
   done
+done
+echo "::endgroup::"
+echo "::group::DIAG appintentsmetadataprocessor help and Xcode invocations"
+xcrun appintentsmetadataprocessor --help 2>&1 || true
+for log in native/ios-signing/build/Logs/Build/*.xcactivitylog; do
+  [ -f "$log" ] || continue
+  echo "--- $log"
+  { gunzip -c "$log" | strings | grep -E "appintentsmetadataprocessor|appintentsnltrainingprocessor" | cut -c1-6000 | head -30 || true; }
 done
 echo "::endgroup::"
 
