@@ -9,7 +9,8 @@ string catalogs (`Localizable.xcstrings`) carry the translations. These checks n
   answer of an App Intent, has an entry in that target's catalog,
 * the main app's `de.lproj/Localizable.strings` (the App Intents that run in the app process) says the
   same as the widget and App Intents extension catalogs, which hold the same intents for the extensions,
-* no German text is left in the views.
+* no German text is left in the views,
+* the two symbolic push fallback keys exist, with text, in every declared language's Localizable.strings.
 """
 
 import json
@@ -50,7 +51,13 @@ TARGETS = {
         sorted((NATIVE / "watchos-app" / "Widgets").glob("*.swift")),
     ),
 }
-APP_STRINGS = ROOT / "src" / "StudyLife.App" / "Platforms" / "iOS" / "de.lproj" / "Localizable.strings"
+IOS_PLATFORM = ROOT / "src" / "StudyLife.App" / "Platforms" / "iOS"
+APP_STRINGS = IOS_PLATFORM / "de.lproj" / "Localizable.strings"
+INFO_PLISTS = (IOS_PLATFORM / "Info.plist", ROOT / "src" / "StudyLife.App" / "Platforms" / "MacCatalyst" / "Info.plist")
+# The two symbolic keys of the fallback text of a push notification the app could not decrypt. The system
+# looks them up in the main bundle's Localizable.strings, so they are app-only keys: not English sentences,
+# not part of any extension catalog.
+PUSH_KEYS = ("push.fallback.title", "push.fallback.body")
 
 PLACEHOLDER = re.compile(r"%(?:\d+\$)?(?:lld|@|d|f)")
 BACKSLASH = chr(92)
@@ -116,6 +123,18 @@ def strings_file(path: Path) -> dict[str, str]:
     return {unescape(m.group(1)): unescape(m.group(2)) for m in STRINGS_LINE.finditer(text)}
 
 
+def intent_strings(path: Path) -> dict[str, str]:
+    """The App Intents translations of a Localizable.strings file: everything except the push keys."""
+    return {key: value for key, value in strings_file(path).items() if key not in PUSH_KEYS}
+
+
+def declared_languages(plist: Path) -> list[str]:
+    """The languages an Info.plist lists in CFBundleLocalizations."""
+    block = re.search(r"<key>CFBundleLocalizations</key>\s*<array>(.*?)</array>", plist.read_text(encoding="utf-8"), re.S)
+    assert block, f"{plist}: no CFBundleLocalizations"
+    return re.findall(r"<string>([^<]+)</string>", block.group(1))
+
+
 class CatalogTests(unittest.TestCase):
     def test_every_entry_has_a_german_translation_with_the_same_placeholders(self):
         for name, (catalog, _) in TARGETS.items():
@@ -153,7 +172,7 @@ class AppIntentStringsTests(unittest.TestCase):
         # The app process runs the Live Activity/focus intents (widget catalog) and, while it is in
         # the foreground, may run the stat queries too (App Intents extension catalog).
         catalog = {**load_catalog(WIDGETS), **load_catalog(INTENTS)}
-        app = strings_file(APP_STRINGS)
+        app = intent_strings(APP_STRINGS)
         self.assertTrue(app, "de.lproj/Localizable.strings has no entries")
         for key, value in app.items():
             with self.subTest(key=key):
@@ -161,10 +180,55 @@ class AppIntentStringsTests(unittest.TestCase):
                 self.assertEqual(catalog[key]["localizations"]["de"]["stringUnit"]["value"], value)
 
     def test_every_intent_string_is_translated_in_the_app(self):
-        translated = {normalise(k) for k in strings_file(APP_STRINGS)}
+        translated = {normalise(k) for k in intent_strings(APP_STRINGS)}
         for literal in [lit for path in INTENT_FILES for lit in localized_literals(path)]:
             with self.subTest(key=literal):
                 self.assertIn(normalise(literal), translated)
+
+
+class PushFallbackStringsTests(unittest.TestCase):
+    """Until the notification extension decrypts a push (and whenever that fails), iOS shows the fallback text
+    from `push.fallback.title` / `push.fallback.body` in the main bundle's Localizable.strings. Every declared
+    language needs both, English included (a symbolic key has no English sentence to fall back to)."""
+
+    def language_files(self) -> dict[str, Path]:
+        return {
+            folder.name.removesuffix(".lproj"): folder / "Localizable.strings"
+            for folder in IOS_PLATFORM.glob("*.lproj")
+            if (folder / "Localizable.strings").exists()
+        }
+
+    def test_both_apple_targets_declare_the_same_languages(self):
+        declared = [sorted(declared_languages(plist)) for plist in INFO_PLISTS]
+        self.assertEqual(declared[0], declared[1])
+        self.assertEqual(len(declared[0]), len(set(declared[0])))
+
+    def test_every_declared_language_has_both_push_keys_with_text(self):
+        for language in declared_languages(INFO_PLISTS[0]):
+            path = IOS_PLATFORM / f"{language}.lproj" / "Localizable.strings"
+            with self.subTest(language=language):
+                self.assertTrue(path.exists(), f"{language}.lproj/Localizable.strings is missing")
+                strings = strings_file(path)
+                for key in PUSH_KEYS:
+                    self.assertTrue(strings.get(key, "").strip(), f"{language}: {key} is missing or empty")
+
+    def test_no_undeclared_language_carries_the_push_keys(self):
+        declared = set(declared_languages(INFO_PLISTS[0]))
+        for language, path in self.language_files().items():
+            if any(key in strings_file(path) for key in PUSH_KEYS):
+                with self.subTest(language=language):
+                    self.assertIn(language, declared)
+
+    def test_the_title_is_the_untranslated_app_name(self):
+        for language in declared_languages(INFO_PLISTS[0]):
+            with self.subTest(language=language):
+                path = IOS_PLATFORM / f"{language}.lproj" / "Localizable.strings"
+                self.assertEqual(strings_file(path).get("push.fallback.title"), "StudyAtrium")
+
+    def test_the_push_keys_are_not_extension_catalog_entries(self):
+        for name, (catalog, _) in TARGETS.items():
+            with self.subTest(target=name):
+                self.assertFalse(set(PUSH_KEYS) & set(load_catalog(catalog)))
 
 
 class AppLanguageTests(unittest.TestCase):

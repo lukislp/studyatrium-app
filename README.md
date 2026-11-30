@@ -1081,9 +1081,15 @@ separately from the web UI:
   shortcut (open focus, streak, today, this week), each containing the app name exactly once.
 - **Permission prompts, home-screen shortcuts and the calendar file type name**: the 26
   `Platforms/iOS/<language>.lproj/InfoPlist.strings` files.
+- **Push fallback text**: `push.fallback.title` and `push.fallback.body` in every
+  `Platforms/iOS/<language>.lproj/Localizable.strings` (English included). They are symbolic keys, not
+  English sentences: iOS looks the `title-loc-key` and `loc-key` of an end-to-end encrypted push up in the
+  main bundle's `Localizable.strings` and shows that neutral text until a notification extension has
+  decrypted the payload, or when decryption fails. They are app-only and not part of any extension catalog.
 - `scripts/apple/test_localization.py` (CI) checks that every catalog entry has a German translation
   with matching placeholders, that every localised literal in the Swift sources has an entry, that the
-  app's `Localizable.strings` equals the extension catalogs and that no German text is left in the views.
+  app's `Localizable.strings` equals the extension catalogs, that no German text is left in the views and
+  that both push fallback keys exist in every declared language.
   `scripts/apple/test_widget_languages.py` checks that every widget text exists in all 26 languages on
   both platforms (iOS catalog and Android resources), with the plural variants each language needs and
   the same placeholders.

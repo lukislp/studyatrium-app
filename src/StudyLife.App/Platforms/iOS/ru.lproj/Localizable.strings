@@ -1,0 +1,3 @@
+/* Fallback text of a push notification the app could not decrypt (see README, localisation). */
+"push.fallback.title" = "StudyAtrium";
+"push.fallback.body" = "У вас новое уведомление.";
