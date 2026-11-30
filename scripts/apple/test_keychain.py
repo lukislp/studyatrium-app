@@ -24,6 +24,15 @@ MACOS_SECRETS = {
     "ASC_API_KEY_ID": "ABCDE12345",
     "ASC_API_ISSUER_ID": "00000000-0000-0000-0000-000000000000",
 }
+# Without APPLE_PROFILE_IOS_INTENTS_BASE64: the profile of the App Intents extension (.intents).
+IOS_SECRETS_BUT_INTENTS = {
+    **{k: v for k, v in MACOS_SECRETS.items() if not k.startswith(("APPLE_MAC_", "APPLE_PROFILE_MAC"))},
+    "APPLE_PROFILE_IOS_BASE64": "ZHVtbXk=",
+    "APPLE_PROFILE_IOS_WIDGETS_BASE64": "ZHVtbXk=",
+    "APPLE_PROFILE_IOS_SHARE_BASE64": "ZHVtbXk=",
+    "APPLE_PROFILE_WATCH_BASE64": "ZHVtbXk=",
+    "APPLE_PROFILE_WATCH_WIDGETS_BASE64": "ZHVtbXk=",
+}
 DEVELOPER_ID = {
     "APPLE_DEVELOPER_ID_P12_BASE64": "ZHVtbXk=",
     "APPLE_DEVELOPER_ID_P12_PASSWORD": "dummy",
@@ -77,6 +86,14 @@ class KeychainCheckTest(unittest.TestCase):
         result = self.run_check(**env)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("ASC_API_KEY_ID", result.stderr)
+
+    def test_ios_requires_the_app_intents_extension_profile(self):
+        # No iPhone build ships without the extension that answers Siri with the app closed.
+        result = self.run_check("ios", **IOS_SECRETS_BUT_INTENTS)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("APPLE_PROFILE_IOS_INTENTS_BASE64", result.stderr)
+        result = self.run_check("ios", **IOS_SECRETS_BUT_INTENTS, APPLE_PROFILE_IOS_INTENTS_BASE64="ZHVtbXk=")
+        self.assertEqual(result.returncode, 0, result.stderr)
 
 
 if __name__ == "__main__":

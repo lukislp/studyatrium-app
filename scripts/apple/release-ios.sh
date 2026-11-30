@@ -1,6 +1,6 @@
 #!/bin/bash
-# Builds the complete iOS app (the .NET app plus the Xcode-built widget, share and Apple Watch
-# bundles) and signs it inside out, either for TestFlight or ad hoc as a pull-request test.
+# Builds the complete iOS app (the .NET app plus the Xcode-built widget, share, App Intents and
+# Apple Watch bundles) and signs it inside out, either for TestFlight or ad hoc as a pull-request test.
 # The Mac pipeline for direct device installs (build-ios-ipa.sh + sign-and-install.sh) stays
 # as it is; this script reuses build-ios-ipa.sh and the same xcodegen project.
 #
@@ -62,6 +62,15 @@ IPA="src/StudyLife.App/bin/Release/net10.0-ios/ios-arm64/publish/StudyLife.App.i
 SHELL_APP="native/ios-signing/build/Build/Products/Release-iphoneos/StudyLifeShell.app"
 [ -d "$SHELL_APP/PlugIns" ] || fail "xcodebuild produced no app extensions"
 [ -d "$SHELL_APP/Watch" ] || fail "xcodebuild produced no Watch app"
+# App Intents extension (ExtensionKit, so under Extensions/, not PlugIns/): answers the read-only
+# Siri queries with the app closed. Without it Siri fails on a cold start, so no build ships
+# without it. Its Metadata.appintents is what tells iOS which intents it can run.
+INTENTS_APPEX="$SHELL_APP/Extensions/StudyLifeIntentsShell.appex"
+[ -d "$INTENTS_APPEX" ] || fail "xcodebuild produced no App Intents extension ($INTENTS_APPEX)"
+[ -d "$INTENTS_APPEX/Metadata.appintents" ] \
+  || fail "the App Intents extension has no Metadata.appintents - Siri could not run its intents"
+[ "$(plutil -extract EXAppExtensionAttributes.EXExtensionPointIdentifier raw -o - "$INTENTS_APPEX/Info.plist")" \
+  = com.apple.appintents-extension ] || fail "StudyLifeIntentsShell.appex is not an App Intents extension"
 
 # App Store Connect rejects a watch app without the launcher, notification and Short Look
 # icons (error 90394, e.g. "missing icon with name pattern '*98x98@2x.png' (Short Look 42mm)").
@@ -107,8 +116,9 @@ WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 unzip -q "$IPA" -d "$WORK"
 APP="$WORK/Payload/StudyLife.App.app"
-rm -rf "$APP/PlugIns" "$APP/Watch"
+rm -rf "$APP/PlugIns" "$APP/Extensions" "$APP/Watch"
 cp -R "$SHELL_APP/PlugIns" "$APP/PlugIns"
+cp -R "$SHELL_APP/Extensions" "$APP/Extensions"
 cp -R "$SHELL_APP/Watch" "$APP/Watch"
 
 # The privacy manifest and the localised purpose strings must have reached the app bundle
@@ -125,10 +135,11 @@ set_versions() {
   plutil -replace CFBundleVersion -string "$BUILD_NUMBER" "$1/Info.plist"
 }
 bundles_inside_out() {
-  # deepest first: watch extensions, watch app, phone extensions
+  # deepest first: watch extensions, watch app, phone extensions (PlugIns/ and ExtensionKit's Extensions/)
   find "$APP/Watch" -name "*.appex" -type d -prune
   find "$APP/Watch" -maxdepth 1 -name "*.app" -type d
   find "$APP/PlugIns" -maxdepth 1 -name "*.appex" -type d
+  find "$APP/Extensions" -maxdepth 1 -name "*.appex" -type d
 }
 for b in $(bundles_inside_out) "$APP"; do set_versions "$b"; done
 if [ "$SIGN_MODE" = app-store ]; then
@@ -140,7 +151,7 @@ fi
 declared_for() {
   case "$1" in
     "$APP_ID") echo "$ROOT/scripts/apple/entitlements/ios-app.plist" ;;
-    "$APP_ID.widgets" | "$APP_ID.share" | "$APP_ID.watchkitapp" | "$APP_ID.watchkitapp.widgets")
+    "$APP_ID.widgets" | "$APP_ID.share" | "$APP_ID.intents" | "$APP_ID.watchkitapp" | "$APP_ID.watchkitapp.widgets")
       echo "$ROOT/scripts/apple/entitlements/ios-extension.plist" ;;
     *) fail "no entitlements declared for bundle $1 (scripts/apple/entitlements)" ;;
   esac
