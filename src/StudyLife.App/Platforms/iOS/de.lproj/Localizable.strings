@@ -20,3 +20,6 @@
 "You studied %@ in StudyAtrium today." = "Du hast heute %@ in StudyAtrium gelernt.";
 "Your study streak in StudyAtrium is %lld days." = "Deine Lernserie in StudyAtrium beträgt %lld Tage.";
 "Your study streak in StudyAtrium is 1 day." = "Deine Lernserie in StudyAtrium beträgt 1 Tag.";
+/* Fallback text of a push notification the app could not decrypt (see README, localisation). */
+"push.fallback.title" = "StudyAtrium";
+"push.fallback.body" = "Du hast eine neue Benachrichtigung.";
