@@ -86,6 +86,35 @@ public class LiveActivityPlanTests
     }
 
     [Fact]
+    public void SignedOut_WhileACardIsShown_EndsIt()
+    {
+        // The local timer keeps ticking after a sign-out; the card of the ended session goes.
+        var shown = LiveActivityPlan.OnTick(true, false, 2, 900, Focus, null, Now).Shown;
+        var step = LiveActivityPlan.OnTick(true, false, 2, 899, Focus, shown, Now.AddSeconds(1), signedIn: false);
+        Assert.Equal(LiveActivityAction.End, step.Action);
+        Assert.Null(step.Shown);
+    }
+
+    [Theory]
+    [InlineData(true, false, 1, 1500)]  // still running
+    [InlineData(true, true, 2, 300)]    // a phase change after the sign-out
+    [InlineData(false, false, 1, 900)]  // paused
+    public void SignedOut_NoCardShown_ShowsNoneAgain(bool running, bool isBreak, int round, int secondsLeft)
+    {
+        var step = LiveActivityPlan.OnTick(running, isBreak, round, secondsLeft, Focus, null, Now, signedIn: false);
+        Assert.Equal(LiveActivityAction.None, step.Action);
+        Assert.Null(step.Shown);
+    }
+
+    [Fact]
+    public void SignedInAgain_ShowsTheCardAgain()
+    {
+        var signedOut = LiveActivityPlan.OnTick(true, false, 1, 1500, Focus, null, Now, signedIn: false);
+        var step = LiveActivityPlan.OnTick(true, false, 1, 1499, Focus, signedOut.Shown, Now.AddSeconds(1), signedIn: true);
+        Assert.Equal(LiveActivityAction.Update, step.Action);
+    }
+
+    [Fact]
     public void OnEnded_AlwaysEnds()
     {
         var step = LiveActivityPlan.OnEnded(Now);
