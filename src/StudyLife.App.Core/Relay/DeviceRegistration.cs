@@ -1,0 +1,273 @@
+namespace StudyLife.App.Core.Relay;
+
+/// <summary>Why the relay or the device refused, as far as the app can act on it.</summary>
+public enum RefusalClass
+{
+    /// <summary>The relay does not take the registration as the app wrote it (its app id, token, types,
+    /// server id, or its form). The same request gets the same answer: a matter for the next build.</summary>
+    Request,
+
+    /// <summary>The device's proof was not accepted (<c>bad_attestation</c>, <c>bad_assertion</c>), or it
+    /// does not fit the contract's limits.</summary>
+    DeviceProof,
+}
+
+/// <summary>What stood in the way of a registration that may work later.</summary>
+public enum RetryCause
+{
+    /// <summary>The relay gave no answer the contract lets the app read, or said it is unavailable.</summary>
+    Relay,
+
+    /// <summary>The relay or its edge said "not so fast"; the outcome carries how long to wait.</summary>
+    RateLimited,
+
+    /// <summary>The device could not make its proof right now.</summary>
+    Attestation,
+
+    /// <summary>The device's secure store could not be read or written.</summary>
+    Storage,
+}
+
+/// <summary>How one look at the registration ended. Closed: these are all the cases.</summary>
+public abstract record RegistrationOutcome
+{
+    private RegistrationOutcome()
+    {
+    }
+
+    /// <summary>The device registered with a new attested key; the hand-over goes to the app's server.</summary>
+    public sealed record Registered(RelayHandOver HandOver) : RegistrationOutcome;
+
+    /// <summary>The ticket was renewed; the hand-over goes to the app's server.</summary>
+    public sealed record Renewed(RelayHandOver HandOver) : RegistrationOutcome;
+
+    /// <summary>The ticket stands. The hand-over is what the device already holds.</summary>
+    public sealed record NothingToDo(RelayHandOver HandOver) : RegistrationOutcome;
+
+    /// <summary>This device cannot prove itself and does not register.</summary>
+    public sealed record NotSupported : RegistrationOutcome;
+
+    /// <summary>Refused; trying the same again gets the same answer.</summary>
+    public sealed record Refused(RefusalClass Class) : RegistrationOutcome;
+
+    /// <summary>Not now. <paramref name="After"/> is the relay's wait time when it named one.</summary>
+    public sealed record RetryLater(RetryCause Cause, TimeSpan? After = null) : RegistrationOutcome;
+}
+
+/// <summary>
+/// Registers this device with the push relay and keeps its ticket fresh (relay.v1, sections 3 to 5).
+/// <para>A first registration asks for a challenge, builds the registration, has a new key attested over
+/// <c>SHA-256(challenge || 0x0A || registration bytes)</c>, sends both, and stores the ticket. A renewal
+/// does the same with the previous ticket inside the registration and an assertion of the attested key.
+/// <see cref="RenewalRule"/> says which of the two is due, or that nothing is.</para>
+/// <para>What an answer means for what the device holds:</para>
+/// <list type="bullet">
+/// <item>A ticket: it replaces the stored one. A new content key, when one is due, is stored first, so
+/// that a failure in between never leaves a key in use that an earlier server knows.</item>
+/// <item><c>ticket_invalid</c> on a renewal: the stored ticket is deleted and the device registers again
+/// with a new attested key, in the same run. The same when the attested key is gone from the device.</item>
+/// <item>Every other refusal, a limit, "unavailable" and "no answer": the stored ticket and content key
+/// stay as they are.</item>
+/// </list>
+/// <para>Nothing here throws for these outcomes; only the caller's own cancellation does. The relay is
+/// the one given at construction. Nothing a server or the relay sends can name another.</para>
+/// </summary>
+public sealed class DeviceRegistration(
+    RelayEndpoint relay,
+    IDeviceAttestation attestation,
+    IRelayTransport transport,
+    IRelayRegistrationStore registrations,
+    IRelayContentKeyStore contentKeys,
+    TimeProvider clock)
+{
+    /// <summary>The longest wait a <see cref="RegistrationOutcome.RetryLater"/> carries.</summary>
+    public static readonly TimeSpan MaxWait = TimeSpan.FromSeconds(int.MaxValue);
+
+    private static readonly byte[] EmptyObject = "{}"u8.ToArray();
+
+    public async Task<RegistrationOutcome> RunAsync(
+        DeviceRegistrationRequest request,
+        RegistrationOccasion occasion,
+        CancellationToken cancellationToken = default)
+    {
+        var supported = await Try(() => Task.FromResult(attestation.IsSupported), cancellationToken);
+        if (!supported.Done)
+            return new RegistrationOutcome.RetryLater(RetryCause.Attestation);
+        if (!supported.Value)
+            return new RegistrationOutcome.NotSupported();
+
+        var stored = await Try(async () => (
+            State: await registrations.LoadAsync(cancellationToken),
+            Key: await contentKeys.LoadAsync(cancellationToken)), cancellationToken);
+        if (!stored.Done)
+            return new RegistrationOutcome.RetryLater(RetryCause.Storage);
+        var (state, key) = stored.Value;
+
+        var run = new Run(request, key, RenewalRule.NeedsNewContentKey(state, key is not null, request, occasion));
+        switch (RenewalRule.Decide(state, key is not null, request, occasion, clock.GetUtcNow()))
+        {
+            case RegistrationStep.Nothing:
+                return new RegistrationOutcome.NothingToDo(new RelayHandOver(state!.Ticket, state.ExpiresAt, state.DeviceRef, key!));
+            case RegistrationStep.Renew:
+                return await RenewAsync(run, state!, cancellationToken);
+            default:
+                return await RegisterAsync(run, cancellationToken);
+        }
+    }
+
+    /// <summary>One run's fixed inputs: what is wanted, the stored content key, and whether a new one is due.</summary>
+    private sealed record Run(DeviceRegistrationRequest Request, ContentKey? StoredKey, bool NewContentKey);
+
+    private async Task<RegistrationOutcome> RegisterAsync(Run run, CancellationToken cancellationToken)
+    {
+        var request = run.Request;
+        if (RegistrationDocument.Create(relay.AppId, request.Environment, request.PushToken, request.Types, request.ServerId) is not { } document)
+            return new RegistrationOutcome.Refused(RefusalClass.Request);
+
+        var (challenge, failure) = await ChallengeAsync(cancellationToken);
+        if (challenge is null)
+            return failure!;
+
+        var hash = document.AttestationHash(challenge);
+        var attested = await Try(() => attestation.AttestNewKeyAsync(hash, cancellationToken), cancellationToken);
+        if (!attested.Done || attested.Value is not { Status: ProofStatus.Made } proof)
+            return ProofFailure(attested.Done ? attested.Value?.Status : null);
+
+        var answer = await SendAsync(challenge, document, proof.Attestation, cancellationToken);
+        if (answer.Accepted is not { } ticket)
+            return answer.Failure!;
+        return await StoreAsync(run, ticket, proof.KeyHandle, renewed: false, cancellationToken);
+    }
+
+    private async Task<RegistrationOutcome> RenewAsync(Run run, DeviceRegistrationState state, CancellationToken cancellationToken)
+    {
+        var request = run.Request;
+        if (RegistrationDocument.Create(relay.AppId, request.Environment, request.PushToken, request.Types, request.ServerId, state.Ticket) is not { } document)
+            return new RegistrationOutcome.Refused(RefusalClass.Request);
+
+        var (challenge, failure) = await ChallengeAsync(cancellationToken);
+        if (challenge is null)
+            return failure!;
+
+        var hash = document.AttestationHash(challenge);
+        var asserted = await Try(() => attestation.AssertAsync(state.KeyHandle, hash, cancellationToken), cancellationToken);
+        if (asserted.Done && asserted.Value is { Status: ProofStatus.KeyLost })
+            return await RegisterAsync(run, cancellationToken);
+        if (!asserted.Done || asserted.Value is not { Status: ProofStatus.Made } proof)
+            return ProofFailure(asserted.Done ? asserted.Value?.Status : null);
+
+        var answer = await SendAsync(challenge, document, proof.Assertion, cancellationToken);
+        if (answer.TicketInvalid)
+        {
+            var cleared = await Try(async () =>
+            {
+                await registrations.ClearAsync(cancellationToken);
+                return true;
+            }, cancellationToken);
+            return cleared.Done
+                ? await RegisterAsync(run, cancellationToken)
+                : new RegistrationOutcome.RetryLater(RetryCause.Storage);
+        }
+        if (answer.Accepted is not { } ticket)
+            return answer.Failure!;
+        return await StoreAsync(run, ticket, state.KeyHandle, renewed: true, cancellationToken);
+    }
+
+    private async Task<(Challenge? Challenge, RegistrationOutcome? Failure)> ChallengeAsync(CancellationToken cancellationToken)
+    {
+        var response = await PostAsync(relay.Challenge, EmptyObject, cancellationToken);
+        return RelayAnswers.ReadChallenge(response) switch
+        {
+            ChallengeAnswer.Issued issued => (issued.Challenge, null),
+            ChallengeAnswer.Typed typed => (null, Failure(typed.Result)),
+            _ => (null, new RegistrationOutcome.RetryLater(RetryCause.Relay)),
+        };
+    }
+
+    private sealed record Sent(RegisterAnswer.Registered? Accepted, bool TicketInvalid, RegistrationOutcome? Failure);
+
+    private async Task<Sent> SendAsync(Challenge challenge, RegistrationDocument document, ReadOnlyMemory<byte> proof, CancellationToken cancellationToken)
+    {
+        if (RegisterWrapper.Build(challenge, document, proof.Span) is not { } body)
+        {
+            var proofFits = proof.Length >= 1 && proof.Length <= RegisterWrapper.MaxProofBytes(document.IsRenewal);
+            return new Sent(null, false, new RegistrationOutcome.Refused(proofFits ? RefusalClass.Request : RefusalClass.DeviceProof));
+        }
+
+        var response = await PostAsync(relay.Register, body, cancellationToken);
+        return RelayAnswers.ReadRegister(response) switch
+        {
+            RegisterAnswer.Registered registered => new Sent(registered, false, null),
+            RegisterAnswer.Typed { Result: RelayResult.TicketInvalid } when document.IsRenewal => new Sent(null, true, null),
+            RegisterAnswer.Typed typed => new Sent(null, false, Failure(typed.Result)),
+            _ => new Sent(null, false, new RegistrationOutcome.RetryLater(RetryCause.Relay)),
+        };
+    }
+
+    private async Task<RegistrationOutcome> StoreAsync(Run run, RegisterAnswer.Registered ticket, string keyHandle, bool renewed, CancellationToken cancellationToken)
+    {
+        // An expiry no calendar holds is not an answer to build on.
+        if (ticket.ExpiresAt < 0 || ticket.ExpiresAt > DateTimeOffset.MaxValue.ToUnixTimeSeconds())
+            return new RegistrationOutcome.RetryLater(RetryCause.Relay);
+        var expiresAt = DateTimeOffset.FromUnixTimeSeconds(ticket.ExpiresAt);
+
+        var contentKey = run.NewContentKey || run.StoredKey is null ? ContentKey.Create() : run.StoredKey;
+        var request = run.Request;
+        var state = new DeviceRegistrationState(
+            ticket.Ticket, expiresAt, clock.GetUtcNow(), ticket.DeviceRef, keyHandle,
+            request.ServerId, request.PushToken, request.Environment, [.. request.Types]);
+
+        var saved = await Try(async () =>
+        {
+            // The key first: see the class remarks.
+            if (!ReferenceEquals(contentKey, run.StoredKey))
+                await contentKeys.SaveAsync(contentKey, cancellationToken);
+            await registrations.SaveAsync(state, cancellationToken);
+            return true;
+        }, cancellationToken);
+        if (!saved.Done)
+            return new RegistrationOutcome.RetryLater(RetryCause.Storage);
+
+        var handOver = new RelayHandOver(ticket.Ticket, expiresAt, ticket.DeviceRef, contentKey);
+        return renewed ? new RegistrationOutcome.Renewed(handOver) : new RegistrationOutcome.Registered(handOver);
+    }
+
+    private async Task<RelayResponse?> PostAsync(Uri address, byte[] body, CancellationToken cancellationToken)
+    {
+        var sent = await Try(() => transport.PostAsync(new RelayRequest(address, body, RelayAnswers.MaxBodyBytes), cancellationToken), cancellationToken);
+        return sent.Done ? sent.Value : null;
+    }
+
+    /// <summary>What a typed result other than a ticket means for the caller.</summary>
+    private static RegistrationOutcome Failure(RelayResult result) => result switch
+    {
+        RelayResult.RateLimited limited => new RegistrationOutcome.RetryLater(
+            RetryCause.RateLimited, TimeSpan.FromSeconds(Math.Min(limited.RetryAfterSeconds, (long)MaxWait.TotalSeconds))),
+        RelayResult.Rejected { Reason: RejectionReason.BadAttestation or RejectionReason.BadAssertion } =>
+            new RegistrationOutcome.Refused(RefusalClass.DeviceProof),
+        // A challenge the relay no longer takes: the next run asks for a new one.
+        RelayResult.Rejected { Reason: RejectionReason.BadChallenge or RejectionReason.ChallengeExpired } =>
+            new RegistrationOutcome.RetryLater(RetryCause.Relay),
+        RelayResult.Rejected => new RegistrationOutcome.Refused(RefusalClass.Request),
+        // "unavailable", and results the contract gives a push but not a registration.
+        _ => new RegistrationOutcome.RetryLater(RetryCause.Relay),
+    };
+
+    private static RegistrationOutcome ProofFailure(ProofStatus? status) => status == ProofStatus.NotSupported
+        ? new RegistrationOutcome.NotSupported()
+        : new RegistrationOutcome.RetryLater(RetryCause.Attestation);
+
+    /// <summary>Runs a call of a port. A port that throws has not done its work; only the caller's own
+    /// cancellation passes through.</summary>
+    private static async Task<(bool Done, T Value)> Try<T>(Func<Task<T>> call, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return (true, await call());
+        }
+        catch (Exception) when (!cancellationToken.IsCancellationRequested)
+        {
+            return (false, default!);
+        }
+    }
+}
