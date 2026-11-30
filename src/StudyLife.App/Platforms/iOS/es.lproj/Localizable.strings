@@ -1,3 +1,8 @@
 /* Fallback text of a push notification the app could not decrypt (see README, localisation). */
 "push.fallback.title" = "StudyAtrium";
 "push.fallback.body" = "Tienes una notificación nueva.";
+/* Announcement when a Live Activity timer phase begins; arguments: 1 round, 2 total rounds, 3 minutes (see README, localisation). */
+"liveactivity.phase.focus.title" = "Vuelta al trabajo";
+"liveactivity.phase.focus.body" = "Ronda %1$@ de %2$@ – %3$@ min de concentración.";
+"liveactivity.phase.break.title" = "Hora de descansar";
+"liveactivity.phase.break.body" = "Ronda %1$@ de %2$@ hecha – descanso de %3$@ min.";

@@ -1,3 +1,8 @@
 /* Fallback text of a push notification the app could not decrypt (see README, localisation). */
 "push.fallback.title" = "StudyAtrium";
 "push.fallback.body" = "Új értesítésed érkezett.";
+/* Announcement when a Live Activity timer phase begins; arguments: 1 round, 2 total rounds, 3 minutes (see README, localisation). */
+"liveactivity.phase.focus.title" = "Vissza a tanuláshoz";
+"liveactivity.phase.focus.body" = "Kör %1$@/%2$@ – %3$@ perc fókusz.";
+"liveactivity.phase.break.title" = "Ideje szünetet tartani";
+"liveactivity.phase.break.body" = "Kör %1$@/%2$@ kész – %3$@ perc szünet.";
