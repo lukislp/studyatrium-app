@@ -158,8 +158,14 @@ PY
 done
 echo "::endgroup::"
 echo "::group::DIAG appintentsmetadataprocessor help and Xcode invocations"
-xcrun appintentsmetadataprocessor --help 2>&1 || true
-for log in native/ios-signing/build/Logs/Build/*.xcactivitylog; do
+for f in "$APP"/PlugIns/*.appex/Info.plist "$APP"/Extensions/*.appex/Info.plist "$APP/Info.plist"; do
+  echo "--- $f CFBundlePackageType=$(plutil -extract CFBundlePackageType raw -o - "$f" 2>/dev/null || echo '<missing>')"
+done
+echo "--- generated IntentsShell/Info.plist"; cat native/ios-signing/IntentsShell/Info.plist || true
+(cd native/ios-signing && xcodebuild -project StudyLifeShell.xcodeproj -target StudyLifeIntentsShell -configuration Release \
+  -showBuildSettings 2>/dev/null | grep -E " (PRODUCT_BUNDLE_PACKAGE_TYPE|PRODUCT_TYPE|WRAPPER_EXTENSION|INFOPLIST_FILE|GENERATE_INFOPLIST_FILE|EXTENSIONKIT|PRODUCT_MODULE_NAME|APP_INTENTS[A-Z_]*|LM_[A-Z_]*) =" || true)
+find native/ios-signing/build -name "*.xcactivitylog" | head
+for log in $(find native/ios-signing/build -name "*.xcactivitylog"); do
   [ -f "$log" ] || continue
   echo "--- $log"
   { gunzip -c "$log" | strings | grep -E "appintentsmetadataprocessor|appintentsnltrainingprocessor" | cut -c1-6000 | head -30 || true; }
