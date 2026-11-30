@@ -473,7 +473,7 @@ zips it with `ditto -c -k --sequesterRsrc --keepParent`, unpacks that ZIP again 
 three checks on the unpacked app. Its SHA-256 is in the job summary of both jobs.
 
 No Developer ID provisioning profile is needed: the Mac app uses no capability that requires
-one (push, App Groups, HealthKit, Associated Domains and the widget/share/App Intents/watch extensions
+one (push, App Groups, HealthKit, Associated Domains and the widget/share/notification service/App Intents/watch extensions
 exist on iOS only; the Mac build is a single bundle).
 
 *Verifying the notarized ZIP on a Mac:*
@@ -525,6 +525,7 @@ the App Group is `group.app.studylife.mobile`):
 | `app.studylife.mobile` | iOS app, also the Mac Catalyst app (same ID, one App Store Connect record with iOS and macOS) | App Groups, Push Notifications, HealthKit |
 | `app.studylife.mobile.widgets` | widgets / Live Activity extension | App Groups |
 | `app.studylife.mobile.share` | share extension | App Groups |
+| `app.studylife.mobile.push` | notification service extension (passes notifications through unchanged today) | App Groups |
 | `app.studylife.mobile.intents` | App Intents extension (Siri streak/today/week with the app closed) | App Groups |
 | `app.studylife.mobile.watchkitapp` | Apple Watch app | App Groups |
 | `app.studylife.mobile.watchkitapp.widgets` | watch complications | App Groups |
@@ -543,7 +544,7 @@ profile does not grant a declared entitlement.
 | Apple Distribution certificate | iOS app + bundles, Mac TestFlight app | 1 year |
 | Mac Installer Distribution certificate (common name "3rd Party Mac Developer Installer") | the TestFlight `.pkg` | 1 year |
 | Developer ID Application certificate (optional; required for `macos_zip_only`) | notarized `StudyAtrium-macos.zip` | several years (see the portal) |
-| App Store profiles (iOS) for the six bundle IDs above | iOS | 1 year, or until the certificate is revoked |
+| App Store profiles (iOS) for the seven bundle IDs above | iOS | 1 year, or until the certificate is revoked |
 | Mac Catalyst App Store profile for `app.studylife.mobile` | Mac TestFlight | 1 year |
 | App Store Connect API key, role **Developer** (team key) | TestFlight upload (`altool`) and notarization (`notarytool`) | until revoked |
 
@@ -565,6 +566,7 @@ file):
 | `APPLE_PROFILE_IOS_BASE64` | profile for `app.studylife.mobile` (iOS App Store) | `testflight-ios` |
 | `APPLE_PROFILE_IOS_WIDGETS_BASE64` | profile for `app.studylife.mobile.widgets` | `testflight-ios` |
 | `APPLE_PROFILE_IOS_SHARE_BASE64` | profile for `app.studylife.mobile.share` | `testflight-ios` |
+| `APPLE_PROFILE_IOS_PUSH_BASE64` | profile for `app.studylife.mobile.push` (notification service extension) | `testflight-ios` |
 | `APPLE_PROFILE_IOS_INTENTS_BASE64` | profile for `app.studylife.mobile.intents` (App Intents extension) | `testflight-ios` |
 | `APPLE_PROFILE_WATCH_BASE64` | profile for `app.studylife.mobile.watchkitapp` | `testflight-ios` |
 | `APPLE_PROFILE_WATCH_WIDGETS_BASE64` | profile for `app.studylife.mobile.watchkitapp.widgets` | `testflight-ios` |
@@ -824,6 +826,21 @@ phrases): open the focus timer, and ask for the study streak, today's and this w
   only: the Mac Catalyst app ships no extensions. `scripts/apple/test_intents_extension.py` (CI)
   checks the wiring.
 
+### Notification service extension
+
+The iOS app embeds a notification service extension (`app.studylife.mobile.push`,
+`native/ios-push/NotificationService.swift`, target `StudyLifePushShell` in
+`native/ios-signing/project.yml`). Today it passes every notification through unchanged: it reads
+nothing, stores nothing and makes no network call. It exists so that a later change can decrypt
+notification content on the device, which needs a bundle of its own with its own App ID and profile.
+iOS only starts it for a remote notification whose payload has `"mutable-content": 1` and an alert;
+the server's pushes do not set that today, so the extension does not run yet and nothing changes for
+users. Pure Swift (no .NET in an extension), embedded under `StudyLife.App.app/PlugIns/`, signed
+with the App Group entitlement like the other embedded bundles
+(`scripts/apple/entitlements/ios-extension.plist`). `scripts/apple/release-ios.sh` fails if it is
+missing or is not a notification service extension; `scripts/apple/test_push_extension.py` (CI)
+checks the wiring. iOS only: the Mac Catalyst app ships no extensions.
+
 ## Telemetry (native)
 
 This app implements the studylife repo's client telemetry contract
@@ -957,8 +974,8 @@ collected data types, and the required reason APIs the bundle uses:
 | Disk space | `E174.1` | .NET runtime baseline only; the app never reads free space |
 | User defaults | `CA92.1` | MAUI `Preferences` (`ServerUrlStore`, `StreakMilestones`) and `NSUserDefaults.StandardUserDefaults` (`AppDelegate`): values only the app reads and writes. The widgets and the Watch app share data through files in the App Group, not through `UserDefaults(suiteName:)`, so there is no `1C8F.1` |
 
-The widget, share and Watch extensions have no manifest: their Swift code uses no required reason
-API (Apple's documentation asks for a manifest in each bundle whose own code uses one; system
+The widget, share, notification service, App Intents and Watch extensions have no manifest: their
+Swift code uses no required reason API (Apple's documentation asks for a manifest in each bundle whose own code uses one; system
 frameworks and the Swift runtime do not count). The Swift bridge compiled into the app
 (`native/ios-liveactivity`) is part of the app bundle and covered by its manifest.
 Sources: Apple, [Privacy manifest files](https://developer.apple.com/documentation/bundleresources/privacy-manifest-files)
