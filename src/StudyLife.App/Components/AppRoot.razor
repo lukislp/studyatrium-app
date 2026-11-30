@@ -211,7 +211,9 @@ else if (_needsServerUrl)
         if (DeveloperDiagnostics.ShowToDeveloper)
             DeveloperDiagnostics.DeveloperBanner = message =>
                 _ = InvokeAsync(() => JS.InvokeVoidAsync("showDiagnosticsBanner", message).AsTask());
-        _liveActivity = new TimerLiveActivityCoordinator(Timer, Http);
+        // Signed out, no timer card: the sign-out wipe ends it (NativeLocalCopies) and the coordinator
+        // does not bring it back while the local timer keeps ticking.
+        _liveActivity = new TimerLiveActivityCoordinator(Timer, Http, () => TokenStore.Token is not null);
         // Siri/Shortcuts "Open Focus": deliberately navigates ONLY to the focus page
         // (no blind start of a timer mode) - buffering is handled by the Swift hub.
         TimerLiveActivity.RegisterOpenFocusHandler();

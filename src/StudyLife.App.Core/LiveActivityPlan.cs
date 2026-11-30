@@ -21,7 +21,8 @@ public readonly record struct LiveActivityStep(LiveActivityAction Action, bool I
 /// bridge so it can be unit tested). The countdown on the lock screen runs on its own, so an
 /// update only happens on a state change (phase, round, pause) or when the computed phase end
 /// drifts by more than <see cref="DriftSeconds"/>. "Idle" (not running, focus phase, round 1,
-/// full focus time - what Reset and LoadMode leave behind) ends the card.
+/// full focus time - what Reset and LoadMode leave behind) ends the card. Signed out, there is no
+/// card at all: it shows the signed-in device's timer, which the server removes with the session.
 /// </summary>
 public static class LiveActivityPlan
 {
@@ -30,11 +31,17 @@ public static class LiveActivityPlan
     public static bool IsIdle(bool isRunning, bool isBreak, int round, int secondsLeft, int focusMinutes)
         => !isRunning && !isBreak && round == 1 && secondsLeft == focusMinutes * 60;
 
+    /// <param name="signedIn">False after a sign-out (manual or a session the server revoked): a card
+    /// still shown is ended and none is shown again, even if the local timer keeps ticking, until the
+    /// next sign-in.</param>
     public static LiveActivityStep OnTick(
         bool isRunning, bool isBreak, int round, int secondsLeft, int focusMinutes,
-        LiveActivityShown? shown, DateTimeOffset now)
+        LiveActivityShown? shown, DateTimeOffset now, bool signedIn = true)
     {
         var endsAt = now.AddSeconds(secondsLeft);
+
+        if (!signedIn)
+            return new LiveActivityStep(shown is null ? LiveActivityAction.None : LiveActivityAction.End, false, endsAt, null);
 
         if (!isRunning)
         {
