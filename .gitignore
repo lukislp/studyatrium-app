@@ -488,6 +488,7 @@ artifacts/
 native/ios-signing/StudyLifeShell.xcodeproj/
 native/ios-signing/ShareShell/
 native/ios-signing/WidgetShell/
+native/ios-signing/IntentsShell/
 native/ios-signing/WatchWidgetsShell/
 native/ios-signing/build/
 native/ios-liveactivity/out/

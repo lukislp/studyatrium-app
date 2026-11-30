@@ -113,7 +113,10 @@ DiskSpace = "E174.1"
 name = "app"                       # iOS app and Mac Catalyst app: same .NET runtime, same manifest
 manifest = "src/StudyLife.App/Platforms/iOS/Resources/PrivacyInfo.xcprivacy"
 baseline = true
-sources = ["src/StudyLife.App/**/*.cs", "src/StudyLife.App.Core/**/*.cs", "native/ios-liveactivity/*.swift"]
+sources = [
+  "src/StudyLife.App/**/*.cs", "src/StudyLife.App.Core/**/*.cs", "native/ios-liveactivity/*.swift",
+  "native/ios-intents/StudyStatsQueryIntents.swift",
+]
 exclude = [
   "**/obj/**", "**/bin/**", "src/StudyLife.App/Platforms/Android/**", "src/StudyLife.App/Platforms/Windows/**",
 ]
@@ -125,6 +128,11 @@ sources = [
   "native/ios-liveactivity/Widget/*.swift", "native/ios-liveactivity/TimerActivityAttributes.swift",
   "native/ios-liveactivity/TimerControlIntent.swift", "native/ios-liveactivity/UpcomingSessionActivity.swift",
 ]
+
+[[bundle]]
+name = "intents"                   # App Intents extension (read-only Siri queries)
+manifest = ""
+sources = ["native/ios-intents/*.swift"]
 
 [[bundle]]
 name = "share"                     # share extension

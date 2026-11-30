@@ -8,7 +8,7 @@ string catalogs (`Localizable.xcstrings`) carry the translations. These checks n
 * every `String(localized: "...")` literal in a target's sources, and every title, description and
   answer of an App Intent, has an entry in that target's catalog,
 * the main app's `de.lproj/Localizable.strings` (the App Intents that run in the app process) says the
-  same as the widget catalog, which holds the same intents for the extension,
+  same as the widget and App Intents extension catalogs, which hold the same intents for the extensions,
 * no German text is left in the views.
 """
 
@@ -22,10 +22,20 @@ NATIVE = ROOT / "native"
 
 WIDGETS = NATIVE / "ios-liveactivity" / "Widget" / "Localizable.xcstrings"
 INTENT_FILE = NATIVE / "ios-liveactivity" / "TimerControlIntent.swift"
+# The read-only Siri queries: one source, compiled into the app and into the App Intents extension.
+QUERY_FILE = NATIVE / "ios-intents" / "StudyStatsQueryIntents.swift"
+INTENT_FILES = (INTENT_FILE, QUERY_FILE)
+INTENTS = NATIVE / "ios-intents" / "Localizable.xcstrings"
+# The app's one App Shortcuts provider (Siri phrases), compiled into the app only.
+SHORTCUTS_FILE = NATIVE / "ios-liveactivity" / "StudyLifeAppShortcuts.swift"
 TARGETS = {
     "widgets": (
         WIDGETS,
         [INTENT_FILE] + sorted((NATIVE / "ios-liveactivity" / "Widget").glob("*.swift")),
+    ),
+    "intents extension": (
+        INTENTS,
+        sorted((NATIVE / "ios-intents").glob("*.swift")),
     ),
     "share extension": (
         NATIVE / "ios-share" / "Localizable.xcstrings",
@@ -86,7 +96,7 @@ def swift_key(literal: str) -> str:
 
 def localized_literals(path: Path) -> list[str]:
     text = path.read_text(encoding="utf-8")
-    patterns = [LOCALIZED_CALL] + ([INTENT_LITERAL] if path == INTENT_FILE else [])
+    patterns = [LOCALIZED_CALL] + ([INTENT_LITERAL] if path in INTENT_FILES else [])
     return [swift_key(m.group(1)) for pattern in patterns for m in pattern.finditer(text)]
 
 
@@ -132,8 +142,10 @@ class CatalogTests(unittest.TestCase):
 
 
 class AppIntentStringsTests(unittest.TestCase):
-    def test_the_app_translations_match_the_widget_catalog(self):
-        catalog = load_catalog(WIDGETS)
+    def test_the_app_translations_match_the_extension_catalogs(self):
+        # The app process runs the Live Activity/focus intents (widget catalog) and, while it is in
+        # the foreground, may run the stat queries too (App Intents extension catalog).
+        catalog = {**load_catalog(WIDGETS), **load_catalog(INTENTS)}
         app = strings_file(APP_STRINGS)
         self.assertTrue(app, "de.lproj/Localizable.strings has no entries")
         for key, value in app.items():
@@ -143,7 +155,7 @@ class AppIntentStringsTests(unittest.TestCase):
 
     def test_every_intent_string_is_translated_in_the_app(self):
         translated = {normalise(k) for k in strings_file(APP_STRINGS)}
-        for literal in localized_literals(INTENT_FILE):
+        for literal in [lit for path in INTENT_FILES for lit in localized_literals(path)]:
             with self.subTest(key=literal):
                 self.assertIn(normalise(literal), translated)
 
@@ -187,7 +199,7 @@ class SiriPhraseTests(unittest.TestCase):
     def shortcuts(self) -> dict:
         found = {
             intent: re.findall(SWIFT_LITERAL, body)
-            for intent, body in self.SHORTCUT.findall(INTENT_FILE.read_text(encoding="utf-8"))
+            for intent, body in self.SHORTCUT.findall(SHORTCUTS_FILE.read_text(encoding="utf-8"))
         }
         self.assertEqual(len(found), 4, "expected the four App Shortcuts")
         return found

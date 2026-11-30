@@ -1,0 +1,182 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "%lld hours and %lld minutes": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Stunden und %lld Minuten"
+          }
+        }
+      }
+    },
+    "%lld minutes": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Minuten"
+          }
+        }
+      }
+    },
+    "Ask for study streak": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lernserie abfragen"
+          }
+        }
+      }
+    },
+    "Ask for today's study time": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Heutige Lernzeit abfragen"
+          }
+        }
+      }
+    },
+    "Ask for weekly study time": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wöchentliche Lernzeit abfragen"
+          }
+        }
+      }
+    },
+    "I could not fetch your data right now. Open StudyAtrium once and it will be up to date.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ich konnte deine Daten gerade nicht abrufen. Öffne StudyAtrium einmal, dann sind sie aktuell."
+          }
+        }
+      }
+    },
+    "Tells you how much you have studied in StudyAtrium this week.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sagt dir, wie viel du diese Woche schon in StudyAtrium gelernt hast."
+          }
+        }
+      }
+    },
+    "Tells you how much you have studied in StudyAtrium today.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sagt dir, wie viel du heute schon in StudyAtrium gelernt hast."
+          }
+        }
+      }
+    },
+    "Tells you your current study streak in StudyAtrium.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sagt dir deine aktuelle Lernserie in StudyAtrium."
+          }
+        }
+      }
+    },
+    "You currently have no study streak in StudyAtrium.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du hast aktuell keine Lernserie in StudyAtrium."
+          }
+        }
+      }
+    },
+    "You have not studied in StudyAtrium this week yet.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du hast diese Woche noch nicht in StudyAtrium gelernt."
+          }
+        }
+      }
+    },
+    "You have not studied in StudyAtrium today yet.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du hast heute noch nicht in StudyAtrium gelernt."
+          }
+        }
+      }
+    },
+    "You studied %@ in StudyAtrium this week.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du hast diese Woche %@ in StudyAtrium gelernt."
+          }
+        }
+      }
+    },
+    "You studied %@ in StudyAtrium today.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du hast heute %@ in StudyAtrium gelernt."
+          }
+        }
+      }
+    },
+    "Your study streak in StudyAtrium is %lld days.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Lernserie in StudyAtrium beträgt %lld Tage."
+          }
+        }
+      }
+    },
+    "Your study streak in StudyAtrium is 1 day.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Lernserie in StudyAtrium beträgt 1 Tag."
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

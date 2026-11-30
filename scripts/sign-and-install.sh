@@ -77,6 +77,14 @@ rm -rf "$APP/PlugIns"
 mkdir -p "$APP/PlugIns"
 cp -R "$XCODE_PLUGINS/." "$APP/PlugIns/"
 
+# App Intents extension (read-only Siri queries): an ExtensionKit extension, which Xcode embeds
+# under Extensions/ instead of PlugIns/. Signed by the same loop below.
+XCODE_EXTENSIONS="native/ios-signing/build/Build/Products/Release-iphoneos/StudyLifeShell.app/Extensions"
+[ -d "$XCODE_EXTENSIONS" ] || { echo "xcodebuild did not produce the App Intents extension ($XCODE_EXTENSIONS missing)"; exit 1; }
+rm -rf "$APP/Extensions"
+mkdir -p "$APP/Extensions"
+cp -R "$XCODE_EXTENSIONS/." "$APP/Extensions/"
+
 # Watch companion app: Apple embeds it under Watch/ (confirmed via a real build), NOT
 # PlugIns/ like an .appex - a separate harvest+sign path from the one above.
 XCODE_WATCH="native/ios-signing/build/Build/Products/Release-iphoneos/StudyLifeShell.app/Watch"
@@ -111,7 +119,7 @@ plutil -replace com\\.apple\\.developer\\.associated-domains \
 # Sign each extension with the profile matching its own bundle id (provision.sh
 # automatically creates the profiles for all extension ids declared in project.yml).
 APPEX_COUNT=0
-for APPEX in "$APP/PlugIns"/*.appex; do
+for APPEX in "$APP/PlugIns"/*.appex "$APP/Extensions"/*.appex; do
     [ -d "$APPEX" ] || continue
     APPEX_ID=$(plutil -extract CFBundleIdentifier raw -o - "$APPEX/Info.plist")
     APPEX_PROFILE=$(find_profile "$TEAM.$APPEX_ID")
