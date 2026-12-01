@@ -101,4 +101,31 @@ public class RelaySecretsTests
         Assert.Equal(new RegistrationOutcome.RetryLater(RetryCause.Attestation), outcome);
         AssertSilent(outcome);
     }
+
+    [Fact]
+    public async Task LeavingAServer_WithStoresThatFailWithASecretInTheirMessage_LeavesNoTraceInTheOutcome()
+    {
+        var registrations = new FakeRegistrationStore
+        {
+            FailClear = true,
+            State = new DeviceRegistrationState(
+                Ticket, DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch, FakeRelay.DeviceRef, KeyHandle,
+                Server, Token, PushEnvironment.Production, [PushType.Alert]),
+        };
+
+        var outcome = await new DeviceDeparture(registrations, new LeakyKeyStore()).LeaveAsync();
+
+        Assert.Equal(DepartureOutcome.StorageFailed, outcome);
+        AssertSilent(outcome);
+        AssertSilent(new DeviceDeparture(registrations, new LeakyKeyStore()));
+    }
+
+    private sealed class LeakyKeyStore : IRelayContentKeyStore
+    {
+        public Task<ContentKey?> LoadAsync(CancellationToken cancellationToken) => Task.FromResult<ContentKey?>(Key);
+
+        public Task SaveAsync(ContentKey key, CancellationToken cancellationToken) => Task.CompletedTask;
+
+        public Task ClearAsync(CancellationToken cancellationToken) => throw new InvalidOperationException(KeyId + TicketText + KeyHandle);
+    }
 }
