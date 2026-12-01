@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Net.Http.Json;
+using StudyLife.App.Core.Relay;
 using StudyLife.Client.Services;
 using StudyLife.Shared;
 
@@ -18,11 +19,13 @@ public sealed class NativePush : INativePush
 {
     private readonly HttpClient _http;
     private readonly ServerUrlStore _urls;
+    private readonly IServiceProvider _services;
 
-    public NativePush(HttpClient http, ServerUrlStore urls)
+    public NativePush(HttpClient http, ServerUrlStore urls, IServiceProvider services)
     {
         _http = http;
         _urls = urls;
+        _services = services;
     }
 
     private const string UnsubscribePath = "api/push/unsubscribe-apns";
@@ -52,19 +55,37 @@ public sealed class NativePush : INativePush
         var token = await ApnsTokenStore.GetTokenAsync();
         if (token == null) return false;
 
+        bool success;
         try
         {
             var response = await _http.PostAsJsonAsync("api/push/subscribe-apns",
                 new { Token = token, DeviceName = DeviceInfo.Current.Name });
-            var success = response.IsSuccessStatusCode;
+            success = response.IsSuccessStatusCode;
             if (success)
                 NativeTelemetry.Enqueue(new TelemetryEventDto { Type = "push", Event = "registered" });
-            return success;
         }
         catch (HttpRequestException)
         {
-            return false; // no network - next InitializeAsync call (app start) tries again
+            success = false; // no network - next InitializeAsync call (app start) tries again
         }
+
+        StartRelayRegistration();
+        return success;
+    }
+
+    /// <summary>
+    /// After the direct registration (which stays, owner decision 2026-12-01): the push relay registration
+    /// behind the server's signal (<see cref="RelayEnrollment"/> in the Core decides whether, for what and
+    /// what each outcome means). Started off the caller's path and not awaited, so neither the shared
+    /// client's start-up nor its result waits for it; bounded by <see cref="RelayEnrollment.TimeLimit"/>,
+    /// it never throws and shows nothing. Registered on iOS only (<c>RelayRegistrationServices</c>):
+    /// on every other platform <c>GetService</c> returns null and nothing happens.
+    /// </summary>
+    private void StartRelayRegistration()
+    {
+        if (!CanUsePush || _services.GetService(typeof(RelayEnrollment)) is not RelayEnrollment enrollment)
+            return;
+        _ = Task.Run(() => enrollment.RunAsync());
     }
 
     /// <summary>Tells the server to stop sending pushes to this device (api/push/unsubscribe-apns), used when

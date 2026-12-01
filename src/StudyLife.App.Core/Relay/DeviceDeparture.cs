@@ -21,8 +21,8 @@ public enum DepartureOutcome
 /// is <see cref="DepartureOutcome.StorageFailed"/> when either did. Deleting what is not there is not an
 /// error, so a repeated call is safe.</para>
 /// <para>This makes no network call. Asking the server to delete its copies, while the session is still
-/// valid, is the caller's job, in a later change. Nothing here throws for a failing store; only the
-/// caller's own cancellation does. (The name and the place of this entry point are a proposal, not part of
+/// valid, is the caller's job (<see cref="RelayLeaving"/>, which also runs this). Nothing here throws for a
+/// failing store; only the caller's own cancellation does. (The name and the place of this entry point are a proposal, not part of
 /// the contract.)</para>
 /// </summary>
 public sealed class DeviceDeparture(IRelayRegistrationStore registrations, IRelayContentKeyStore contentKeys)
