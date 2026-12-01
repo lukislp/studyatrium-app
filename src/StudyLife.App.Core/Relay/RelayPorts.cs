@@ -85,6 +85,7 @@ public interface IRelayRegistrationStore
 
     Task SaveAsync(DeviceRegistrationState state, CancellationToken cancellationToken);
 
+    /// <summary>Deletes the stored registration. Nothing stored is not an error.</summary>
     Task ClearAsync(CancellationToken cancellationToken);
 }
 
@@ -98,6 +99,9 @@ public interface IRelayContentKeyStore
     Task<ContentKey?> LoadAsync(CancellationToken cancellationToken);
 
     Task SaveAsync(ContentKey key, CancellationToken cancellationToken);
+
+    /// <summary>Deletes the stored key. Nothing stored is not an error.</summary>
+    Task ClearAsync(CancellationToken cancellationToken);
 }
 
 /// <summary>One <c>POST</c> to the relay. The address is built by <see cref="RelayEndpoint"/> from the

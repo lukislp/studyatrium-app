@@ -89,10 +89,6 @@ public class RelayAnswersTests
     public void TheTypedResults_AreReadWithTheirMembers()
     {
         Assert.IsType<RelayResult.TicketInvalid>(Typed("""{"result":"ticket_invalid"}"""));
-        Assert.IsType<RelayResult.TicketExpired>(Typed("""{"result":"ticket_expired"}"""));
-        Assert.IsType<RelayResult.TokenInvalid>(Typed("""{"result":"token_invalid"}"""));
-        Assert.IsType<RelayResult.Accepted>(Typed("""{"result":"accepted"}"""));
-        Assert.Equal(new RelayResult.ClockSkew(1795467000), Typed("""{"relay_time":1795467000,"result":"clock_skew"}"""));
         Assert.Equal(new RelayResult.RateLimited(30), Typed("""{"result":"rate_limited","retry_after":30}"""));
         Assert.Equal(new RelayResult.RateLimited(0), Typed("""{"result":"rate_limited","retry_after":0}"""));
         Assert.Equal(new RelayResult.Unavailable(false), Typed("""{"result":"unavailable","handed_off":false}"""));
@@ -102,6 +98,46 @@ public class RelayAnswersTests
         Assert.Equal(new RelayResult.Unavailable(false), onChallenge.Result);
 
         static RelayResult Typed(string body) => Assert.IsType<RegisterAnswer.Typed>(Register(body)).Result;
+    }
+
+    // What a 200 may be, per endpoint (section 7.3, rule 1) ----------------------------------------
+
+    /// <summary>Every shape of the result schema, and the two answers that are no result, with whether each
+    /// is an answer to <c>POST /v1/register</c> and to <c>POST /v1/challenge</c>.</summary>
+    public static TheoryData<string, string, bool, bool> ShapesOfA200() => new()
+    {
+        { "ticket answer", Accepted, true, false },
+        { "challenge", $$"""{"challenge":"{{ChallengeText}}"}""", false, true },
+        { "accepted (bare)", """{"result":"accepted"}""", false, false },
+        { "token_invalid", """{"result":"token_invalid"}""", false, false },
+        { "ticket_expired", """{"result":"ticket_expired"}""", false, false },
+        { "ticket_invalid", """{"result":"ticket_invalid"}""", true, false },
+        { "rejected", """{"result":"rejected","reason":"malformed"}""", true, true },
+        { "rejected / bad_assertion", """{"result":"rejected","reason":"bad_assertion"}""", true, true },
+        { "clock_skew", """{"result":"clock_skew","relay_time":1795467000}""", false, false },
+        { "rate_limited", """{"result":"rate_limited","retry_after":30}""", true, true },
+        { "unavailable", """{"result":"unavailable","handed_off":false}""", true, true },
+    };
+
+    [Theory]
+    [MemberData(nameof(ShapesOfA200))]
+    public void A200_IsAnAnswerToARegistration_OnlyInTheShapesThatEndpointGives(string shape, string body, bool toRegister, bool toChallenge)
+    {
+        var register = Register(body);
+        var challenge = Challenged(body);
+
+        Assert.Equal(toRegister, register is not RegisterAnswer.None);
+        Assert.Equal(toChallenge, challenge is not ChallengeAnswer.None);
+        Assert.NotEmpty(shape);
+    }
+
+    [Fact]
+    public void AnAcceptedWithoutATicket_AndATicketInvalidForAChallenge_AreNoAnswer()
+    {
+        Assert.IsType<RegisterAnswer.None>(Register("""{"result":"accepted"}"""));
+        Assert.IsType<ChallengeAnswer.None>(Challenged("""{"result":"ticket_invalid"}"""));
+        Assert.IsType<ChallengeAnswer.None>(Challenged(Accepted));
+        Assert.IsType<RegisterAnswer.None>(Register($$"""{"challenge":"{{ChallengeText}}"}"""));
     }
 
     // "No answer" ---------------------------------------------------------------------------------
