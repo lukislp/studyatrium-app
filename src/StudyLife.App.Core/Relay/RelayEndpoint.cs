@@ -39,6 +39,15 @@ public sealed class RelayEndpoint
     /// <summary><c>POST /v1/register</c>.</summary>
     public Uri Register { get; }
 
+    /// <summary>True when <paramref name="address"/> is on this relay: an absolute <c>https</c> address
+    /// whose authority is exactly <see cref="Host"/>, without user info. The transport sends to nothing
+    /// else.</summary>
+    public bool Serves(Uri? address) =>
+        address is { IsAbsoluteUri: true }
+        && address.Scheme == Uri.UriSchemeHttps
+        && address.UserInfo.Length == 0
+        && string.Equals(address.Authority, Host, StringComparison.Ordinal);
+
     private static readonly System.Buffers.SearchValues<char> HostCharacters =
         System.Buffers.SearchValues.Create("abcdefghijklmnopqrstuvwxyz0123456789.-:[]");
 }

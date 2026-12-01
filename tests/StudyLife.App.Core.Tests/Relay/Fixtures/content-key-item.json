@@ -1,0 +1,168 @@
+{
+  "format": "content-key-item.v1",
+  "about": "The value of the keychain item that holds the device's content key, as the app writes it (ContentKeyItem in src/StudyLife.App.Core/Relay/RelayStorage.cs) and the notification service extension reads it: 0x01, one byte N (1 to 32), N bytes key id (A-Z a-z 0-9 _ -), 32 bytes key, nothing after them. Every 'valid' value must read as key_id and key_hex and be written back as stored_hex; every 'invalid' value must read as no key. Hexadecimal, lower case.",
+  "storage": {
+    "class": "generic password",
+    "service": "app.studylife.mobile.relay",
+    "account": "content-key",
+    "access_group": "group.app.studylife.mobile",
+    "accessible": "after first unlock, this device only",
+    "synchronizable": false
+  },
+  "valid": [
+    {
+      "name": "short key id",
+      "stored_hex": "01026331a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+      "key_id": "c1",
+      "key_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5"
+    },
+    {
+      "name": "the app's usual key id: b64 of 16 bytes",
+      "stored_hex": "01164e536a6d396a6442476d487050486d43324e62684367000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "key_id": "NSjm9jdBGmHpPHmC2NbhCg",
+      "key_hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+    },
+    {
+      "name": "key id of length 1",
+      "stored_hex": "01016ba5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+      "key_id": "k",
+      "key_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5"
+    },
+    {
+      "name": "key id of length 32",
+      "stored_hex": "01204142434445464748494a4b4c4d4e4f505152535455565758595a616263646566000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "key_id": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdef",
+      "key_hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+    },
+    {
+      "name": "the rest of the alphabet",
+      "stored_hex": "01206768696a6b6c6d6e6f707172737475767778797a303132333435363738395f2da5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+      "key_id": "ghijklmnopqrstuvwxyz0123456789_-",
+      "key_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5"
+    },
+    {
+      "name": "a key of zero bytes is a key",
+      "stored_hex": "01047a65726f0000000000000000000000000000000000000000000000000000000000000000",
+      "key_id": "zero",
+      "key_hex": "0000000000000000000000000000000000000000000000000000000000000000"
+    }
+  ],
+  "invalid": [
+    {
+      "name": "empty",
+      "stored_hex": ""
+    },
+    {
+      "name": "version only",
+      "stored_hex": "01"
+    },
+    {
+      "name": "version and length only",
+      "stored_hex": "0102"
+    },
+    {
+      "name": "format version 0",
+      "stored_hex": "00026331a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5"
+    },
+    {
+      "name": "format version 2",
+      "stored_hex": "02026331a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5"
+    },
+    {
+      "name": "format version as the character 1",
+      "stored_hex": "31026331a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5"
+    },
+    {
+      "name": "format version 255",
+      "stored_hex": "ff026331a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5"
+    },
+    {
+      "name": "key id of length 0",
+      "stored_hex": "0100a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5"
+    },
+    {
+      "name": "key id of length 0, one byte more",
+      "stored_hex": "010063a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5"
+    },
+    {
+      "name": "key id of length 33",
+      "stored_hex": "0121636363636363636363636363636363636363636363636363636363636363636363a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5"
+    },
+    {
+      "name": "declared longer than present",
+      "stored_hex": "01036331a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5"
+    },
+    {
+      "name": "declared shorter than present",
+      "stored_hex": "01016331a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5"
+    },
+    {
+      "name": "declared length 255",
+      "stored_hex": "01ff6331a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5"
+    },
+    {
+      "name": "key of 31 bytes",
+      "stored_hex": "01026331a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5"
+    },
+    {
+      "name": "key of 33 bytes",
+      "stored_hex": "01026331a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5"
+    },
+    {
+      "name": "key of 16 bytes",
+      "stored_hex": "01026331a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5"
+    },
+    {
+      "name": "no key",
+      "stored_hex": "01026331"
+    },
+    {
+      "name": "the key alone",
+      "stored_hex": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5"
+    },
+    {
+      "name": "a byte after the key",
+      "stored_hex": "01026331a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a500"
+    },
+    {
+      "name": "key id with a dot",
+      "stored_hex": "0103632e31a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5"
+    },
+    {
+      "name": "key id with a space",
+      "stored_hex": "0103632031a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5"
+    },
+    {
+      "name": "key id with padding",
+      "stored_hex": "010363313da5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5"
+    },
+    {
+      "name": "key id with a plus",
+      "stored_hex": "0103632b31a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5"
+    },
+    {
+      "name": "key id with a slash",
+      "stored_hex": "0103632f31a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5"
+    },
+    {
+      "name": "key id with a NUL",
+      "stored_hex": "0103630031a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5"
+    },
+    {
+      "name": "key id with a line feed",
+      "stored_hex": "010363310aa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5"
+    },
+    {
+      "name": "key id with a byte above ASCII",
+      "stored_hex": "010263e4a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5"
+    },
+    {
+      "name": "key id in UTF-8",
+      "stored_hex": "010363c3a4a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5"
+    },
+    {
+      "name": "key id with the byte 0xBF, which a lossy ASCII decoder reads as a question mark",
+      "stored_hex": "010263bfa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5"
+    }
+  ]
+}
