@@ -124,9 +124,11 @@ passkeys only work under that domain and offers **Use this address**, which runs
 hand-over and switches to the public address.
 After a confirmation, one hand-over runs (`ServerHandOver`), in this order: unregister this
 device's push token on the old server, sign out on the old server (both with a five second
-limit, skipped silently when the server is unreachable), drop the session and the offline
-caches, wipe the widget, Apple Watch and Spotlight copies (`NativeLocalCopies.WipeAsync`, the
-same function the account deletion uses), forget the address. A step that fails never stops
+limit, skipped silently when the server is unreachable; on iOS the sign-out also asks the old
+server to delete its copy of the push relay ticket and content key, see "Push relay
+registration"), drop the session and the offline caches, wipe the widget, Apple Watch and
+Spotlight copies and the relay's content key, ticket and hand-over marker
+(`NativeLocalCopies.WipeAsync`, the same function the account deletion uses), forget the address. A step that fails never stops
 the next one. The app then restarts at the first-start screen. The account and its data on
 the old server are untouched.
 
@@ -432,8 +434,9 @@ sometimes an hour) the builds show up in App Store Connect -> TestFlight.
 manifest; the manifest, the purpose strings and the reasoning are in
 [Privacy and permissions](#privacy-and-permissions), and `test-ios`/`test-maccatalyst` fail
 when the finished bundle lacks either. The App Privacy questionnaire is answered in App Store
-Connect by the owner; the expected answer and its two caveats are in the same section. Export
-compliance needs no answer (`ITSAppUsesNonExemptEncryption` is false in both Info.plists).
+Connect by the owner; the expected answer and its caveats are in the same section. Export
+compliance needs no answer (`ITSAppUsesNonExemptEncryption` is false in both Info.plists; the
+reasoning is under "Versions" below).
 
 The TestFlight jobs use the GitHub Environment **`release`** (required reviewer: the owner,
 deployment branches: `main` only). Its secrets never reach pull requests or other jobs, and
@@ -514,8 +517,17 @@ this certificate.
 Versions: `CFBundleShortVersionString` is the release version, `CFBundleVersion` uses the
 Android versionCode formula (`major * 10000 + minor * 100 + patch`, 1.8.30 -> 10830), set on
 the app and on every embedded bundle (App Store Connect rejects mismatches). Every release
-therefore has a new, higher build number. `ITSAppUsesNonExemptEncryption` is `false` (the
-app only uses system TLS and hashing), so builds need no export-compliance answer.
+therefore has a new, higher build number. `ITSAppUsesNonExemptEncryption` is `false`, so builds
+need no export-compliance answer. The reasoning (owner decision 2026-12-01): the app uses only
+standard encryption algorithms provided by Apple's system libraries (TLS, hashing, and AES-GCM via
+CryptoKit / the platform crypto library) to protect the user's own data (notification content); no
+proprietary or non-standard encryption. Concretely: HTTPS through the system, SHA-256 digests, the
+random content key of the push relay (`RandomNumberGenerator`, kept in the keychain), App Attest
+(Apple's DeviceCheck), and the notification service extension's AES-256-GCM decryption with
+CryptoKit. **This is the owner's assessment, not legal advice.** It is stated in the comments next to
+the key in `Platforms/iOS/Info.plist` and `Platforms/MacCatalyst/Info.plist` and in
+`scripts/apple/release-ios.sh` and `release-maccatalyst.sh`, which set the value for the uploaded
+bundles; change all of them together.
 
 **Bundle identifiers and capabilities** (Certificates, Identifiers & Profiles -> Identifiers;
 the App Group is `group.app.studylife.mobile`):
@@ -548,8 +560,9 @@ Attest to a Mac Catalyst app). Device builds from the Mac declare the same value
 `native/ios-signing/project.yml`; `scripts/sign-and-install.sh` writes `production` into the
 entitlements it takes from the development profile, because the push relay accepts production
 attestations only and a development-signed build would otherwise attest in Apple's sandbox.
-`scripts/apple/test_signing.py` checks all of this. Nothing uses the entitlement yet (see
-"Push relay adapters" under "Architecture notes").
+`scripts/apple/test_signing.py` checks all of this. The push relay registration uses it (see
+"Push relay adapters" and "Push relay registration" under "Architecture notes"), whenever the
+user's server offers the relay (by default; owner decision 2026-12-01).
 
 **Certificates and profiles:**
 
@@ -971,11 +984,16 @@ them for the time the relay named; leaving and the next start lift both.
 The next sign-in then registers from the start: a new attested key and a new content key. An alert
 that arrives after leaving cannot be decrypted and shows the fallback text.
 
-**What switches it on.** Nothing in this app: a server announces the block only when its operator
-sets `PushRelay__AppId` and `PushRelay__BaseUrl` (see the server's own documentation for the rest of
-its `PushRelay` section). A server from v3.42.0 announces the block; only from v3.44.0 on does it list
-`types` (with `alert`), so an older one passes no gate. Until then every gate above ends at the
-capabilities and the app behaves as before.
+**What switches it on.** Nothing in this app: the server decides by announcing the block. Owner
+decision 2026-12-01: from the next server release the relay is **on by default** on every
+StudyAtrium server, existing installations included after an update; app id and relay address are
+built into the server, and its operator can only switch it off (a boolean, planned as
+`PushRelay__Enabled`, default `true`; see the server's own documentation once it ships). So the
+relay is the standard delivery path for iOS notifications whenever the user's server has not
+switched it off. A server whose operator switched it off announces no block: the app registers
+nothing with the relay, and that server cannot send notifications to the App Store app through
+the publisher (the app's own local reminders still work). A server older than v3.44.0 lists no
+`types` and passes no gate either; such a server, too, gets exactly the app it got before.
 
 Not verified on a device: none of this has run on an iPhone (App Attest, the keychain through the App
 Group, the relay, the server's endpoints with a real session).
@@ -1013,8 +1031,8 @@ alert, which the server's own pushes do not set.
   envelope `id`, at least one of `title` and `body`, unknown members ignored). An `e` longer than
   the contract allows is refused before it is decoded. It refuses what the .NET reader in
   `src/StudyLife.App.Core/Relay` refuses.
-- **Where the key comes from.** The app will write the device's current content key into the
-  keychain; the extension only reads it (`SecItemCopyMatching`, nothing else):
+- **Where the key comes from.** The app writes the device's current content key into the
+  keychain when it registers with the relay; the extension only reads it (`SecItemCopyMatching`, nothing else):
 
   | Attribute | Value |
   | --- | --- |
@@ -1178,7 +1196,25 @@ collected data types, and the required reason APIs the bundle uses:
 | File timestamp | `C617.1` | .NET runtime/BCL baseline ([Microsoft](https://learn.microsoft.com/dotnet/maui/ios/privacy-manifest)); the app's own `File.Exists`/`ReadAllText` in the app container and the App Group inbox |
 | System boot time | `35F9.1` | .NET runtime baseline; `Stopwatch` for the launch timing (elapsed time between two events in the app) |
 | Disk space | `E174.1` | .NET runtime baseline only; the app never reads free space |
-| User defaults | `CA92.1` | MAUI `Preferences` (`ServerUrlStore`, `StreakMilestones`) and `NSUserDefaults.StandardUserDefaults` (`AppDelegate`): values only the app reads and writes. The widgets and the Watch app share data through files in the App Group, not through `UserDefaults(suiteName:)`, so there is no `1C8F.1` |
+| User defaults | `CA92.1` | MAUI `Preferences` (`ServerUrlStore`, `StreakMilestones`, and on iOS `PreferencesHandOverMarkerStore` with the key `relay.handover.marker`: a one-way SHA-256 digest that says whether the user's server already holds this device's relay ticket and content key, no secret) and `NSUserDefaults.StandardUserDefaults` (`AppDelegate`): values only the app reads and writes. The widgets and the Watch app share data through files in the App Group, not through `UserDefaults(suiteName:)`, so there is no `1C8F.1` |
+
+**Why the push relay adds no collected data type** (proposed reading, for the owner to confirm;
+Apple, [Privacy manifest files](https://developer.apple.com/documentation/bundleresources/privacy-manifest-files),
+uses the definition of the App Privacy details: data is "collected" when it leaves the device in a
+way that lets the developer or third-party partners access it for longer than needed to service
+the request in real time). On iOS the app sends, by default for every user (from the next server
+release the relay is on unless the server's operator switched it off), its APNs
+device token, the user's server id and an App Attest attestation or assertion to
+`push.studyatrium.app`, which the publisher operates, so that the relay can return a ticket for
+that server. The relay keeps nothing of it after the request: no request log, nothing on disk, no
+per-request state (claims 1 to 3 of
+[`docs/privacy-claims.md`](https://github.com/lukislp/push-relay/blob/main/docs/privacy-claims.md)
+in `lukislp/push-relay`, each backed by a test there). From the relay the token travels on only
+inside the ticket, encrypted with a key only the relay holds, and the ticket goes to the user's server, not to
+the developer. The content key goes from the app to the user's server only; the relay never sees
+it. So the manifest keeps `NSPrivacyCollectedDataTypes` empty, and the privacy gate (below) still
+enforces that. The answer changes if the relay ever starts to keep request data; the register in
+`privacy-claims.md` is the place that would show it.
 
 The widget, share, notification service, App Intents and Watch extensions have no manifest: their
 Swift code uses no required reason API (Apple's documentation asks for a manifest in each bundle whose own code uses one; system
@@ -1221,16 +1257,41 @@ It says that the operator of a StudyAtrium server is responsible for that server
 
 ### App Store Connect: App Privacy
 
-For the app as distributed from this repository the expected answer is **Data Not Collected**:
-the app talks to the server the user types in on first launch and to nothing the developer
-operates (no analytics SDK, no advertising identifier, no tracking; the telemetry events and the
-push token go to that server, and telemetry only after the user's consent). That is the
-reading of Apple's definition ("collect" means data leaves the device to the developer or third
-parties), which is the developer's to confirm in App Store Connect. The servers the developer
-operates himself do not change that answer: the public demo is read-only, signs every visitor into one
-shared demo account and stores nothing that identifies a visitor, and the review instance is used only
-by the reviewer account that Apple's App Review signs in with and is not offered to anyone else (the
-published privacy policy, section 7.1, gives the reasoning). One caveat the code makes visible: the
+For the app as distributed from this repository the expected answer is **Data Not Collected**
+(proposed reading; the owner answers the questionnaire). Apple counts data as collected when it is
+transmitted off the device in a way that lets the developer or third-party partners access it for
+longer than needed to service the request in real time.
+
+What talks to what:
+
+| From the device to | What | Who keeps it |
+| --- | --- | --- |
+| The server the user types in on first launch | everything the account holds; the APNs device token with the device name (`api/push/subscribe-apns`); telemetry only after the user's consent; and, when that server offers the push relay, the relay ticket, device reference and content key (`PUT api/push/relay-registration`) | that server's operator |
+| Apple (APNs, App Attest) | the device's registration for push and the App Attest key; pushes reach the device through APNs | Apple, under its own terms |
+| The push relay `push.studyatrium.app`, operated by the developer (iOS only; by default for every user, unless the operator of the user's server switched the relay off) | the APNs device token, the server id of the user's server, the wanted push types, an App Attest attestation (first registration) or assertion (renewal), behind Cloudflare and on AWS Lambda | nobody: the relay keeps no request log, writes nothing to disk and keeps no per-request state (`lukislp/push-relay`, `docs/privacy-claims.md`, claims 1 to 3) |
+
+The relay link does not change the answer, although it is the default path for every iOS user,
+because it serves the request in real time: the relay
+answers with a ticket that holds the token encrypted with a key only the relay holds, and that
+ticket is kept by the user's server, not by the developer. Alert content is end-to-end encrypted
+between the user's server and the device (the relay never sees the content key); Live Activity
+state is not encrypted (the system renders it) and is limited to numbers and booleans by the
+relay's profile. Neither the app nor the relay sends anything for analytics, advertising or
+tracking: no analytics SDK, no advertising identifier, no tracking. Two limits of that reading:
+what Cloudflare, AWS and Apple keep on their side of a request is not under the developer's
+control (`privacy-claims.md` names this as open, and the edge sees the device's IP address for its
+rate limit), and the relay's privacy claims have been tested against local fakes, not yet against
+the real provider and cloud services.
+
+The servers the developer operates himself do not change that answer: the public demo is read-only,
+signs every visitor into one shared demo account and stores nothing that identifies a visitor, the
+review instance is used only by the reviewer account that Apple's App Review signs in with and is not
+offered to anyone else (the published privacy policy, section 7.1, gives the reasoning), and the
+installation he uses himself has no other users (section 7.2). Where one of these servers has the
+relay switched on, it holds the relay ticket and content key of the devices signed in there, that
+is, the same people. Should the developer ever run a server for other people, the push token,
+ticket and content key on it would be data the developer keeps, and the answer would have to be
+revisited. One caveat the code makes visible: the
 Marketplace browser calls the public GitHub API (`api.github.com`) from the device, which exposes the
 device's IP address to GitHub.
 
@@ -1271,6 +1332,22 @@ for the sign-out that account deletion and the server switch end in: the shared 
 Only the saved server address stays (it belongs to the device, see "Changing the server"), and a
 note shared into the app that has not been sent yet waits for the next sign-in instead of being
 dropped.
+
+**Push relay (iOS).** When the device registered with the push relay for its server, the same wipe
+deletes, as its first step, the relay's content key (keychain, App Group), the ticket with its
+registration state (keychain) and the hand-over marker (`relay.handover.marker` in the app's
+preferences) (`RelayLeaving.LeaveAsync`, then `DeviceDeparture.LeaveAsync`). Right before a manual
+sign-out, and in the sign-out on the old server during a server switch, the app also asks the server
+to delete its copies of ticket, device reference and content key
+(`DELETE api/push/relay-registration`, the innermost `BeforeSignOutHandler`, five seconds, best
+effort), sent only when the marker says the server may hold them. At account deletion the server
+deletes them with the account; for a session the server revoked or that expired, the server deletes
+them with the session. The relay itself holds nothing to delete. A ticket cannot be revoked before it
+expires (30 days), so a server the device left could still trigger a notification until then, but
+it cannot produce readable content: the device no longer holds the key, and such an alert shows the
+neutral fallback text. Keychain items are not removed by iOS when the app is deleted; the next
+start after a reinstall either replaces them with a new registration or deletes them at the next
+sign-out.
 
 ## Language
 

@@ -14,7 +14,13 @@ Sources: https://developer.apple.com/documentation/bundleresources/privacy-manif
     <!-- The app itself tracks nothing and has no third-party SDK: it only talks to the server the
          user enters (and, for the Marketplace browser, to the public GitHub API). What that server
          stores is the operator's responsibility; where the operator is the publisher, the privacy
-         policy covers it. The App Privacy label is decided separately from this manifest. -->
+         policy covers it. When that server offers the push relay (iOS only; the server's default unless
+         its operator switched it off), the app also sends its
+         APNs token and an App Attest attestation or assertion to the publisher's relay
+         (push.studyatrium.app) to get a ticket for that server; the relay keeps no state beyond the
+         request (lukislp/push-relay, docs/privacy-claims.md), so this is processing to serve the
+         request, not a collected data type (README, "Privacy manifest"). The App Privacy label is
+         decided separately from this manifest. -->
     <key>NSPrivacyTracking</key>
     <false/>
     <key>NSPrivacyTrackingDomains</key>
@@ -53,9 +59,11 @@ Sources: https://developer.apple.com/documentation/bundleresources/privacy-manif
                 <string>E174.1</string>
             </array>
         </dict>
-        <!-- MAUI Preferences (ServerUrlStore, StreakMilestones) and NSUserDefaults.StandardUserDefaults
-             (AppDelegate epoch marker): values only the app itself reads and writes. The App Group
-             is shared through files, not through UserDefaults(suiteName:), so no 1C8F.1. -->
+        <!-- MAUI Preferences (ServerUrlStore, StreakMilestones, PreferencesHandOverMarkerStore with the
+             key relay.handover.marker: a one-way digest of the push relay hand-over, iOS only) and
+             NSUserDefaults.StandardUserDefaults (AppDelegate epoch marker): values only the app itself
+             reads and writes. The App Group is shared through files, not through
+             UserDefaults(suiteName:), so no 1C8F.1. -->
         <dict>
             <key>NSPrivacyAccessedAPIType</key>
             <string>NSPrivacyAccessedAPICategoryUserDefaults</string>
