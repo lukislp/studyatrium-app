@@ -74,6 +74,11 @@ class ExtensionTargetTests(unittest.TestCase):
         self.assertIn(f"- {APP_GROUP}", self.all["StudyLifeWidgetsShell"])
         self.assertIn(f'forSecurityApplicationGroupIdentifier: "{APP_GROUP}"', read(QUERY_FILE))
 
+    def test_declares_the_extension_package_type(self):
+        # XcodeGen writes no CFBundlePackageType for an extensionkit-extension; 1.14.0 shipped the
+        # extension without it and iOS kept cold-starting the app for the Siri queries.
+        self.assertIn("CFBundlePackageType: $(PRODUCT_BUNDLE_PACKAGE_TYPE)", self.block)
+
     def test_carries_its_version_from_the_app(self):
         self.assertIn("CFBundleVersion: $(CURRENT_PROJECT_VERSION)", self.block)
         self.assertIn("CFBundleShortVersionString: $(MARKETING_VERSION)", self.block)
@@ -143,6 +148,8 @@ class ReleaseWiringTests(unittest.TestCase):
         self.assertIn('cp -R "$SHELL_APP/Extensions" "$APP/Extensions"', script)
         self.assertIn("StudyLifeIntentsShell.appex", script)
         self.assertIn("Metadata.appintents", script)
+        # The assembled bundle is checked for package types and intent pairing (intents_bundle.py).
+        self.assertIn('scripts/apple/intents_bundle.py" check "$APP" --extension StudyLifeIntentsShell.appex', script)
         self.assertIn('find "$APP/Extensions" -maxdepth 1 -name "*.appex" -type d', script)
         self.assertRegex(script, r'"\$APP_ID\.intents"[^)]*\)\s*\n\s*echo "\$ROOT/scripts/apple/entitlements/ios-extension\.plist"')
 

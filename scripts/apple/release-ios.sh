@@ -130,6 +130,12 @@ cp -R "$SHELL_APP/PlugIns" "$APP/PlugIns"
 cp -R "$SHELL_APP/Extensions" "$APP/Extensions"
 cp -R "$SHELL_APP/Watch" "$APP/Watch"
 
+# Siri runs the read-only queries in the App Intents extension only if iOS registers it as an
+# extension (CFBundlePackageType XPC!, missing in 1.14.0) and its intents are the ones the app's
+# App Shortcuts name. Checked on the assembled bundle, where both metadata sets meet.
+python3 "$ROOT/scripts/apple/intents_bundle.py" check "$APP" --extension StudyLifeIntentsShell.appex \
+  || fail "the App Intents extension would not run the Siri queries (see the error above)"
+
 # The privacy manifest and the localised purpose strings must have reached the app bundle
 # (App Store Connect ITMS-91053, crash on a protected API without a purpose string). The sources
 # are checked by scripts/privacy/check.py in CI; this checks the finished bundle. The extensions
