@@ -522,7 +522,7 @@ the App Group is `group.app.studylife.mobile`):
 
 | Bundle ID | Bundle | Capabilities |
 | --- | --- | --- |
-| `app.studylife.mobile` | iOS app, also the Mac Catalyst app (same ID, one App Store Connect record with iOS and macOS) | App Groups, Push Notifications, HealthKit |
+| `app.studylife.mobile` | iOS app, also the Mac Catalyst app (same ID, one App Store Connect record with iOS and macOS) | App Groups, Push Notifications, HealthKit, App Attest (signed into the iOS app only) |
 | `app.studylife.mobile.widgets` | widgets / Live Activity extension | App Groups |
 | `app.studylife.mobile.share` | share extension | App Groups |
 | `app.studylife.mobile.push` | notification service extension (decrypts the content of alerts sent through the push relay) | App Groups |
@@ -536,6 +536,20 @@ each bundle is signed with are in `scripts/apple/entitlements/` and
 `src/StudyLife.App/Platforms/MacCatalyst/Entitlements.plist`; `scripts/apple/signing.py`
 adds the identity keys from the profile and fails with the missing capability's name if a
 profile does not grant a declared entitlement.
+
+App Attest: the iOS app is signed with `com.apple.developer.devicecheck.appattest-environment` =
+`production` (`scripts/apple/entitlements/ios-app.plist`), so its App Store profile must come from
+an App ID with the App Attest capability; a profile without it fails the `testflight-ios` job at
+"does not grant: com.apple.developer.devicecheck.appattest-environment". The profile lists the
+environments it allows and the signature names one: `signing.py` accepts the declared value when it
+is the profile's value or one of its values, and signs the declared value. No extension declares the
+key, and neither does the Mac app (the capability is on the shared App ID, but Apple offers no App
+Attest to a Mac Catalyst app). Device builds from the Mac declare the same value in
+`native/ios-signing/project.yml`; `scripts/sign-and-install.sh` writes `production` into the
+entitlements it takes from the development profile, because the push relay accepts production
+attestations only and a development-signed build would otherwise attest in Apple's sandbox.
+`scripts/apple/test_signing.py` checks all of this. Nothing uses the entitlement yet (see
+"Push relay adapters" under "Architecture notes").
 
 **Certificates and profiles:**
 
@@ -736,8 +750,8 @@ the `case` in `scripts/store-screenshots/capture.sh` and the workflow's `languag
   the device leaves a server (it makes no network call). A `200` is read per endpoint, as the
   contract's table says. The relay's host is a constructor
   input of `RelayEndpoint`, compiled into the app; a server only names its `server_id`.
-  **Nothing uses it yet:** no port is implemented, nothing is registered in `MauiProgram`, and
-  the app behaves as before. The tests run against a pinned copy of the contract's vectors
+  **Nothing uses it yet:** the ports are implemented for iOS and registered (see "Push relay
+  adapters" below), but nothing resolves them, and the app behaves as before. The tests run against a pinned copy of the contract's vectors
   (`tests/StudyLife.App.Core.Tests/Relay/Vectors`, Apache-2.0; `SOURCE.json` names the commit
   and the SHA-256 of every file, and a test fails when a file differs).
 - Signed-out server check (`AppRoot`, `Services/AppConnectivitySignal.cs`, `SignInServerProbe`, `SignInServerStatus` and `ServerRecheckPolicy` in `StudyLife.App.Core`): the device's own reachability comes first. When MAUI reports `NetworkAccess.None` (Wi-Fi, LAN and mobile data all off), the bar says so at once and the server is not asked (the question cannot succeed); retries pause until the network returns, then the check runs at once. With any network (also `ConstrainedInternet`: a captive portal, a LAN that may not reach the server) the server check is the source of truth. The bar keeps re-checking an unreachable server (backoff 2 s, 5 s, 10 s, 30 s, then every 60 s, via the shared `Reasker`) and checks again at once when MAUI reports a connectivity change (`Connectivity.ConnectivityChanged`; `ConnectivityWatch` maps it and drops repeated reports of the same state) or the app resumes. The check never takes its answer from a cache: `api/instance` is sent with `Cache-Control: private, max-age=60`, and on Apple platforms NSUrlSession's shared URL cache used to answer it with Wi-Fi off (so the bar never said "cannot be reached"); the request now says `no-cache, no-store` and the Apple handler runs with `DisableCaching` (`Services/ServerCheckHandler.cs`). A check that fails unexpectedly counts as unreachable, so the bar never stays silently without a notice. A wrong certificate or a server that is not StudyAtrium is not polled, only re-checked on those events. One check at a time, stops once signed in and on dispose, paused while the app is in the background (`IConnectivitySignal.CanAsk` from `App.InForeground`, for the bar and the shared form alike), continuing on resume. When the server turns reachable the shell raises the same `IConnectivitySignal`, so the shared sign-in page (password form) re-asks too. Needs the StudyAtrium release that introduced `IConnectivitySignal` and `Reasker` in `studylife.version`.
@@ -835,6 +849,75 @@ phrases): open the focus timer, and ask for the study streak, today's and this w
   `scripts/apple/intents_bundle.py` checks the assembled bundle in `release-ios.sh`: every embedded
   extension declares `XPC!`, and every intent the extension declares has the same action identifier
   in the app's metadata and backs one of its App Shortcuts.
+
+### Push relay adapters
+
+The iOS implementations of the four ports of `src/StudyLife.App.Core/Relay` live in
+`src/StudyLife.App/Services/`, each file compiled for iOS only (`#if IOS`): Android, Windows and
+the Mac get nothing.
+
+| Port | Adapter | Built on |
+| --- | --- | --- |
+| `IDeviceAttestation` | `AppAttestDeviceAttestation` (`AppAttestDeviceAttestation.cs`) | Apple App Attest: `DCAppAttestService` (`generateKey`, `attestKey`, `generateAssertion`). The hash the Core hands in is the `clientDataHash` as it is; the key identifier is the key handle. |
+| `IRelayContentKeyStore` | `KeychainContentKeyStore` (`RelayKeychain.cs`) | Keychain (`SecItem*`), the item the notification service extension reads |
+| `IRelayRegistrationStore` | `KeychainRegistrationStore` (`RelayKeychain.cs`) | Keychain, an item only the app reads |
+| `IRelayTransport` | `RelayTransport` (`RelayTransport.cs`) | its own typed `HttpClient` on an `NSUrlSessionHandler` (ephemeral session, no cache, no cookies, no redirects); never the client bound to the user's server |
+
+The adapters are thin. Every decision that needs no Apple API is in the Core with unit tests: the
+bytes of both keychain values (`ContentKeyItem`, `RegistrationStateItem`), what a keychain status
+means (`SecureStoreStatus`), what an App Attest error means (`AppAttestRules`, table below), and the
+whole request (`RelayHttp`: only the compiled-in host over https, `Content-Type: application/json`,
+15 seconds for the exchange, the answer read up to the Core's cap and not past it). The adapters
+themselves are compiled by the platform jobs and not unit tested, like every platform service here.
+
+**The relay is compiled in** (`RelayProfile` in the Core): host `push.studyatrium.app`, app id
+`studyatrium`. Both must equal the relay's profile (`profiles/studyatrium.json` in
+`lukislp/push-relay`). No server and no answer can name another relay; `RelayTransport` refuses any
+address on another host.
+
+**Storage contract** (the Swift extension uses the same values; `RelayStorageContract` in the Core):
+
+| | Content key | Registration |
+| --- | --- | --- |
+| Keychain class | generic password | generic password |
+| Service | `app.studylife.mobile.relay` | `app.studylife.mobile.relay` |
+| Account | `content-key` | `registration` |
+| Access group | `group.app.studylife.mobile` (the App Group, shared with the notification service extension) | the app's default group (no extension reads it) |
+| Accessibility | after first unlock, this device only | after first unlock, this device only |
+| Synchronizable | no | no |
+| Value | `0x01`, one byte N (1 to 32), N bytes key id (ASCII), 32 bytes key | one JSON object, format version 1 (documented at `RegistrationStateItem`): ticket, expiry, when it was obtained, device reference, key handle, server id, push token, environment, types |
+| Read by | the app and the extension | the app |
+
+Exactly one item per account: saving replaces it, clearing deletes it. A stored value of any other
+form reads as "nothing stored". A keychain that cannot be read (before the first unlock, for
+example) is never read as "nothing stored": the store fails and the use case reports "storage, try
+again", so the device does not register a second time over a ticket it still holds.
+`tests/StudyLife.App.Core.Tests/Relay/Fixtures/content-key-item.json` holds valid and invalid values
+of the content key item for both sides to test against.
+
+**App Attest errors** (`AppAttestRules.StatusOf`):
+
+| Error (`DCError`) | On | Status |
+| --- | --- | --- |
+| `featureUnsupported` | any call | `NotSupported` |
+| `invalidKey` | an assertion | `KeyLost` (the key is gone, for example after a restore to another device: the device attests a new one) |
+| `invalidKey` | `generateKey`, `attestKey` | `TryLater` (the next attempt makes a new key anyway) |
+| `serverUnavailable`, `unknownSystemFailure`, `invalidInput` | any call | `TryLater` |
+| an unknown code, an error of another framework | any call | `TryLater` |
+
+A simulator, a build without the App Attest entitlement and a device whose service says "not
+supported" do not register at all (`IsSupported`).
+
+**Composition, not wired.** `RelayRegistrationServices.AddRelayRegistration` (called from
+`MauiProgram` for iOS) registers the compiled-in `RelayEndpoint`, the four adapters,
+`DeviceRegistration` and `DeviceDeparture`. Every registration is lazy and nothing resolves any of
+them: no adapter is constructed, the keychain is not touched and no request goes to the relay, at
+start or later. A later change calls them behind a signal from the server.
+
+Not verified on a device: none of the adapters has run. In particular the App Group as keychain
+access group without a `keychain-access-groups` entitlement (Apple's documentation says an app group
+can serve as one), that the extension reads what the app wrote, the App Attest calls and their error
+codes, and the handler's behaviour on a real network.
 
 ### Notification service extension
 

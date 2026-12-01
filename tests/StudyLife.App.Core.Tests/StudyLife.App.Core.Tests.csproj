@@ -31,6 +31,12 @@
         <None Update="Relay\Vectors\*.json" CopyToOutputDirectory="PreserveNewest" />
     </ItemGroup>
 
+    <!-- The app's own fixtures: values of the keychain item that holds the content key, which the Swift
+         notification service extension reads and tests against as well (Relay/Fixtures). -->
+    <ItemGroup>
+        <None Update="Relay\Fixtures\*.json" CopyToOutputDirectory="PreserveNewest" />
+    </ItemGroup>
+
     <ItemGroup>
         <ProjectReference Include="..\..\src\StudyLife.App.Core\StudyLife.App.Core.csproj" />
     </ItemGroup>
