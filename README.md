@@ -750,8 +750,8 @@ the `case` in `scripts/store-screenshots/capture.sh` and the workflow's `languag
   the device leaves a server (it makes no network call). A `200` is read per endpoint, as the
   contract's table says. The relay's host is a constructor
   input of `RelayEndpoint`, compiled into the app; a server only names its `server_id`.
-  **Nothing uses it yet:** the ports are implemented for iOS and registered (see "Push relay
-  adapters" below), but nothing resolves them, and the app behaves as before. The tests run against a pinned copy of the contract's vectors
+  `RelayEnrollment` (register and hand over, behind the server's signal) and `RelayLeaving` (leave a
+  server) put it to use on iOS; see "Push relay registration" below. The tests run against a pinned copy of the contract's vectors
   (`tests/StudyLife.App.Core.Tests/Relay/Vectors`, Apache-2.0; `SOURCE.json` names the commit
   and the SHA-256 of every file, and a test fails when a file differs).
 - Signed-out server check (`AppRoot`, `Services/AppConnectivitySignal.cs`, `SignInServerProbe`, `SignInServerStatus` and `ServerRecheckPolicy` in `StudyLife.App.Core`): the device's own reachability comes first. When MAUI reports `NetworkAccess.None` (Wi-Fi, LAN and mobile data all off), the bar says so at once and the server is not asked (the question cannot succeed); retries pause until the network returns, then the check runs at once. With any network (also `ConstrainedInternet`: a captive portal, a LAN that may not reach the server) the server check is the source of truth. The bar keeps re-checking an unreachable server (backoff 2 s, 5 s, 10 s, 30 s, then every 60 s, via the shared `Reasker`) and checks again at once when MAUI reports a connectivity change (`Connectivity.ConnectivityChanged`; `ConnectivityWatch` maps it and drops repeated reports of the same state) or the app resumes. The check never takes its answer from a cache: `api/instance` is sent with `Cache-Control: private, max-age=60`, and on Apple platforms NSUrlSession's shared URL cache used to answer it with Wi-Fi off (so the bar never said "cannot be reached"); the request now says `no-cache, no-store` and the Apple handler runs with `DisableCaching` (`Services/ServerCheckHandler.cs`). A check that fails unexpectedly counts as unreachable, so the bar never stays silently without a notice. A wrong certificate or a server that is not StudyAtrium is not polled, only re-checked on those events. One check at a time, stops once signed in and on dispose, paused while the app is in the background (`IConnectivitySignal.CanAsk` from `App.InForeground`, for the bar and the shared form alike), continuing on resume. When the server turns reachable the shell raises the same `IConnectivitySignal`, so the shared sign-in page (password form) re-asks too. Needs the StudyAtrium release that introduced `IConnectivitySignal` and `Reasker` in `studylife.version`.
@@ -908,16 +908,77 @@ of the content key item for both sides to test against.
 A simulator, a build without the App Attest entitlement and a device whose service says "not
 supported" do not register at all (`IsSupported`).
 
-**Composition, not wired.** `RelayRegistrationServices.AddRelayRegistration` (called from
-`MauiProgram` for iOS) registers the compiled-in `RelayEndpoint`, the four adapters,
-`DeviceRegistration` and `DeviceDeparture`. Every registration is lazy and nothing resolves any of
-them: no adapter is constructed, the keychain is not touched and no request goes to the relay, at
-start or later. A later change calls them behind a signal from the server.
+**Composition.** `RelayRegistrationServices.AddRelayRegistration` (called from `MauiProgram` for
+iOS) registers the compiled-in `RelayEndpoint`, the four adapters, `DeviceRegistration`,
+`DeviceDeparture`, and the wiring of the next section: `RelayEnrollment` with its adapters to the
+user's server (`Services/RelayServerAdapters.cs`), `RelayLeaving`, `RelayRuns` and the marker store.
+Every registration is lazy: nothing is constructed, and the keychain is not touched, before
+`NativePush`, the local wipe or the sign-out chain asks.
 
 Not verified on a device: none of the adapters has run. In particular the App Group as keychain
 access group without a `keychain-access-groups` entitlement (Apple's documentation says an app group
 can serve as one), that the extension reads what the app wrote, the App Attest calls and their error
 codes, and the handler's behaviour on a real network.
+
+### Push relay registration
+
+The iOS app registers its device with the push relay for the user's server, **when that server asks
+for it**, and hands the result to the server. The direct Apple registration
+(`api/push/subscribe-apns`, `NativePush.RegisterAsync`) stays exactly as it is (owner decision
+2026-12-01): the server uses it for the push types it does not send through the relay yet and as the
+fallback when the relay provably did not deliver.
+
+**When.** `NativePush.RegisterAsync` (called by the shared client's `NotificationService`, at every
+signed-in start and when the user turns notifications on) does the direct registration first, then
+starts `RelayEnrollment.RunAsync` (`src/StudyLife.App.Core/Relay/RelayEnrollment.cs`) in the
+background: not awaited, at most 60 seconds, one run at a time, it never throws and shows nothing.
+Every outcome other than success is silent; no telemetry event is sent for it (the README's telemetry
+list declares none, so none is added). The gates, each of which ends the run quietly:
+
+| Gate | Where | Otherwise |
+| --- | --- | --- |
+| iOS, not Mac Catalyst | the services are registered for iOS only; `NativePush` checks `DevicePlatform.iOS` and the push entitlement | nothing (Mac, Android, Windows: owner decision 2026-11-29) |
+| App Attest available | `IDeviceAttestation.IsSupported` (simulator, a build without the entitlement, a device without App Attest: no) | nothing (owner decision 2026-11-30) |
+| The server's `GET api/system/capabilities` has a `pushRelay` block with `enabled: true`, `contract: "relay.v1"`, `appId` equal to the compiled-in `studyatrium` and a well-formed `serverId` | `RelayOfferRules` | nothing: a self-hosted server without the block (or an older one) gets exactly the app it got before |
+| `types` lists `alert` | `RelayOfferRules` | nothing |
+| The process holds an APNs token | `ApnsPushTokenSource` (the token the direct registration just used) | nothing |
+
+Then `DeviceRegistration.RunAsync` runs with the server's `serverId`, the token, environment
+`production` and the types `alert`, plus `liveactivity` when the server lists it (never
+`background`: the app has no handler for it). The Live Activity push tokens keep their own flow
+(`PUT`/`DELETE api/timerstate/liveactivity-token`), unchanged. The occasion comes from `RelayRuns`: `SignIn` after the
+user signed in in this process (`AppRoot` watches the session store once the stored session is
+restored), `AppStart` until the first ticket of the process, `Check` after that.
+
+**Hand-over.** A ticket (new, renewed, or the one the device holds) goes to the server with
+`PUT api/push/relay-registration` through the session client, with the device name the direct
+registration uses. Whether the server already holds it is a non-secret marker in the app's
+preferences: a SHA-256 digest of server id, ticket, expiry, device reference and content key id
+(`RelayHandOverMarker`; nothing secret is stored in a new place). It is set to "pending" before the
+request and to "done" after a success; any other state sends the hand-over again at the next run
+(relay.v1, section 9). A refusal by the relay pauses the runs of this process, a rate limit pauses
+them for the time the relay named; leaving and the next start lift both.
+
+**Leaving** (owner decision 2026-11-30):
+
+| Path | Server copy | Device copy |
+| --- | --- | --- |
+| Manual sign-out | `DELETE api/push/relay-registration` in the before-sign-out chain (`BeforeSignOutHandler` in `MauiProgram`, after the push unregistration and the Live Activity token, five seconds, best effort), sent when the marker says the server may hold one | `RelayLeaving.LeaveAsync` in `NativeLocalCopies.WipeAsync` (first step): stops a run in progress, deletes the marker, then the content key and the ticket |
+| Server switch | the same request: `ServerHandOver` signs out on the old server through the same chain | the same wipe (`ClearSession` and `WipeLocalCopies`) |
+| Account deletion | the server deletes the account with its devices' data | the same wipe (`NativeAppAuth.AccountDeletedAsync`) |
+| Session the server revoked or expired | no request can succeed any more; the server deletes the copy with the session | the same wipe (the client's logged-out hook) |
+
+The next sign-in then registers from the start: a new attested key and a new content key. An alert
+that arrives after leaving cannot be decrypted and shows the fallback text.
+
+**What switches it on.** Nothing in this app: a server announces the block only when its operator
+sets `PushRelay__AppId` and `PushRelay__BaseUrl` (see the server's own documentation for the rest of
+its `PushRelay` section). A server from v3.42.0 announces the block; only from v3.44.0 on does it list
+`types` (with `alert`), so an older one passes no gate. Until then every gate above ends at the
+capabilities and the app behaves as before.
+
+Not verified on a device: none of this has run on an iPhone (App Attest, the keychain through the App
+Group, the relay, the server's endpoints with a real session).
 
 ### Notification service extension
 
@@ -933,8 +994,9 @@ is not possible, the notification is shown exactly as it arrived, with the fallb
 `kid`, no stored key, a `kid` other than the stored one, a content that does not authenticate or
 that the reader refuses, or iOS ending the extension first.
 
-**Nothing is decrypted in practice yet.** The app does not register with a relay and does not write
-a content key so far, so the extension finds no key and every notification keeps its text. iOS
+**Nothing is decrypted until a server turns the relay on.** The app writes a content key only after
+it registered with the relay for a server that offers it (see "Push relay registration"); until then
+the extension finds no key and every notification keeps its text. iOS
 starts the extension only for a remote notification whose payload has `"mutable-content": 1` and an
 alert, which the server's own pushes do not set.
 

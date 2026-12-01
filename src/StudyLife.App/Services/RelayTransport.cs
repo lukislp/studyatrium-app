@@ -40,13 +40,18 @@ public sealed class RelayTransport(HttpClient client, RelayEndpoint relay) : IRe
 
 /// <summary>
 /// The one place that puts the push relay registration together: the compiled-in relay
-/// (<see cref="RelayProfile"/>: <c>push.studyatrium.app</c>, app id <c>studyatrium</c>) and the four iOS
-/// adapters behind the Core's ports, into <see cref="DeviceRegistration"/> and <see cref="DeviceDeparture"/>.
-/// <para><b>Registered, not used.</b> Nothing resolves any of these services yet: no page, no service and
-/// no start-up code asks for them, so no adapter is constructed, the keychain is not touched and no request
-/// is made. Every registration is lazy (a type or a factory, never an instance). A later change calls
-/// <c>DeviceRegistration.RunAsync</c> behind a signal from the server and <c>DeviceDeparture.LeaveAsync</c>
-/// at sign-out, server switch and account deletion.</para>
+/// (<see cref="RelayProfile"/>: <c>push.studyatrium.app</c>, app id <c>studyatrium</c>), the four iOS
+/// adapters behind the Core's relay ports, and the adapters to the user's server, into
+/// <see cref="RelayEnrollment"/> (register and hand over, behind the server's signal) and
+/// <see cref="RelayLeaving"/> (leave a server).
+/// <para>Who resolves them: <see cref="NativePush.RegisterAsync"/> runs <see cref="RelayEnrollment"/> after
+/// the direct Apple registration; <see cref="NativeLocalCopies"/> runs <see cref="RelayLeaving.LeaveAsync"/> on
+/// every logged-out path; MauiProgram puts <see cref="RelayLeaving.CreateServerDeletion"/> into the
+/// before-sign-out chain. Every registration is lazy (a type or a factory, never an instance): nothing is
+/// constructed, and the keychain is not touched, before one of those asks.</para>
+/// <para><see cref="RelayRuns"/>, the marker store and <see cref="RelayLeaving"/> are one per process (what a
+/// run and leaving share). <see cref="RelayEnrollment"/> is made per run: its server adapters use the scope's
+/// session client, and <see cref="DeviceRegistration"/> gets a fresh relay client from the factory.</para>
 /// <para>iOS only. On Android, Windows and the Mac nothing is registered; code that is shared with them asks
 /// with <c>GetService</c> and gets null.</para>
 /// </summary>
@@ -54,6 +59,13 @@ public static class RelayRegistrationServices
 {
     public static IServiceCollection AddRelayRegistration(this IServiceCollection services)
     {
+        services.AddSingleton<RelayRuns>();
+        services.AddSingleton<IRelayHandOverMarkerStore, PreferencesHandOverMarkerStore>();
+        services.AddSingleton<RelayLeaving>();
+        services.AddTransient<IRelayOfferSource, ServerRelayOffers>();
+        services.AddTransient<IServerRelayRegistration, ServerRelayRegistration>();
+        services.AddSingleton<IPushTokenSource, ApnsPushTokenSource>();
+        services.AddTransient<RelayEnrollment>();
         services.AddSingleton(_ => RelayProfile.Endpoint());
         services.AddSingleton<IDeviceAttestation, AppAttestDeviceAttestation>();
         services.AddSingleton<IRelayRegistrationStore, KeychainRegistrationStore>();

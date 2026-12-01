@@ -56,6 +56,63 @@ public class RelaySecretsTests
     }
 
     [Fact]
+    public void WhatGoesToTheServer_DoesNotPrintItsSecrets()
+    {
+        var handOver = new RelayHandOver(Ticket, DateTimeOffset.UnixEpoch, FakeRelay.DeviceRef, Key);
+
+        AssertSilent(RelayRegistrationBody.From(handOver));
+        // The marker is stored outside the keychain: it is a digest and holds none of the values.
+        AssertSilent(RelayHandOverMarker.Of(Server, handOver));
+        AssertSilent(RelayHandOverMarker.Pending(RelayHandOverMarker.Of(Server, handOver)));
+        AssertSilent(new RelayOffer(true, "example-app", "relay.v1", Server.Value, ["alert"]));
+        AssertSilent(new RelayPlan(Server, [PushType.Alert]));
+        AssertSilent(new RelayRuns());
+    }
+
+    [Fact]
+    public async Task ARunWhosePortsFailWithASecretInTheirMessage_LeavesNoTraceInItsResult()
+    {
+        var store = new FakeRegistrationStore();
+        var keys = new FakeContentKeyStore();
+        var relay = new RelayEndpoint("push.example.test", "example-app");
+        var attestation = new FakeAttestation();
+        var enrollment = new RelayEnrollment(
+            relay, attestation, new LeakyOffers(), new LeakyTokens(),
+            new DeviceRegistration(relay, attestation, new FakeRelay(), store, keys, new FakeClock(DateTimeOffset.UnixEpoch)),
+            new LeakyServer(), new LeakyMarkers(), new RelayRuns(), new FakeClock(DateTimeOffset.UnixEpoch));
+
+        var result = await enrollment.RunAsync();
+
+        AssertSilent(result);
+    }
+
+    private sealed class LeakyOffers : IRelayOfferSource
+    {
+        public Task<RelayOffer?> GetAsync(CancellationToken cancellationToken) =>
+            Task.FromResult<RelayOffer?>(new RelayOffer(true, "example-app", "relay.v1", Server.Value, ["alert"]));
+    }
+
+    private sealed class LeakyTokens : IPushTokenSource
+    {
+        public Task<string?> GetTokenAsync(CancellationToken cancellationToken) => Task.FromResult<string?>(TokenText);
+    }
+
+    private sealed class LeakyServer : IServerRelayRegistration
+    {
+        public Task<bool> SetAsync(RelayHandOver handOver, CancellationToken cancellationToken) =>
+            throw new InvalidOperationException(handOver.Ticket.Value + KeyId + TokenText);
+    }
+
+    private sealed class LeakyMarkers : IRelayHandOverMarkerStore
+    {
+        public string? Load() => throw new InvalidOperationException(TicketText);
+
+        public void Save(string marker) => throw new InvalidOperationException(TicketText);
+
+        public void Clear() => throw new InvalidOperationException(TicketText);
+    }
+
+    [Fact]
     public void WhatTravelsToAndFromTheRelay_DoesNotPrintItsSecrets()
     {
         var document = RegistrationDocument.Create("example-app", PushEnvironment.Production, Token, [PushType.Alert], Server, Ticket)!;

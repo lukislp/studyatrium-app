@@ -19,6 +19,7 @@
 @inject TimeProvider Clock
 @inject HttpClient Http
 @inject Toolbelt.Blazor.I18nText.I18nText I18nText
+@inject IServiceProvider Services
 
 @* Root component of the native app: takes over the boot sequence from
    StudyLife.Client/Program.cs (load session token, decide the UI language) and inserts the
@@ -284,6 +285,8 @@ else if (_needsServerUrl)
         global::StudyLife.App.App.Resumed -= HandleResumed;
         TokenStore.OnTokenAvailable -= HandleSessionChanged;
         TokenStore.OnSessionInvalidated -= HandleSessionChanged;
+        if (_relayRuns is not null)
+            TokenStore.OnTokenAvailable -= _relayRuns.SignedIn;
         TimerLiveActivity.OpenFocusRequested -= HandleOpenFocusRequested;
         SharedNoteIntake.PendingChanged -= HandleSharedNotesChanged;
         Timer.OnSessionComplete -= HandleSessionCompleteForWidget;
@@ -383,6 +386,7 @@ else if (_needsServerUrl)
     private async Task BootAsync()
     {
         await TokenStore.InitializeAsync();
+        WatchForSignIn();
 
         _ready = true;
         _serverProbe = new SignInServerProbe(Checker);
@@ -403,6 +407,21 @@ else if (_needsServerUrl)
 
         if (DeepLinks.ConsumePending() is { } pending)
             HandleDeepLink(pending);
+    }
+
+    private StudyLife.App.Core.Relay.RelayRuns? _relayRuns;
+
+    /// <summary>
+    /// The push relay registration renews and makes a new content key at a sign-in (relay.v1 section 9).
+    /// InitializeAsync above has restored a stored session, so every token from here on is a sign-in
+    /// (SetTokenAsync). iOS only: RelayRuns is registered nowhere else.
+    /// </summary>
+    private void WatchForSignIn()
+    {
+        if (_relayRuns is not null || Services.GetService(typeof(StudyLife.App.Core.Relay.RelayRuns)) is not StudyLife.App.Core.Relay.RelayRuns runs)
+            return;
+        _relayRuns = runs;
+        TokenStore.OnTokenAvailable += runs.SignedIn;
     }
 
     private async Task RefreshInBackgroundAsync()

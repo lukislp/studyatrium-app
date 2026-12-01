@@ -95,8 +95,8 @@ public static class MauiProgram
         builder.Services.AddScoped<INativePush>(sp => sp.GetRequiredService<NativePush>());
 #if IOS
         // The push relay registration (StudyLife.App.Core/Relay behind the iOS adapters, see
-        // RelayRegistrationServices). Registered, not used: nothing resolves these services yet, so no
-        // adapter is constructed, the keychain is not touched and no request is made at start or later.
+        // RelayRegistrationServices): run by NativePush after the direct registration when the server offers
+        // the relay, left by NativeLocalCopies and the before-sign-out chain below.
         builder.Services.AddRelayRegistration();
 #endif
         builder.Services.AddScoped<AppHandOverSteps>();
@@ -126,13 +126,22 @@ public static class MauiProgram
             // BeforeSignOutHandler sits inside the session handler, so the push unregistration it sends right
             // before a sign-out carries the same session header (the logged-out hook would be too late).
             // A second one deletes the Live Activity push token the same way (older servers answer 404/405, tolerated).
+            // On iOS a third asks the server to delete its copy of the push relay registration (ticket and
+            // content key; relay.v1 section 9, "Leaving"), only when this device handed one over (RelayLeaving).
+            HttpMessageHandler transport = new HttpClientHandler();
+#if IOS
+            transport = new BeforeSignOutHandler(baseUri, sp.GetRequiredService<StudyLife.App.Core.Relay.RelayLeaving>().CreateServerDeletion)
+            {
+                InnerHandler = transport
+            };
+#endif
             var handler = new SessionHandler(sp.GetRequiredService<SessionTokenStore>(), baseUri, sp)
             {
                 InnerHandler = new BeforeSignOutHandler(baseUri, NativePush.CreateSignOutUnregistration)
                 {
                     InnerHandler = new BeforeSignOutHandler(baseUri, LiveActivityToken.CreateSignOutDeletion)
                     {
-                        InnerHandler = new HttpClientHandler()
+                        InnerHandler = transport
                     }
                 }
             };
