@@ -47,6 +47,15 @@ targets:
         aps-environment: development
         # HealthKit (HealthBridge.swift): writes Mindful Minutes, reads HRV, sleep, steps and VO2max.
         com.apple.developer.healthkit: true
+        # App Attest (Services/AppAttestDeviceAttestation.cs, push relay registration; not wired up yet).
+        # Apple: a development-signed build attests in the App Attest sandbox ("development") unless this
+        # entitlement says "production". The push relay accepts production attestations only
+        # (attest_environment in its profile), so a sandbox attestation from a device build would always be
+        # refused; "production" makes a build installed from the Mac attest like a TestFlight build.
+        # Declaring it here is also what makes Xcode's automatic signing put the capability into the
+        # development profile. scripts/sign-and-install.sh signs with what that profile grants and sets
+        # this key to "production" itself. Main app only: not in any extension, not in the Mac app.
+        com.apple.developer.devicecheck.appattest-environment: production
     dependencies:
       - target: StudyLifeWidgetsShell
         embed: true

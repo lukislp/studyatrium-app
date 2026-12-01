@@ -10,6 +10,12 @@
     <!-- Live Activity remote push (NativePush, ApnsTokenStore). TestFlight uses production APNs. -->
     <key>aps-environment</key>
     <string>production</string>
+    <!-- App Attest (Services/AppAttestDeviceAttestation.cs): the device proves to the push relay that it
+         runs a genuine install. Apple runs every TestFlight/App Store build in the production environment
+         whatever this says; "production" states it and is what the relay's profile accepts. The app only:
+         no extension and not the Mac app (App Attest is not available there). Not wired up yet. -->
+    <key>com.apple.developer.devicecheck.appattest-environment</key>
+    <string>production</string>
     <!-- HealthBridge.swift: Mindful Minutes (write), HRV/sleep/steps/VO2max (read). -->
     <key>com.apple.developer.healthkit</key>
     <true/>
