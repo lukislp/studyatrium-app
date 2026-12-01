@@ -507,6 +507,78 @@ public class RelayEnrollmentTests
         Assert.Equal(0, device.RelayRequests);
     }
 
+    // ---- What the status report reads ----
+
+    [Fact]
+    public async Task EveryRunLeavesItsResult_ForTheStatusReport()
+    {
+        var device = new Device();
+        Assert.Null(device.Runs.LastResult);
+
+        device.Server.Accept = false;
+        await device.RunAsync();
+        Assert.Equal(RelayEnrollmentResult.HandOverFailed, device.Runs.LastResult);
+
+        device.Server.Accept = true;
+        await device.RunAsync();
+        Assert.Equal(RelayEnrollmentResult.HandedOver, device.Runs.LastResult);
+    }
+
+    [Fact]
+    public async Task ARunThatFindsAnotherInProgress_DoesNotReplaceTheLastResult()
+    {
+        var device = new Device();
+        await device.RunAsync();
+        var hold = new TaskCompletionSource();
+        device.Server.Hold = hold;
+        device.Markers.Clear();
+        var first = device.RunAsync();
+        await device.Server.Entered.Task.WaitAsync(TimeSpan.FromSeconds(10));
+
+        Assert.Equal(RelayEnrollmentResult.Busy, await device.RunAsync());
+        Assert.Equal(RelayEnrollmentResult.HandedOver, device.Runs.LastResult);
+
+        hold.SetResult();
+        await first.WaitAsync(TimeSpan.FromSeconds(10));
+    }
+
+    [Fact]
+    public async Task TheConfirmedHandOver_KeepsItsTime_AcrossRestartsAndRepeatedRuns()
+    {
+        var device = new Device();
+        await device.RunAsync();
+        Assert.Equal(Start, device.Markers.ConfirmedAt);
+
+        device.Clock.Now = Start.AddHours(3);
+        Assert.Equal(RelayEnrollmentResult.AlreadyHandedOver, await device.RunAsync());
+        Assert.Equal(Start, device.Markers.ConfirmedAt);
+        Assert.True(RelayHandOverMarker.IsConfirmed(device.Markers.Value));
+    }
+
+    [Fact]
+    public async Task AFailedHandOver_StoresNoConfirmationTime()
+    {
+        var device = new Device();
+        device.Server.Accept = false;
+        await device.RunAsync();
+
+        Assert.Null(device.Markers.ConfirmedAt);
+        Assert.False(RelayHandOverMarker.IsConfirmed(device.Markers.Value));
+    }
+
+    [Fact]
+    public async Task Leaving_ForgetsTheTimeAndTheLastResultWithTheMarker()
+    {
+        var device = new Device();
+        await device.RunAsync();
+
+        await device.Leaving.LeaveAsync();
+
+        Assert.Null(device.Markers.Value);
+        Assert.Null(device.Markers.ConfirmedAt);
+        Assert.Null(device.Runs.LastResult);
+    }
+
     [Fact]
     public void ARunHasATimeLimit() => Assert.Equal(TimeSpan.FromSeconds(60), RelayEnrollment.TimeLimit);
 
@@ -598,7 +670,20 @@ public class RelayEnrollmentTests
 
         public bool Fail { get; set; }
 
+        private DateTimeOffset? _confirmedAt;
+
         public string? Value => _value;
+
+        public DateTimeOffset? ConfirmedAt => _confirmedAt;
+
+        public DateTimeOffset? LoadConfirmedAt() => Fail ? throw new InvalidOperationException("prefs") : _confirmedAt;
+
+        public void SaveConfirmedAt(DateTimeOffset confirmedAt)
+        {
+            if (Fail)
+                throw new InvalidOperationException("prefs");
+            _confirmedAt = confirmedAt;
+        }
 
         public string? Load() => Fail ? throw new InvalidOperationException("prefs") : _value;
 
@@ -614,6 +699,7 @@ public class RelayEnrollmentTests
             if (Fail)
                 throw new InvalidOperationException("prefs");
             _value = null;
+            _confirmedAt = null;
         }
     }
 }

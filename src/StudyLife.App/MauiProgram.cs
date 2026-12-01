@@ -95,8 +95,8 @@ public static class MauiProgram
         builder.Services.AddScoped<INativePush>(sp => sp.GetRequiredService<NativePush>());
 #if IOS
         // The push relay registration (StudyLife.App.Core/Relay behind the iOS adapters, see
-        // RelayRegistrationServices): run by NativePush after the direct registration when the server offers
-        // the relay, left by NativeLocalCopies and the before-sign-out chain below.
+        // RelayRegistrationServices): run by NativePush once the device has its token, when the server offers
+        // the relay (the only push way on iOS), left by NativeLocalCopies and the before-sign-out chain below.
         builder.Services.AddRelayRegistration();
 #endif
         builder.Services.AddScoped<AppHandOverSteps>();

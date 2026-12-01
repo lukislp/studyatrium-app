@@ -109,6 +109,10 @@ public class RelaySecretsTests
 
         public void Save(string marker) => throw new InvalidOperationException(TicketText);
 
+        public DateTimeOffset? LoadConfirmedAt() => throw new InvalidOperationException(TicketText);
+
+        public void SaveConfirmedAt(DateTimeOffset confirmedAt) => throw new InvalidOperationException(TicketText);
+
         public void Clear() => throw new InvalidOperationException(TicketText);
     }
 
