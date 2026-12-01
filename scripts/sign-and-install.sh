@@ -62,7 +62,7 @@ trap 'rm -rf "$WORK"' EXIT
 unzip -q "$IPA" -d "$WORK"
 APP="$WORK/Payload/StudyLife.App.app"
 
-# --- Build all app extensions (Widget + Share) freshly with XCODE and replace the ones
+# --- Build all app extensions (Widget + Share + notification service) freshly with XCODE and replace the ones
 # from the IPA: hand-linked binaries were rejected by AMFI; the xcodebuild variant uses
 # Apple's exact linker setup for app extensions. CODE_SIGNING_ALLOWED=NO, signing happens below.
 echo "Building app extensions with xcodebuild ..."
