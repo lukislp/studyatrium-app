@@ -116,6 +116,13 @@ struct StudyLifeTimerLiveActivity: Widget {
                             .foregroundStyle(fgMuted)
                         Spacer()
                         if #available(iOS 17.0, *) {
+                            Button(intent: StudyLifeTimerResetIntent()) {
+                                Image(systemName: "arrow.counterclockwise")
+                                    .font(.body)
+                                    .foregroundStyle(fgMuted)
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(String(localized: "Reset focus timer"))
                             Button(intent: StudyLifeTimerToggleIntent()) {
                                 Image(systemName: context.state.isPaused ? "play.fill" : "pause.fill")
                                     .font(.body)
@@ -193,6 +200,15 @@ private struct LockScreenView: View {
             } else {
                 // Pause/resume directly on the card (iOS 17+; below that, display only).
                 if #available(iOS 17.0, *) {
+                    Button(intent: StudyLifeTimerResetIntent()) {
+                        Image(systemName: "arrow.counterclockwise")
+                            .font(.title3)
+                            .foregroundStyle(fgMuted)
+                            .frame(width: 40, height: 40)
+                            .background(fgMuted.opacity(0.18), in: Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(String(localized: "Reset focus timer"))
                     Button(intent: StudyLifeTimerToggleIntent()) {
                         Image(systemName: state.isPaused ? "play.fill" : "pause.fill")
                             .font(.title3)

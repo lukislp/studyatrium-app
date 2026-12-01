@@ -20,6 +20,15 @@ public enum StudyLifeTimerIntentHub {
         if let handler = toggleHandler { handler() } else { pendingToggle = true }
     }
 
+    // The Reset button on the card: same buffering as the toggle (cold start, .NET not booted
+    // yet). The handler lands in TimerLiveActivityCoordinator, which calls the same
+    // TimerService.Reset() as the Reset button on the focus page.
+    static var resetHandler: (@convention(c) () -> Void)?
+    static var pendingReset = false
+    public static func invokeReset() {
+        if let handler = resetHandler { handler() } else { pendingReset = true }
+    }
+
     // No buffering needed (unlike toggleHandler/openFocusHandler) - see the
     // slla_set_push_token_handler comment in LiveActivityBridge.swift.
     static var pushTokenHandler: (@convention(c) (UnsafePointer<CChar>?) -> Void)?
@@ -68,6 +77,23 @@ public struct StudyLifeTimerToggleIntent: LiveActivityIntent {
 
     public func perform() async throws -> some IntentResult {
         StudyLifeTimerIntentHub.invokeToggle()
+        return .result()
+    }
+}
+
+/// Reset button on the Live Activity (lock screen and expanded Dynamic Island). Like the toggle, it is
+/// a LiveActivityIntent: perform() runs in the APP process (iOS launches the app in the background if
+/// needed) and reaches the .NET TimerService through the hub, where it does what Reset does on the
+/// focus page. There is no separate "end": the Reset also ends the card.
+@available(iOS 17.0, *)
+public struct StudyLifeTimerResetIntent: LiveActivityIntent {
+    public static var title: LocalizedStringResource = "Reset focus timer"
+    public static var isDiscoverable: Bool = false
+
+    public init() {}
+
+    public func perform() async throws -> some IntentResult {
+        StudyLifeTimerIntentHub.invokeReset()
         return .result()
     }
 }
