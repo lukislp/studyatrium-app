@@ -183,6 +183,31 @@ jobs:
       - run: dotnet restore tests/StudyLife.App.Core.Tests/StudyLife.App.Core.Tests.csproj --locked-mode
       - run: dotnet test tests/StudyLife.App.Core.Tests/StudyLife.App.Core.Tests.csproj -c Release --no-restore
 
+  # Swift unit tests of the notification service extension's device-independent part
+  # (native/ios-push/Sources/RelayContent: strict base64url, AES-256-GCM, the strict reader of
+  # relay.v1 alert content, the stored key format), run as a Swift package against the pinned
+  # contract vectors under tests/StudyLife.App.Core.Tests/Relay/Vectors. macOS because the code uses
+  # CryptoKit. No dependency, so nothing is fetched: the Swift toolchain of the runner's Xcode, no
+  # workload and no studylife checkout. The same files are compiled into the extension by test-ios.
+  test-swift:
+    if: github.event_name != 'workflow_dispatch'
+    runs-on: macos-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        with:
+          egress-policy: block
+          allowed-endpoints: >
+            github.com:443
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Run the Swift tests of the notification content reader
+        run: |
+          swift --version
+          swift test --package-path native/ios-push
+
   # Privacy gate: the privacy manifests, the required reason APIs the code uses and the purpose
   # strings (scripts/privacy/policy.toml is the one place for the rules). Pure file checks with
   # the Python standard library, so no workload, no studylife checkout and no macOS runner.
