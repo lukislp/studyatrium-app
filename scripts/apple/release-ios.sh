@@ -1,6 +1,7 @@
 #!/bin/bash
-# Builds the complete iOS app (the .NET app plus the Xcode-built widget, share, App Intents and
-# Apple Watch bundles) and signs it inside out, either for TestFlight or ad hoc as a pull-request test.
+# Builds the complete iOS app (the .NET app plus the Xcode-built widget, share, notification
+# service, App Intents and Apple Watch bundles) and signs it inside out, either for TestFlight or
+# ad hoc as a pull-request test.
 # The Mac pipeline for direct device installs (build-ios-ipa.sh + sign-and-install.sh) stays
 # as it is; this script reuses build-ios-ipa.sh and the same xcodegen project.
 #
@@ -71,6 +72,14 @@ INTENTS_APPEX="$SHELL_APP/Extensions/StudyLifeIntentsShell.appex"
   || fail "the App Intents extension has no Metadata.appintents - Siri could not run its intents"
 [ "$(plutil -extract EXAppExtensionAttributes.EXExtensionPointIdentifier raw -o - "$INTENTS_APPEX/Info.plist")" \
   = com.apple.appintents-extension ] || fail "StudyLifeIntentsShell.appex is not an App Intents extension"
+# Notification service extension (a plain app extension, so under PlugIns/): a pass-through today,
+# shipped so a later change can decrypt notification content on the device. Its App Store profile
+# is a required secret, so the bundle has to be in every build that profile is installed for.
+PUSH_APPEX="$SHELL_APP/PlugIns/StudyLifePushShell.appex"
+[ -d "$PUSH_APPEX" ] || fail "xcodebuild produced no notification service extension ($PUSH_APPEX)"
+[ "$(plutil -extract NSExtension.NSExtensionPointIdentifier raw -o - "$PUSH_APPEX/Info.plist")" \
+  = com.apple.usernotifications.service ] || fail "StudyLifePushShell.appex is not a notification service extension"
+echo "Notification service extension built: PlugIns/StudyLifePushShell.appex ($(plutil -extract CFBundleIdentifier raw -o - "$PUSH_APPEX/Info.plist"), principal class $(plutil -extract NSExtension.NSExtensionPrincipalClass raw -o - "$PUSH_APPEX/Info.plist"))"
 
 # App Store Connect rejects a watch app without the launcher, notification and Short Look
 # icons (error 90394, e.g. "missing icon with name pattern '*98x98@2x.png' (Short Look 42mm)").
@@ -151,7 +160,7 @@ fi
 declared_for() {
   case "$1" in
     "$APP_ID") echo "$ROOT/scripts/apple/entitlements/ios-app.plist" ;;
-    "$APP_ID.widgets" | "$APP_ID.share" | "$APP_ID.intents" | "$APP_ID.watchkitapp" | "$APP_ID.watchkitapp.widgets")
+    "$APP_ID.widgets" | "$APP_ID.share" | "$APP_ID.push" | "$APP_ID.intents" | "$APP_ID.watchkitapp" | "$APP_ID.watchkitapp.widgets")
       echo "$ROOT/scripts/apple/entitlements/ios-extension.plist" ;;
     *) fail "no entitlements declared for bundle $1 (scripts/apple/entitlements)" ;;
   esac

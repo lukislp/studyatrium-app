@@ -30,6 +30,7 @@ IOS_SECRETS_BUT_INTENTS = {
     "APPLE_PROFILE_IOS_BASE64": "ZHVtbXk=",
     "APPLE_PROFILE_IOS_WIDGETS_BASE64": "ZHVtbXk=",
     "APPLE_PROFILE_IOS_SHARE_BASE64": "ZHVtbXk=",
+    "APPLE_PROFILE_IOS_PUSH_BASE64": "ZHVtbXk=",
     "APPLE_PROFILE_WATCH_BASE64": "ZHVtbXk=",
     "APPLE_PROFILE_WATCH_WIDGETS_BASE64": "ZHVtbXk=",
 }
@@ -94,6 +95,14 @@ class KeychainCheckTest(unittest.TestCase):
         self.assertIn("APPLE_PROFILE_IOS_INTENTS_BASE64", result.stderr)
         result = self.run_check("ios", **IOS_SECRETS_BUT_INTENTS, APPLE_PROFILE_IOS_INTENTS_BASE64="ZHVtbXk=")
         self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_ios_requires_the_notification_service_extension_profile(self):
+        # The extension is embedded in every iPhone build, so its profile is as required as the others.
+        env = {**IOS_SECRETS_BUT_INTENTS, "APPLE_PROFILE_IOS_INTENTS_BASE64": "ZHVtbXk="}
+        del env["APPLE_PROFILE_IOS_PUSH_BASE64"]
+        result = self.run_check("ios", **env)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("APPLE_PROFILE_IOS_PUSH_BASE64", result.stderr)
 
 
 if __name__ == "__main__":
