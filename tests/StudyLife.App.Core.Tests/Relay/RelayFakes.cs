@@ -41,6 +41,9 @@ internal sealed class FakeRegistrationStore : IRelayRegistrationStore
     public int Saves { get; private set; }
     public int Clears { get; private set; }
 
+    /// <summary>Shared with the other store to see the order of calls.</summary>
+    public List<string>? Log { get; set; }
+
     public Task<DeviceRegistrationState?> LoadAsync(CancellationToken cancellationToken) =>
         FailLoad ? throw new InvalidOperationException("locked") : Task.FromResult(State);
 
@@ -55,6 +58,7 @@ internal sealed class FakeRegistrationStore : IRelayRegistrationStore
 
     public Task ClearAsync(CancellationToken cancellationToken)
     {
+        Log?.Add("ticket.clear");
         if (FailClear)
             throw new InvalidOperationException("locked");
         State = null;
@@ -67,9 +71,24 @@ internal sealed class FakeContentKeyStore : IRelayContentKeyStore
 {
     public ContentKey? Key { get; set; }
     public bool FailSave { get; set; }
+    public bool FailClear { get; set; }
     public int Saves { get; private set; }
+    public int Clears { get; private set; }
+
+    /// <summary>Shared with the other store to see the order of calls.</summary>
+    public List<string>? Log { get; set; }
 
     public Task<ContentKey?> LoadAsync(CancellationToken cancellationToken) => Task.FromResult(Key);
+
+    public Task ClearAsync(CancellationToken cancellationToken)
+    {
+        Log?.Add("key.clear");
+        if (FailClear)
+            throw new InvalidOperationException("locked");
+        Key = null;
+        Clears++;
+        return Task.CompletedTask;
+    }
 
     public Task SaveAsync(ContentKey key, CancellationToken cancellationToken)
     {

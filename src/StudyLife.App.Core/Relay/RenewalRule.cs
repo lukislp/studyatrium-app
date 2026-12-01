@@ -32,6 +32,9 @@ public enum RegistrationStep
 /// relay.v1, section 4.3). A ticket is renewed at app start and at its half-life; it can be renewed while
 /// it is valid or expired by less than 60 days, after that the device attests again. A renewal may carry
 /// another token or server, but not another environment. Pure: the clock is an argument.
+/// <para>After the device has left a server (<see cref="DeviceDeparture"/>: sign-out, server switch, account
+/// deletion) no ticket and no content key are stored, so the next sign-in gets <see cref="RegistrationStep.Attest"/>
+/// and a new content key: it registers from the start with a new key (relay.v1, section 9, "Leaving").</para>
 /// </summary>
 public static class RenewalRule
 {
