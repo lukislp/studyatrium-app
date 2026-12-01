@@ -525,7 +525,7 @@ the App Group is `group.app.studylife.mobile`):
 | `app.studylife.mobile` | iOS app, also the Mac Catalyst app (same ID, one App Store Connect record with iOS and macOS) | App Groups, Push Notifications, HealthKit |
 | `app.studylife.mobile.widgets` | widgets / Live Activity extension | App Groups |
 | `app.studylife.mobile.share` | share extension | App Groups |
-| `app.studylife.mobile.push` | notification service extension (passes notifications through unchanged today) | App Groups |
+| `app.studylife.mobile.push` | notification service extension (decrypts the content of alerts sent through the push relay) | App Groups |
 | `app.studylife.mobile.intents` | App Intents extension (Siri streak/today/week with the app closed) | App Groups |
 | `app.studylife.mobile.watchkitapp` | Apple Watch app | App Groups |
 | `app.studylife.mobile.watchkitapp.widgets` | watch complications | App Groups |
@@ -833,16 +833,67 @@ phrases): open the focus timer, and ask for the study streak, today's and this w
 
 The iOS app embeds a notification service extension (`app.studylife.mobile.push`,
 `native/ios-push/NotificationService.swift`, target `StudyLifePushShell` in
-`native/ios-signing/project.yml`). Today it passes every notification through unchanged: it reads
-nothing, stores nothing and makes no network call. It exists so that a later change can decrypt
-notification content on the device, which needs a bundle of its own with its own App ID and profile.
-iOS only starts it for a remote notification whose payload has `"mutable-content": 1` and an alert;
-the server's pushes do not set that today, so the extension does not run yet and nothing changes for
-users. Pure Swift (no .NET in an extension), embedded under `StudyLife.App.app/PlugIns/`, signed
-with the App Group entitlement like the other embedded bundles
+`native/ios-signing/project.yml`). It decrypts the content of alerts that are sent through the push
+relay ([`lukislp/push-relay`](https://github.com/lukislp/push-relay), contract `relay.v1`,
+section 9). Such an alert is end-to-end encrypted between the server and the device: the push
+carries a neutral, localized fallback text (`push.fallback.title`, `push.fallback.body`) and, next
+to `aps`, the two members `e` (the encrypted content) and `kid` (the id of the content key). The
+extension reads the device's content key, decrypts `e` and replaces title and body. Whenever that
+is not possible, the notification is shown exactly as it arrived, with the fallback text: no `e` or
+`kid`, no stored key, a `kid` other than the stored one, a content that does not authenticate or
+that the reader refuses, or iOS ending the extension first.
+
+**Nothing is decrypted in practice yet.** The app does not register with a relay and does not write
+a content key so far, so the extension finds no key and every notification keeps its text. iOS
+starts the extension only for a remote notification whose payload has `"mutable-content": 1` and an
+alert, which the server's own pushes do not set.
+
+- **What it does to a notification.** Only title and body change; sound, badge, thread id,
+  interruption level and user info stay. A content with a title and a body replaces both. A content
+  without a title keeps the fallback title (the app name). A content without a body shows no body
+  (the fallback body would say "you have a new notification" under a title that already says
+  which). If that would leave neither title nor body, the fallback stays.
+- **The reader is strict.** AES-256-GCM (CryptoKit) with the additional data
+  `app_id 0x00 type 0x00 kid`; the app id is the compiled-in `studyatrium` (it must equal the app id
+  of the relay profile) and the type is `alert`. The content is authenticated first and parsed
+  second. The decoder accepts base64url in its one spelling only, and the JSON reader follows the
+  contract's rules (valid UTF-8, no member twice at any depth, no `null`, at most 16 levels, an
+  envelope `id`, at least one of `title` and `body`, unknown members ignored). An `e` longer than
+  the contract allows is refused before it is decoded. It refuses what the .NET reader in
+  `src/StudyLife.App.Core/Relay` refuses.
+- **Where the key comes from.** The app will write the device's current content key into the
+  keychain; the extension only reads it (`SecItemCopyMatching`, nothing else):
+
+  | Attribute | Value |
+  | --- | --- |
+  | class | generic password |
+  | service | `app.studylife.mobile.relay` |
+  | account | `content-key` |
+  | access group | `group.app.studylife.mobile` (the App Group both bundles already carry, so no new entitlement) |
+  | accessible | `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly` (readable while the device is locked, never synchronized, never in a backup of another device) |
+  | value | `0x01` (format version), one byte N (length of the key id, 1 to 32), N bytes key id (ASCII), 32 bytes key |
+
+  There is exactly one item: a new key replaces the old one. A value of any other form is "no key".
+  The key is used only when the `kid` of the push equals the stored key id byte for byte.
+- **What it never does.** No network call, no log, no file or `UserDefaults` access, no write to
+  the keychain; none of the texts, keys or ids is printed anywhere.
+- **Code and tests.** `native/ios-push/Sources/RelayContent` holds everything that needs no device
+  (decoder, decryption, reader, the stored key format). It is a Swift package
+  (`native/ios-push/Package.swift`) whose tests run in the CI job `test-swift` (`swift test`)
+  against the pinned contract vectors in `tests/StudyLife.App.Core.Tests/Relay/Vectors`, and the
+  Xcode target compiles the same folder into the extension: one copy of the code.
+  `NotificationService.swift` (the extension class) and `ContentKeyStore.swift` (the keychain read)
+  need a device and are built by `test-ios`. `scripts/apple/test_push_extension.py` (CI) checks the
+  wiring and that the bundle stays inside the limits above.
+
+Not yet tried on a device: reading the keychain item through the App Group, reading it while the
+device is locked, and how iOS shows the replaced text.
+
+Pure Swift (no .NET in an extension), embedded under `StudyLife.App.app/PlugIns/`, signed with the
+App Group entitlement like the other embedded bundles
 (`scripts/apple/entitlements/ios-extension.plist`). `scripts/apple/release-ios.sh` fails if it is
-missing or is not a notification service extension; `scripts/apple/test_push_extension.py` (CI)
-checks the wiring. iOS only: the Mac Catalyst app ships no extensions.
+missing or is not a notification service extension. iOS only: the Mac Catalyst app ships no
+extensions.
 
 ## Telemetry (native)
 
