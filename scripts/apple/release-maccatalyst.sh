@@ -189,6 +189,10 @@ summary_row "Version / build" "\`$APP_VERSION\` / \`$BUILD_NUMBER\`"
 
 # --- 2. TestFlight / Mac App Store package ---
 MAS_APP="$(copy_app appstore)"
+# Export compliance (owner decision 2026-12-01; the owner's assessment, not legal advice): only
+# standard algorithms from Apple's system libraries (TLS, hashing, AES-GCM via CryptoKit / the
+# platform crypto library) protecting the user's own data, nothing proprietary -> false. Also in
+# Platforms/MacCatalyst/Info.plist; enforced here for the package.
 plutil -replace ITSAppUsesNonExemptEncryption -bool NO "$MAS_APP/Contents/Info.plist"
 if [ "$SIGN_MODE" = app-store ]; then
   PROFILE="$PROFILE_DIR/mac.provisionprofile"

@@ -158,8 +158,11 @@ bundles_inside_out() {
 }
 for b in $(bundles_inside_out) "$APP"; do set_versions "$b"; done
 if [ "$SIGN_MODE" = app-store ]; then
-  # Standard HTTPS only (no own cryptography) -> exempt; saves the export-compliance question
-  # on every TestFlight build. Also in Platforms/iOS/Info.plist; enforced here for the bundles.
+  # Export compliance (owner decision 2026-12-01; the owner's assessment, not legal advice): only
+  # standard algorithms from Apple's system libraries (TLS, hashing, AES-GCM via CryptoKit / the
+  # platform crypto library) protecting the user's own data (notification content), nothing
+  # proprietary -> false; saves the export-compliance question on every TestFlight build. Also in
+  # Platforms/iOS/Info.plist; enforced here for the bundles.
   plutil -replace ITSAppUsesNonExemptEncryption -bool NO "$APP/Info.plist"
 fi
 

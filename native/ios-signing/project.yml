@@ -47,7 +47,7 @@ targets:
         aps-environment: development
         # HealthKit (HealthBridge.swift): writes Mindful Minutes, reads HRV, sleep, steps and VO2max.
         com.apple.developer.healthkit: true
-        # App Attest (Services/AppAttestDeviceAttestation.cs, push relay registration; not wired up yet).
+        # App Attest (Services/AppAttestDeviceAttestation.cs, push relay registration, README "Push relay registration").
         # Apple: a development-signed build attests in the App Attest sandbox ("development") unless this
         # entitlement says "production". The push relay accepts production attestations only
         # (attest_environment in its profile), so a sandbox attestation from a device build would always be

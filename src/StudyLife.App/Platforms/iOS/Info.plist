@@ -4,8 +4,6 @@
 <dict>
     <key>LSRequiresIPhoneOS</key>
     <true/>
-    <!-- Only standard HTTPS (system TLS) and hashing, no own cryptography: exempt from export
-         compliance, so TestFlight builds need no manual answer. -->
     <!-- The languages of the app's UI (the 26 of StudyLife.Client/i18ntext). Declaring them makes the
          system offer Settings, StudyAtrium, Language; the app takes its language from there and has no
          picker of its own (Services/SystemAppLanguage.cs). Keep in step with UiLanguage.All. -->
@@ -40,6 +38,11 @@
         <string>uk</string>
         <string>ru</string>
     </array>
+    <!-- Export compliance (owner decision 2026-12-01; the owner's assessment, not legal advice): the
+         app uses only standard encryption algorithms provided by Apple's system libraries (TLS,
+         hashing, and AES-GCM via CryptoKit / the platform crypto library) to protect the user's own
+         data (notification content); no proprietary or non-standard encryption. The value stays
+         false, so TestFlight builds need no manual answer. README, "Apple release signing". -->
     <key>ITSAppUsesNonExemptEncryption</key>
     <false/>
     <key>UIDeviceFamily</key>
