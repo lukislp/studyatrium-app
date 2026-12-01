@@ -31,6 +31,7 @@ public static class AppleSigningInfo
 #if IOS
     private static bool? _hasAssociatedDomains;
     private static bool? _hasPushEntitlement;
+    private static bool? _hasAppAttestEntitlement;
 #endif
 
     /// <summary>True = signed with the Associated Domains entitlement (only possible with a
@@ -66,6 +67,27 @@ public static class AppleSigningInfo
             // always signed with aps-environment - without this, NativePush never registered.
             return _hasPushEntitlement ??= ReadProfile() is { } profile
                 ? profile.Contains("aps-environment")
+                : !IsSimulator;
+#else
+            return false;
+#endif
+        }
+    }
+
+    /// <summary>True = signed with the App Attest entitlement
+    /// (com.apple.developer.devicecheck.appattest-environment), which the push relay registration needs
+    /// (AppAttestDeviceAttestation). Read like the push entitlement: a build with an embedded profile has it
+    /// when the profile grants it (scripts/sign-and-install.sh signs with what the profile grants, and sets
+    /// this key to "production"); a TestFlight/App Store install (no embedded profile on a real device) is
+    /// always signed with scripts/apple/entitlements/ios-app.plist, which declares it. Nothing reads this
+    /// yet: the relay registration is not wired up.</summary>
+    public static bool HasAppAttestEntitlement
+    {
+        get
+        {
+#if IOS
+            return _hasAppAttestEntitlement ??= ReadProfile() is { } profile
+                ? profile.Contains("com.apple.developer.devicecheck.appattest-environment")
                 : !IsSimulator;
 #else
             return false;

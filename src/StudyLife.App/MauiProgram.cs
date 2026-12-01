@@ -93,6 +93,12 @@ public static class MauiProgram
         builder.Services.AddScoped<INativeAppAuth, NativeAppAuth>();
         builder.Services.AddScoped<NativePush>();
         builder.Services.AddScoped<INativePush>(sp => sp.GetRequiredService<NativePush>());
+#if IOS
+        // The push relay registration (StudyLife.App.Core/Relay behind the iOS adapters, see
+        // RelayRegistrationServices). Registered, not used: nothing resolves these services yet, so no
+        // adapter is constructed, the keychain is not touched and no request is made at start or later.
+        builder.Services.AddRelayRegistration();
+#endif
         builder.Services.AddScoped<AppHandOverSteps>();
         builder.Services.AddScoped<ServerSwitcher>();
         builder.Services.AddScoped<INativeIcsIntake, NativeIcsIntake>();
