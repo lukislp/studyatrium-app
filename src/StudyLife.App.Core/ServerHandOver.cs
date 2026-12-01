@@ -71,8 +71,18 @@ public sealed class ServerHandOver(IHandOverSteps steps, TimeSpan? serverCallTim
             if (timeout is { } t)
             {
                 limit.CancelAfter(t);
-                // WaitAsync also covers a step that ignores its token.
-                await run(limit.Token).WaitAsync(t, cancellationToken);
+                // WaitAsync also covers a step that ignores its token. Its timer can win against
+                // CancelAfter's; disposing the source would then drop the pending cancel, so the step
+                // would never be told to stop. Cancel here, before the source is disposed.
+                try
+                {
+                    await run(limit.Token).WaitAsync(t, cancellationToken);
+                }
+                catch (TimeoutException)
+                {
+                    limit.Cancel();
+                    throw;
+                }
             }
             else
             {
