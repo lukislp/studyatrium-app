@@ -18,6 +18,12 @@ TEAM = "ABCDE12345"
 FUTURE = dt.datetime(2099, 1, 1)
 NOW = dt.datetime(2026, 10, 21)
 REPO_ENTITLEMENTS = Path(__file__).resolve().parent / "entitlements"
+REPO_ROOT = Path(__file__).resolve().parents[2]
+APP_ATTEST = "com.apple.developer.devicecheck.appattest-environment"
+# What an App Store profile is assumed to carry for App Attest once the capability is enabled on the
+# App ID: the environments it allows. Not read from a real profile; AppAttestEntitlement below covers
+# the other shapes the value could have.
+APP_ATTEST_GRANT = ["development", "production"]
 
 
 def ios_profile(bundle="app.studylife.mobile", **extra_ents):
@@ -173,7 +179,13 @@ class RepoEntitlementFiles(unittest.TestCase):
         return signing.load_plist_bytes((REPO_ENTITLEMENTS / name).read_bytes())
 
     def test_ios_app(self):
-        signing.build_entitlements(self.load("ios-app.plist"), ios_profile())
+        ents = signing.build_entitlements(self.load("ios-app.plist"),
+                                          ios_profile(**{APP_ATTEST: APP_ATTEST_GRANT}))
+        self.assertEqual(ents[APP_ATTEST], "production")
+
+    def test_ios_app_needs_the_app_attest_capability(self):
+        with self.assertRaisesRegex(signing.SigningError, APP_ATTEST.replace(".", r"\.") + r" \(not in the profile"):
+            signing.build_entitlements(self.load("ios-app.plist"), ios_profile())
 
     def test_extensions(self):
         signing.build_entitlements(self.load("ios-extension.plist"),
@@ -188,6 +200,63 @@ class RepoEntitlementFiles(unittest.TestCase):
         ents = self.load("maccatalyst-developer-id.plist")
         self.assertNotIn("com.apple.security.app-sandbox", ents)
         self.assertIs(ents.get("com.apple.security.cs.allow-jit"), True)
+
+
+class AppAttestEntitlement(unittest.TestCase):
+    """App Attest (the push relay registration): declared for the iOS app only, as "production".
+
+    The declared value is one environment (a string). What the profile carries for the key is not
+    known from a real profile here, so every plausible shape is covered: a list of the allowed
+    environments or a single string. "production" must be among them; a profile that allows only
+    "development" must fail before codesign does.
+    """
+
+    def declared(self, name):
+        return signing.load_plist_bytes((REPO_ENTITLEMENTS / name).read_bytes())
+
+    def test_the_ios_app_declares_production(self):
+        self.assertEqual(self.declared("ios-app.plist").get(APP_ATTEST), "production")
+
+    def test_extensions_and_the_mac_app_do_not_declare_it(self):
+        mac = REPO_ROOT / "src/StudyLife.App/Platforms/MacCatalyst/Entitlements.plist"
+        self.assertNotIn(APP_ATTEST, self.declared("ios-extension.plist"))
+        self.assertNotIn(APP_ATTEST, self.declared("maccatalyst-developer-id.plist"))
+        self.assertNotIn(APP_ATTEST, signing.load_plist_bytes(mac.read_bytes()))
+
+    def test_device_builds_declare_it_for_the_main_app_only(self):
+        """native/ios-signing/project.yml: once, in the main app target, as production."""
+        text = (REPO_ROOT / "native/ios-signing/project.yml").read_text(encoding="utf-8")
+        lines = [line for line in text.splitlines()
+                 if APP_ATTEST in line and not line.lstrip().startswith("#")]
+        self.assertEqual([line.strip() for line in lines], [f"{APP_ATTEST}: production"])
+        main_target = text[text.index("  StudyLifeShell:"):text.index("  StudyLifeWidgetsShell:")]
+        self.assertIn(lines[0], main_target.splitlines())
+
+    def test_device_signing_names_one_environment(self):
+        """scripts/sign-and-install.sh takes the entitlements from the profile; for this key it
+        must write the one value the signature needs instead of the profile's list."""
+        script = (REPO_ROOT / "scripts/sign-and-install.sh").read_text(encoding="utf-8")
+        self.assertIn(APP_ATTEST.replace(".", "\\."), script)
+        self.assertIn('plutil -replace "$APPATTEST_KEY" -string production', script)
+
+    def test_profile_grant_as_a_list_of_environments(self):
+        for granted in (["development", "production"], ["production"], ["production", "development"]):
+            ents = signing.build_entitlements({APP_ATTEST: "production"}, ios_profile(**{APP_ATTEST: granted}))
+            # The declared value is signed, never the profile's list.
+            self.assertEqual(ents[APP_ATTEST], "production")
+
+    def test_profile_grant_as_a_single_string(self):
+        ents = signing.build_entitlements({APP_ATTEST: "production"}, ios_profile(**{APP_ATTEST: "production"}))
+        self.assertEqual(ents[APP_ATTEST], "production")
+
+    def test_profile_without_production_is_rejected(self):
+        for granted in ("development", ["development"], [], True):
+            with self.assertRaisesRegex(signing.SigningError, "appattest-environment='production'"):
+                signing.build_entitlements({APP_ATTEST: "production"}, ios_profile(**{APP_ATTEST: granted}))
+
+    def test_ad_hoc_build_carries_the_declared_value(self):
+        ents = signing.build_entitlements(self.declared("ios-app.plist"), None)
+        self.assertEqual(ents[APP_ATTEST], "production")
 
 
 class FindProfile(unittest.TestCase):

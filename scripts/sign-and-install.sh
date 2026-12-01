@@ -116,6 +116,18 @@ plutil -replace com\\.apple\\.developer\\.associated-domains \
         -json '["webcredentials:studylife.example.com"]' \
         "$WORK/ent-app.plist"
 
+# App Attest: a profile that grants the capability lists the environments it allows, which is not a
+# value an app can be signed with. The signature must name one, and the push relay accepts only
+# production attestations (see the comment in native/ios-signing/project.yml), so the key is set to
+# "production" - but only when the profile grants it: an entitlement the profile does not carry
+# makes the install fail. Same escaped key path as above.
+APPATTEST_KEY='com\.apple\.developer\.devicecheck\.appattest-environment'
+if plutil -extract "$APPATTEST_KEY" xml1 -o /dev/null "$WORK/ent-app.plist" 2>/dev/null; then
+    plutil -replace "$APPATTEST_KEY" -string production "$WORK/ent-app.plist"
+else
+    echo "The app's profile does not grant App Attest - signing without it (the push relay registration stays off)"
+fi
+
 # Sign each extension with the profile matching its own bundle id (provision.sh
 # automatically creates the profiles for all extension ids declared in project.yml).
 APPEX_COUNT=0
