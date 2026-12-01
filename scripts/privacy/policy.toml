@@ -140,9 +140,9 @@ manifest = ""
 sources = ["native/ios-share/*.swift"]
 
 [[bundle]]
-name = "push"                      # notification service extension (pass-through)
-manifest = ""
-sources = ["native/ios-push/*.swift"]
+name = "push"                      # notification service extension (decrypts alert content)
+manifest = ""                      # keychain (Security) and CryptoKit are no required reason APIs
+sources = ["native/ios-push/*.swift", "native/ios-push/Sources/**/*.swift"]
 
 [[bundle]]
 name = "watch"                     # Apple Watch app
