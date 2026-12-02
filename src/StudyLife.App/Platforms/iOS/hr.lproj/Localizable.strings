@@ -1,3 +1,26 @@
+/* Translations of the App Intents (Siri, Shortcuts) strings that run in the app process. English is the key and
+   the development language, so it needs no file. Keep in step with
+   native/ios-liveactivity/Widget/Localizable.xcstrings and native/ios-intents/Localizable.xcstrings
+   (scripts/apple/test_localization.py checks it). */
+"%lld hours and %lld minutes" = "%lld h %lld min";
+"%lld minutes" = "%lld min";
+"Ask for study streak" = "Pitaj za seriju učenja";
+"Ask for today's study time" = "Pitaj za današnje vrijeme učenja";
+"Ask for weekly study time" = "Pitaj za tjedno vrijeme učenja";
+"I could not fetch your data right now. Open StudyAtrium once and it will be up to date." = "Trenutno nisam mogao dohvatiti tvoje podatke. Otvori StudyAtrium jednom i bit će ažurni.";
+"Open focus timer" = "Otvori mjerač fokusa";
+"Opens the focus page of StudyAtrium." = "Otvara stranicu fokusa u aplikaciji StudyAtrium.";
+"Pause or resume focus timer" = "Pauziraj ili nastavi mjerač fokusa";
+"Tells you how much you have studied in StudyAtrium this week." = "Govori ti koliko si učio u StudyAtriumu ovaj tjedan.";
+"Tells you how much you have studied in StudyAtrium today." = "Govori ti koliko si učio u StudyAtriumu danas.";
+"Tells you your current study streak in StudyAtrium." = "Govori ti tvoju trenutačnu seriju učenja u StudyAtriumu.";
+"You currently have no study streak in StudyAtrium." = "Trenutno nemaš seriju učenja u StudyAtriumu.";
+"You have not studied in StudyAtrium this week yet." = "Ovaj tjedan još nisi učio u StudyAtriumu.";
+"You have not studied in StudyAtrium today yet." = "Danas još nisi učio u StudyAtriumu.";
+"You studied %@ in StudyAtrium this week." = "Ovaj tjedan si u StudyAtriumu učio %@.";
+"You studied %@ in StudyAtrium today." = "Danas si u StudyAtriumu učio %@.";
+"Your study streak in StudyAtrium is %lld days." = "Tvoja serija učenja u StudyAtriumu, u danima: %lld.";
+"Your study streak in StudyAtrium is 1 day." = "Tvoja serija učenja u StudyAtriumu je 1 dan.";
 /* Fallback text of a push notification the app could not decrypt (see README, localisation). */
 "push.fallback.title" = "StudyAtrium";
 "push.fallback.body" = "Imaš novu obavijest.";

@@ -1403,15 +1403,25 @@ separately from the web UI:
   `native/watchos-app/Localizable.xcstrings` and `native/watchos-app/Widgets/Localizable.xcstrings`
   (wired into `native/ios-signing/project.yml`). The home screen widgets (`StudyTodayWidget.swift`)
   are translated into all 26 languages, with the plural variants each language needs ("1 day", "2 days",
-  "5 days"); the widget extension declares them in `CFBundleLocalizations` there. The Live Activity, the
-  Siri and Shortcuts answers and the Watch catalogs hold English (the key) and German; every other language
-  shows the English text there.
+  "5 days"); the widget extension declares them in `CFBundleLocalizations` there. The Live Activity (the same
+  widget catalog), the Watch app, the watch complications and the Siri answers are translated into all 26
+  languages too, and their targets (widget extension, App Intents extension, watch app, watch complications)
+  declare the 26 languages in `CFBundleLocalizations` in `project.yml`. The shared words (Focus, Break,
+  Today, the streak and the minute and hour abbreviations) are the widgets' wording, so the app, the widgets,
+  the Live Activity, the Watch and Siri say the same. The translations are machine-made and not reviewed by
+  native speakers. `scripts/apple/test_native_languages.py` checks all of it.
 - **Siri and Shortcuts answers** (App Intents): the same keys, in the widget catalog (focus and Live
   Activity intents), in `native/ios-intents/Localizable.xcstrings` (the stat queries, App Intents
-  extension) and in `src/StudyLife.App/Platforms/iOS/de.lproj/Localizable.strings` for the app process. Siri's
-  spoken trigger phrases are the one exception: they are written inline in `StudyLifeAppShortcuts`
-  (`native/ios-liveactivity/StudyLifeAppShortcuts.swift`), German and English only, with several wordings per
-  shortcut (open focus, streak, today, this week), each containing the app name exactly once.
+  extension) and in `src/StudyLife.App/Platforms/iOS/<language>.lproj/Localizable.strings` for the app
+  process (every language except English, which is the key). The spoken durations use the widgets' unit
+  abbreviations and the streak answer puts the number last ("..., in days: 5"), so no answer needs a plural
+  the `.strings` file of the app process could not express. Siri's spoken trigger phrases: German and English
+  are written inline in `StudyLifeAppShortcuts` (`native/ios-liveactivity/StudyLifeAppShortcuts.swift`) with
+  several wordings per shortcut (open focus, streak, today, this week); the other languages Siri supports
+  (French, Spanish, Italian, Portuguese, Dutch, Danish, Swedish, Finnish, Russian) have
+  `Platforms/iOS/<language>.lproj/AppShortcuts.strings`, keyed by the English phrase. Every phrase contains
+  the app name (`${applicationName}`) exactly once. The other 15 languages are not on Siri's language list, so
+  they have no phrase file (their Siri answers and titles are translated all the same).
 - **Permission prompts, home-screen shortcuts and the calendar file type name**: the 26
   `Platforms/iOS/<language>.lproj/InfoPlist.strings` files.
 - **Push fallback text**: `push.fallback.title` and `push.fallback.body` in every

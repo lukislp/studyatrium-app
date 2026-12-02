@@ -1,0 +1,31 @@
+/* Spoken trigger phrases of the App Shortcuts (Siri) in this language: the key is the English phrase as written in
+   native/ios-liveactivity/StudyLifeAppShortcuts.swift, the value its translation. ${applicationName} is the app name
+   and stays exactly once in every phrase. scripts/apple/test_native_languages.py checks it. */
+"Start focus timer in ${applicationName}" = "Démarre le minuteur de focus dans ${applicationName}";
+"Start focus in ${applicationName}" = "Lance le focus dans ${applicationName}";
+"Begin focus in ${applicationName}" = "Commence le focus dans ${applicationName}";
+"Launch focus timer in ${applicationName}" = "Lance le minuteur de focus dans ${applicationName}";
+"Open focus in ${applicationName}" = "Ouvre le focus dans ${applicationName}";
+"Open focus timer in ${applicationName}" = "Ouvre le minuteur de focus dans ${applicationName}";
+"Start a focus session in ${applicationName}" = "Démarre une session de focus dans ${applicationName}";
+"Start studying in ${applicationName}" = "Commence à étudier dans ${applicationName}";
+"What's my streak in ${applicationName}" = "Quelle est ma série dans ${applicationName}";
+"What is my streak in ${applicationName}" = "C'est quoi ma série dans ${applicationName}";
+"What's my study streak in ${applicationName}" = "Quelle est ma série d'étude dans ${applicationName}";
+"How long is my streak in ${applicationName}" = "Combien dure ma série dans ${applicationName}";
+"Check my streak in ${applicationName}" = "Vérifie ma série dans ${applicationName}";
+"Show my streak in ${applicationName}" = "Montre-moi ma série dans ${applicationName}";
+"My streak in ${applicationName}" = "Ma série dans ${applicationName}";
+"How much did I study today in ${applicationName}" = "Combien ai-je étudié aujourd'hui dans ${applicationName}";
+"How long did I study today in ${applicationName}" = "Combien de temps ai-je étudié aujourd'hui dans ${applicationName}";
+"How much have I studied today in ${applicationName}" = "Combien j'ai étudié aujourd'hui dans ${applicationName}";
+"What's my study time today in ${applicationName}" = "Quel est mon temps d'étude aujourd'hui dans ${applicationName}";
+"Today's study time in ${applicationName}" = "Le temps d'étude du jour dans ${applicationName}";
+"Study time today in ${applicationName}" = "Temps d'étude aujourd'hui dans ${applicationName}";
+"How much did I study this week in ${applicationName}" = "Combien ai-je étudié cette semaine dans ${applicationName}";
+"How long did I study this week in ${applicationName}" = "Combien de temps ai-je étudié cette semaine dans ${applicationName}";
+"How much have I studied this week in ${applicationName}" = "Combien j'ai étudié cette semaine dans ${applicationName}";
+"What's my study time this week in ${applicationName}" = "Quel est mon temps d'étude cette semaine dans ${applicationName}";
+"This week's study time in ${applicationName}" = "Le temps d'étude de la semaine dans ${applicationName}";
+"Study time this week in ${applicationName}" = "Temps d'étude cette semaine dans ${applicationName}";
+"My weekly study time in ${applicationName}" = "Mon temps d'étude hebdomadaire dans ${applicationName}";

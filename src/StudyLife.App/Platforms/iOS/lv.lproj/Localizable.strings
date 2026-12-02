@@ -1,3 +1,26 @@
+/* Translations of the App Intents (Siri, Shortcuts) strings that run in the app process. English is the key and
+   the development language, so it needs no file. Keep in step with
+   native/ios-liveactivity/Widget/Localizable.xcstrings and native/ios-intents/Localizable.xcstrings
+   (scripts/apple/test_localization.py checks it). */
+"%lld hours and %lld minutes" = "%lld h %lld min";
+"%lld minutes" = "%lld min";
+"Ask for study streak" = "Pajautāt par mācību sēriju";
+"Ask for today's study time" = "Pajautāt par šodienas mācību laiku";
+"Ask for weekly study time" = "Pajautāt par nedēļas mācību laiku";
+"I could not fetch your data right now. Open StudyAtrium once and it will be up to date." = "Tagad neizdevās iegūt tavus datus. Atver StudyAtrium vienreiz, un tie atjaunosies.";
+"Open focus timer" = "Atvērt fokusa taimeri";
+"Opens the focus page of StudyAtrium." = "Atver StudyAtrium fokusa lapu.";
+"Pause or resume focus timer" = "Apturēt vai atsākt fokusa taimeri";
+"Tells you how much you have studied in StudyAtrium this week." = "Pastāsta, cik daudz esi mācījies StudyAtrium šonedēļ.";
+"Tells you how much you have studied in StudyAtrium today." = "Pastāsta, cik daudz esi mācījies StudyAtrium šodien.";
+"Tells you your current study streak in StudyAtrium." = "Pastāsta tavu pašreizējo mācību sēriju StudyAtrium.";
+"You currently have no study streak in StudyAtrium." = "Pašlaik tev nav mācību sērijas StudyAtrium.";
+"You have not studied in StudyAtrium this week yet." = "Šonedēļ StudyAtrium vēl neesi mācījies.";
+"You have not studied in StudyAtrium today yet." = "Šodien StudyAtrium vēl neesi mācījies.";
+"You studied %@ in StudyAtrium this week." = "Šonedēļ StudyAtrium esi mācījies %@.";
+"You studied %@ in StudyAtrium today." = "Šodien StudyAtrium esi mācījies %@.";
+"Your study streak in StudyAtrium is %lld days." = "Tava mācību sērija StudyAtrium, dienās: %lld.";
+"Your study streak in StudyAtrium is 1 day." = "Tava mācību sērija StudyAtrium ir 1 diena.";
 /* Fallback text of a push notification the app could not decrypt (see README, localisation). */
 "push.fallback.title" = "StudyAtrium";
 "push.fallback.body" = "Jums ir jauns paziņojums.";
