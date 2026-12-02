@@ -1,3 +1,26 @@
+/* Translations of the App Intents (Siri, Shortcuts) strings that run in the app process. English is the key and
+   the development language, so it needs no file. Keep in step with
+   native/ios-liveactivity/Widget/Localizable.xcstrings and native/ios-intents/Localizable.xcstrings
+   (scripts/apple/test_localization.py checks it). */
+"%lld hours and %lld minutes" = "%lld h %lld min";
+"%lld minutes" = "%lld min";
+"Ask for study streak" = "Întreabă despre seria de studiu";
+"Ask for today's study time" = "Întreabă despre timpul de studiu de azi";
+"Ask for weekly study time" = "Întreabă despre timpul de studiu săptămânal";
+"I could not fetch your data right now. Open StudyAtrium once and it will be up to date." = "Nu am putut prelua datele tale acum. Deschide StudyAtrium o dată și vor fi actualizate.";
+"Open focus timer" = "Deschide cronometrul de focus";
+"Opens the focus page of StudyAtrium." = "Deschide pagina de focus din StudyAtrium.";
+"Pause or resume focus timer" = "Pune pe pauză sau reia cronometrul de focus";
+"Tells you how much you have studied in StudyAtrium this week." = "Îți spune cât ai studiat în StudyAtrium în această săptămână.";
+"Tells you how much you have studied in StudyAtrium today." = "Îți spune cât ai studiat în StudyAtrium azi.";
+"Tells you your current study streak in StudyAtrium." = "Îți spune seria ta actuală de studiu din StudyAtrium.";
+"You currently have no study streak in StudyAtrium." = "Momentan nu ai nicio serie de studiu în StudyAtrium.";
+"You have not studied in StudyAtrium this week yet." = "În această săptămână nu ai studiat încă în StudyAtrium.";
+"You have not studied in StudyAtrium today yet." = "Azi nu ai studiat încă în StudyAtrium.";
+"You studied %@ in StudyAtrium this week." = "În această săptămână ai studiat %@ în StudyAtrium.";
+"You studied %@ in StudyAtrium today." = "Azi ai studiat %@ în StudyAtrium.";
+"Your study streak in StudyAtrium is %lld days." = "Seria ta de studiu din StudyAtrium, în zile: %lld.";
+"Your study streak in StudyAtrium is 1 day." = "Seria ta de studiu din StudyAtrium este de 1 zi.";
 /* Fallback text of a push notification the app could not decrypt (see README, localisation). */
 "push.fallback.title" = "StudyAtrium";
 "push.fallback.body" = "Ai o notificare nouă.";

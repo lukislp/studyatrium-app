@@ -1,3 +1,26 @@
+/* Translations of the App Intents (Siri, Shortcuts) strings that run in the app process. English is the key and
+   the development language, so it needs no file. Keep in step with
+   native/ios-liveactivity/Widget/Localizable.xcstrings and native/ios-intents/Localizable.xcstrings
+   (scripts/apple/test_localization.py checks it). */
+"%lld hours and %lld minutes" = "%lld h %lld min";
+"%lld minutes" = "%lld min";
+"Ask for study streak" = "Zeptat se na studijní sérii";
+"Ask for today's study time" = "Zeptat se na dnešní dobu studia";
+"Ask for weekly study time" = "Zeptat se na týdenní dobu studia";
+"I could not fetch your data right now. Open StudyAtrium once and it will be up to date." = "Teď se mi nepodařilo načíst tvá data. Otevři jednou StudyAtrium a budou aktuální.";
+"Open focus timer" = "Otevřít časovač soustředění";
+"Opens the focus page of StudyAtrium." = "Otevře stránku soustředění ve StudyAtrium.";
+"Pause or resume focus timer" = "Pozastavit nebo obnovit časovač soustředění";
+"Tells you how much you have studied in StudyAtrium this week." = "Řekne ti, kolik času studia máš ve StudyAtrium tento týden.";
+"Tells you how much you have studied in StudyAtrium today." = "Řekne ti, kolik času studia máš ve StudyAtrium dnes.";
+"Tells you your current study streak in StudyAtrium." = "Řekne ti tvou aktuální studijní sérii ve StudyAtrium.";
+"You currently have no study streak in StudyAtrium." = "Ve StudyAtrium teď nemáš žádnou studijní sérii.";
+"You have not studied in StudyAtrium this week yet." = "Tento týden zatím nemáš ve StudyAtrium žádné studium.";
+"You have not studied in StudyAtrium today yet." = "Dnes zatím nemáš ve StudyAtrium žádné studium.";
+"You studied %@ in StudyAtrium this week." = "Studijní čas ve StudyAtrium tento týden: %@.";
+"You studied %@ in StudyAtrium today." = "Studijní čas ve StudyAtrium dnes: %@.";
+"Your study streak in StudyAtrium is %lld days." = "Tvá studijní série ve StudyAtrium, ve dnech: %lld.";
+"Your study streak in StudyAtrium is 1 day." = "Tvá studijní série ve StudyAtrium je 1 den.";
 /* Fallback text of a push notification the app could not decrypt (see README, localisation). */
 "push.fallback.title" = "StudyAtrium";
 "push.fallback.body" = "Máte nové oznámení.";

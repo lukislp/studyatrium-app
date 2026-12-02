@@ -1,3 +1,26 @@
+/* Translations of the App Intents (Siri, Shortcuts) strings that run in the app process. English is the key and
+   the development language, so it needs no file. Keep in step with
+   native/ios-liveactivity/Widget/Localizable.xcstrings and native/ios-intents/Localizable.xcstrings
+   (scripts/apple/test_localization.py checks it). */
+"%lld hours and %lld minutes" = "%lld h %lld min";
+"%lld minutes" = "%lld min";
+"Ask for study streak" = "Demander la série d'étude";
+"Ask for today's study time" = "Demander le temps d'étude du jour";
+"Ask for weekly study time" = "Demander le temps d'étude de la semaine";
+"I could not fetch your data right now. Open StudyAtrium once and it will be up to date." = "Je n'ai pas pu récupérer vos données pour le moment. Ouvrez StudyAtrium une fois, elles seront alors à jour.";
+"Open focus timer" = "Ouvrir le minuteur de focus";
+"Opens the focus page of StudyAtrium." = "Ouvre la page de focus de StudyAtrium.";
+"Pause or resume focus timer" = "Mettre en pause ou reprendre le minuteur de focus";
+"Tells you how much you have studied in StudyAtrium this week." = "Indique combien de temps vous avez étudié dans StudyAtrium cette semaine.";
+"Tells you how much you have studied in StudyAtrium today." = "Indique combien de temps vous avez étudié dans StudyAtrium aujourd'hui.";
+"Tells you your current study streak in StudyAtrium." = "Indique votre série d'étude actuelle dans StudyAtrium.";
+"You currently have no study streak in StudyAtrium." = "Vous n'avez actuellement aucune série d'étude dans StudyAtrium.";
+"You have not studied in StudyAtrium this week yet." = "Vous n'avez pas encore étudié dans StudyAtrium cette semaine.";
+"You have not studied in StudyAtrium today yet." = "Vous n'avez pas encore étudié dans StudyAtrium aujourd'hui.";
+"You studied %@ in StudyAtrium this week." = "Vous avez étudié %@ dans StudyAtrium cette semaine.";
+"You studied %@ in StudyAtrium today." = "Vous avez étudié %@ dans StudyAtrium aujourd'hui.";
+"Your study streak in StudyAtrium is %lld days." = "Votre série d'étude dans StudyAtrium, en jours : %lld.";
+"Your study streak in StudyAtrium is 1 day." = "Votre série d'étude dans StudyAtrium est de 1 jour.";
 /* Fallback text of a push notification the app could not decrypt (see README, localisation). */
 "push.fallback.title" = "StudyAtrium";
 "push.fallback.body" = "Vous avez une nouvelle notification.";
