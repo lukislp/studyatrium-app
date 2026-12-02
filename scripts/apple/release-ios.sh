@@ -72,6 +72,12 @@ INTENTS_APPEX="$SHELL_APP/Extensions/StudyLifeIntentsShell.appex"
   || fail "the App Intents extension has no Metadata.appintents - Siri could not run its intents"
 [ "$(plutil -extract EXAppExtensionAttributes.EXExtensionPointIdentifier raw -o - "$INTENTS_APPEX/Info.plist")" \
   = com.apple.appintents-extension ] || fail "StudyLifeIntentsShell.appex is not an App Intents extension"
+# The Siri phrases of the languages besides German and English (native/ios-intents/<lang>.lproj): they
+# must sit in the bundle that owns the App Shortcuts.
+for lang in da es fi fr it nl pt ru sv; do
+  [ -f "$INTENTS_APPEX/$lang.lproj/AppShortcuts.strings" ] \
+    || fail "StudyLifeIntentsShell.appex has no $lang.lproj/AppShortcuts.strings - Siri would not know its phrases"
+done
 # Notification service extension (a plain app extension, so under PlugIns/): a pass-through today,
 # shipped so a later change can decrypt notification content on the device. Its App Store profile
 # is a required secret, so the bundle has to be in every build that profile is installed for.
@@ -130,11 +136,17 @@ cp -R "$SHELL_APP/PlugIns" "$APP/PlugIns"
 cp -R "$SHELL_APP/Extensions" "$APP/Extensions"
 cp -R "$SHELL_APP/Watch" "$APP/Watch"
 
-# Siri runs the read-only queries in the App Intents extension only if iOS registers it as an
-# extension (CFBundlePackageType XPC!, missing in 1.14.0) and its intents are the ones the app's
-# App Shortcuts name. Checked on the assembled bundle, where both metadata sets meet.
+# With the app closed, iOS launches the App Intents extension for an App Shortcut and asks it for its
+# shortcuts. So iOS must register it as an extension (CFBundlePackageType XPC!, missing in 1.14.0),
+# the extension must own all four shortcuts and their intents, and the app must declare none of them.
+# Checked on the assembled bundle, where both metadata sets meet.
+if [ -n "$(find "$APP" -maxdepth 2 -name AppShortcuts.strings)" ]; then
+  fail "the app bundle carries AppShortcuts.strings - the phrases belong to the App Intents extension"
+fi
 python3 "$ROOT/scripts/apple/intents_bundle.py" check "$APP" --extension StudyLifeIntentsShell.appex \
-  || fail "the App Intents extension would not run the Siri queries (see the error above)"
+  --shortcut StudyLifeOpenFocusShortcutIntent --shortcut StudyLifeStreakQueryIntent \
+  --shortcut StudyLifeTodayQueryIntent --shortcut StudyLifeWeekQueryIntent \
+  || fail "Siri could not run the App Shortcuts with the app closed (see the error above)"
 
 # The privacy manifest and the localised purpose strings must have reached the app bundle
 # (App Store Connect ITMS-91053, crash on a protected API without a purpose string). The sources

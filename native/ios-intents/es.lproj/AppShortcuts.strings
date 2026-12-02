@@ -1,5 +1,5 @@
 /* Spoken trigger phrases of the App Shortcuts (Siri) in this language: the key is the English phrase as written in
-   native/ios-liveactivity/StudyLifeAppShortcuts.swift, the value its translation. ${applicationName} is the app name
+   native/ios-intents/StudyLifeAppShortcuts.swift, the value its translation. ${applicationName} is the app name
    and stays exactly once in every phrase. scripts/apple/test_native_languages.py checks it. */
 "Start focus timer in ${applicationName}" = "Inicia el temporizador de enfoque en ${applicationName}";
 "Start focus in ${applicationName}" = "Inicia el enfoque en ${applicationName}";

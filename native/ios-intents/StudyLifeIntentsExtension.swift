@@ -1,9 +1,13 @@
 import AppIntents
 
 /// Entry point of the App Intents extension (app.studylife.mobile.intents). It has no code of its
-/// own: the intents it can run are the ones compiled into this target (StudyStatsQueryIntents.swift),
-/// which Xcode lists in the extension's Metadata.appintents. The App Shortcuts (Siri phrases) stay
-/// in the app's StudyLifeAppShortcuts provider; iOS runs a background intent in this extension
-/// when the type is in both bundles, so the app process is not launched for the read-only queries.
+/// own: the extension is the one owner of the app's App Shortcuts. Its target compiles the
+/// AppShortcutsProvider (StudyLifeAppShortcuts.swift), every intent the provider names
+/// (StudyStatsQueryIntents.swift, OpenFocusShortcutIntent.swift), the phrases
+/// (<lang>.lproj/AppShortcuts.strings) and the snapshot reader they share with the widgets
+/// (native/shared/Sources/StudySnapshot/StudySnapshotStore.swift); Xcode lists all of it in the
+/// extension's Metadata.appintents. When Siri runs a shortcut with the app closed, iOS launches this
+/// extension (linkd "Launching process ... extension<app.studylife.mobile.intents>") and asks it for
+/// the App Shortcuts, so none of these types may be in the app as well.
 @main
 struct StudyLifeIntentsExtension: AppIntentsExtension {}

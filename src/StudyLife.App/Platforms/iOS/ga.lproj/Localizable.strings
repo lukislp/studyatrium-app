@@ -1,27 +1,9 @@
-/* Translations of the App Intents (Siri, Shortcuts) strings that run in the app process. English is the key and
-   the development language, so it needs no file. Keep in step with
-   native/ios-liveactivity/Widget/Localizable.xcstrings and native/ios-intents/Localizable.xcstrings
+/* Translations of the App Intents that run in the app process: the Live Activity buttons. The Siri shortcuts run in
+   the App Intents extension (native/ios-intents/Localizable.xcstrings). English is the key and the development
+   language, so it needs no file. Keep in step with native/ios-liveactivity/Widget/Localizable.xcstrings
    (scripts/apple/test_localization.py checks it). */
-"%lld hours and %lld minutes" = "%lld u %lld nóim";
-"%lld minutes" = "%lld nóim";
-"Ask for study streak" = "Fiafraigh faoin tsraith staidéir";
-"Ask for today's study time" = "Fiafraigh faoi am staidéir an lae inniu";
-"Ask for weekly study time" = "Fiafraigh faoi am staidéir na seachtaine";
-"I could not fetch your data right now. Open StudyAtrium once and it will be up to date." = "Níorbh fhéidir liom do chuid sonraí a fháil anois. Oscail StudyAtrium uair amháin agus beidh siad cothrom le dáta.";
-"Open focus timer" = "Oscail an t-amadóir fócais";
-"Opens the focus page of StudyAtrium." = "Osclaíonn sé leathanach fócais StudyAtrium.";
 "Pause or resume focus timer" = "Cuir an t-amadóir fócais ar sos nó lean air";
 "Reset focus timer" = "Athshocraigh an t-amadóir fócais";
-"Tells you how much you have studied in StudyAtrium this week." = "Insíonn sé duit cé mhéad a rinne tú staidéar i StudyAtrium an tseachtain seo.";
-"Tells you how much you have studied in StudyAtrium today." = "Insíonn sé duit cé mhéad a rinne tú staidéar i StudyAtrium inniu.";
-"Tells you your current study streak in StudyAtrium." = "Insíonn sé duit do shraith staidéir reatha i StudyAtrium.";
-"You currently have no study streak in StudyAtrium." = "Níl aon tsraith staidéir agat i StudyAtrium faoi láthair.";
-"You have not studied in StudyAtrium this week yet." = "Níor rinne tú staidéar i StudyAtrium an tseachtain seo go fóill.";
-"You have not studied in StudyAtrium today yet." = "Níor rinne tú staidéar i StudyAtrium inniu go fóill.";
-"You studied %@ in StudyAtrium this week." = "Rinne tú %@ staidéir i StudyAtrium an tseachtain seo.";
-"You studied %@ in StudyAtrium today." = "Rinne tú %@ staidéir i StudyAtrium inniu.";
-"Your study streak in StudyAtrium is %lld days." = "Do shraith staidéir i StudyAtrium, i laethanta: %lld.";
-"Your study streak in StudyAtrium is 1 day." = "Is é 1 lá do shraith staidéir i StudyAtrium.";
 /* Fallback text of a push notification the app could not decrypt (see README, localisation). */
 "push.fallback.title" = "StudyAtrium";
 "push.fallback.body" = "Tá fógra nua agat.";
