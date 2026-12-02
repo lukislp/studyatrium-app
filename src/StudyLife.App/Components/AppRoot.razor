@@ -215,10 +215,8 @@ else if (_needsServerUrl)
         // Signed out, no timer card: the sign-out wipe ends it (NativeLocalCopies) and the coordinator
         // does not bring it back while the local timer keeps ticking.
         _liveActivity = new TimerLiveActivityCoordinator(Timer, Http, () => TokenStore.Token is not null);
-        // Siri/Shortcuts "Open Focus": deliberately navigates ONLY to the focus page
-        // (no blind start of a timer mode) - buffering is handled by the Swift hub.
-        TimerLiveActivity.RegisterOpenFocusHandler();
-        TimerLiveActivity.OpenFocusRequested += HandleOpenFocusRequested;
+        // Siri/Shortcuts "Open focus timer" arrives as studylife://shortcut/focus (OpenURLIntent of the
+        // App Intents extension), handled by AppDelegate.OpenUrl like the widget's focus link.
         // Apple Watch companion: activates the WCSession so the next HomeWidgetSnapshot
         // update can relay to a paired Watch (a no-op without one), and relays start/pause/
         // stop taps from the Watch into TimerService (same button semantics as the focus page).
@@ -250,8 +248,6 @@ else if (_needsServerUrl)
     }
 
     private readonly CancellationTokenSource _screenshotRun = new();
-
-    private void HandleOpenFocusRequested() => DeepLinks.Dispatch("/focus");
 
     private void HandleSessionChanged() => _ = InvokeAsync(StateHasChanged);
 
@@ -287,7 +283,6 @@ else if (_needsServerUrl)
         TokenStore.OnSessionInvalidated -= HandleSessionChanged;
         if (_relayRuns is not null)
             TokenStore.OnTokenAvailable -= _relayRuns.SignedIn;
-        TimerLiveActivity.OpenFocusRequested -= HandleOpenFocusRequested;
         SharedNoteIntake.PendingChanged -= HandleSharedNotesChanged;
         Timer.OnSessionComplete -= HandleSessionCompleteForWidget;
         Timer.OnTick -= HandleTimerTickForWidget;

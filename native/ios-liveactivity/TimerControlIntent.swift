@@ -9,7 +9,7 @@ import Foundation
 // Metadata.appintents bundle via appintentsmetadataprocessor (otherwise Xcode-exclusive).
 public enum StudyLifeTimerIntentHub {
     // Only set in the app process; in the widget process the handler stays nil (no-op).
-    // Same buffering pattern as openFocusHandler/pendingOpenFocus: on a cold start
+    // Buffered: on a cold start
     // (app fully terminated, iOS only briefly launches it in the background for the intent)
     // perform() can fire BEFORE .NET/Blazor has finished booting and registered the handler -
     // without buffering, the pause/resume button press would then have no effect (observed live:
@@ -29,44 +29,17 @@ public enum StudyLifeTimerIntentHub {
         if let handler = resetHandler { handler() } else { pendingReset = true }
     }
 
-    // No buffering needed (unlike toggleHandler/openFocusHandler) - see the
+    // No buffering needed (unlike toggleHandler) - see the
     // slla_set_push_token_handler comment in LiveActivityBridge.swift.
     static var pushTokenHandler: (@convention(c) (UnsafePointer<CChar>?) -> Void)?
     public static func invokePushToken(_ token: String) {
         token.withCString { cstr in pushTokenHandler?(cstr) }
     }
-
-    // "Open Focus" (Siri/Shortcuts/widget button): can fire on a cold start,
-    // BEFORE .NET has registered the handler - buffer it then and replay it once
-    // the handler is registered (slla_set_open_focus_handler in LiveActivityBridge.swift).
-    static var openFocusHandler: (@convention(c) () -> Void)?
-    static var pendingOpenFocus = false
-    public static func invokeOpenFocus() {
-        if let handler = openFocusHandler { handler() } else { pendingOpenFocus = true }
-    }
 }
 
-/// Siri & Shortcuts: "Start focus timer" DELIBERATELY only opens the focus page
-/// (user decision: starting happens manually there, no blind-starting a mode).
-/// openAppWhenRun brings the app to the foreground, perform() then runs in the
-/// app process and navigates via the hub callback (DeepLinkService → /focus).
-public struct StudyLifeOpenFocusIntent: AppIntent {
-    public static var title: LocalizedStringResource = "Open focus timer"
-    public static var description = IntentDescription("Opens the focus page of StudyAtrium.")
-    public static var openAppWhenRun: Bool = true
-
-    public init() {}
-
-    @MainActor
-    public func perform() async throws -> some IntentResult {
-        StudyLifeTimerIntentHub.invokeOpenFocus()
-        return .result()
-    }
-}
-
-// The read-only stat queries (streak, today, this week) live in
-// native/ios-intents/StudyStatsQueryIntents.swift (also built into the App Intents extension),
-// the Siri phrases in StudyLifeAppShortcuts.swift (app only).
+// The Siri shortcuts (streak, today, this week, open focus timer) and their provider are not here:
+// they live in the App Intents extension (native/ios-intents), which iOS launches for an App Shortcut
+// with the app closed. The app keeps only the Live Activity buttons below.
 
 @available(iOS 17.0, *)
 public struct StudyLifeTimerToggleIntent: LiveActivityIntent {

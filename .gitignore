@@ -493,8 +493,9 @@ native/ios-signing/IntentsShell/
 native/ios-signing/WatchWidgetsShell/
 native/ios-signing/build/
 native/ios-liveactivity/out/
-# Build output of `swift test` (native/ios-push/Package.swift).
+# Build output of `swift test` (native/ios-push/Package.swift, native/shared/Package.swift).
 native/ios-push/.build/
+native/shared/.build/
 
 # Nested studylife checkout used only by a git-worktree-based dev setup (the normal setup has
 # studylife as a SIBLING directory next to this repo, per the README - see there for why the

@@ -1,27 +1,9 @@
-/* Translations of the App Intents (Siri, Shortcuts) strings that run in the app process. English is the key and
-   the development language, so it needs no file. Keep in step with
-   native/ios-liveactivity/Widget/Localizable.xcstrings and native/ios-intents/Localizable.xcstrings
+/* Translations of the App Intents that run in the app process: the Live Activity buttons. The Siri shortcuts run in
+   the App Intents extension (native/ios-intents/Localizable.xcstrings). English is the key and the development
+   language, so it needs no file. Keep in step with native/ios-liveactivity/Widget/Localizable.xcstrings
    (scripts/apple/test_localization.py checks it). */
-"%lld hours and %lld minutes" = "%lld óra %lld perc";
-"%lld minutes" = "%lld perc";
-"Ask for study streak" = "Tanulási sorozat lekérdezése";
-"Ask for today's study time" = "Mai tanulási idő lekérdezése";
-"Ask for weekly study time" = "Heti tanulási idő lekérdezése";
-"I could not fetch your data right now. Open StudyAtrium once and it will be up to date." = "Most nem tudtam lekérni az adataidat. Nyisd meg egyszer a StudyAtrium alkalmazást, és frissülnek.";
-"Open focus timer" = "Fókuszidőzítő megnyitása";
-"Opens the focus page of StudyAtrium." = "Megnyitja a StudyAtrium fókuszoldalát.";
 "Pause or resume focus timer" = "Fókuszidőzítő szüneteltetése vagy folytatása";
 "Reset focus timer" = "Fókuszidőzítő visszaállítása";
-"Tells you how much you have studied in StudyAtrium this week." = "Megmondja, mennyit tanultál a StudyAtriumban ezen a héten.";
-"Tells you how much you have studied in StudyAtrium today." = "Megmondja, mennyit tanultál a StudyAtriumban ma.";
-"Tells you your current study streak in StudyAtrium." = "Megmondja a jelenlegi tanulási sorozatodat a StudyAtriumban.";
-"You currently have no study streak in StudyAtrium." = "Jelenleg nincs tanulási sorozatod a StudyAtriumban.";
-"You have not studied in StudyAtrium this week yet." = "Ezen a héten még nem tanultál a StudyAtriumban.";
-"You have not studied in StudyAtrium today yet." = "Ma még nem tanultál a StudyAtriumban.";
-"You studied %@ in StudyAtrium this week." = "Ezen a héten %@ tanultál a StudyAtriumban.";
-"You studied %@ in StudyAtrium today." = "Ma %@ tanultál a StudyAtriumban.";
-"Your study streak in StudyAtrium is %lld days." = "Tanulási sorozatod a StudyAtriumban, napokban: %lld.";
-"Your study streak in StudyAtrium is 1 day." = "Tanulási sorozatod a StudyAtriumban 1 nap.";
 /* Fallback text of a push notification the app could not decrypt (see README, localisation). */
 "push.fallback.title" = "StudyAtrium";
 "push.fallback.body" = "Új értesítésed érkezett.";

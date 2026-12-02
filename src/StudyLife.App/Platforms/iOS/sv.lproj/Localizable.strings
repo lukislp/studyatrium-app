@@ -1,27 +1,9 @@
-/* Translations of the App Intents (Siri, Shortcuts) strings that run in the app process. English is the key and
-   the development language, so it needs no file. Keep in step with
-   native/ios-liveactivity/Widget/Localizable.xcstrings and native/ios-intents/Localizable.xcstrings
+/* Translations of the App Intents that run in the app process: the Live Activity buttons. The Siri shortcuts run in
+   the App Intents extension (native/ios-intents/Localizable.xcstrings). English is the key and the development
+   language, so it needs no file. Keep in step with native/ios-liveactivity/Widget/Localizable.xcstrings
    (scripts/apple/test_localization.py checks it). */
-"%lld hours and %lld minutes" = "%lld h %lld min";
-"%lld minutes" = "%lld min";
-"Ask for study streak" = "Fråga efter studieserie";
-"Ask for today's study time" = "Fråga efter dagens studietid";
-"Ask for weekly study time" = "Fråga efter veckans studietid";
-"I could not fetch your data right now. Open StudyAtrium once and it will be up to date." = "Jag kunde inte hämta dina data just nu. Öppna StudyAtrium en gång så är de uppdaterade.";
-"Open focus timer" = "Öppna fokustimer";
-"Opens the focus page of StudyAtrium." = "Öppnar fokussidan i StudyAtrium.";
 "Pause or resume focus timer" = "Pausa eller återuppta fokustimern";
 "Reset focus timer" = "Återställ fokustimern";
-"Tells you how much you have studied in StudyAtrium this week." = "Berättar hur mycket du har studerat i StudyAtrium den här veckan.";
-"Tells you how much you have studied in StudyAtrium today." = "Berättar hur mycket du har studerat i StudyAtrium idag.";
-"Tells you your current study streak in StudyAtrium." = "Berättar din aktuella studieserie i StudyAtrium.";
-"You currently have no study streak in StudyAtrium." = "Du har ingen studieserie i StudyAtrium just nu.";
-"You have not studied in StudyAtrium this week yet." = "Du har inte studerat i StudyAtrium den här veckan än.";
-"You have not studied in StudyAtrium today yet." = "Du har inte studerat i StudyAtrium idag än.";
-"You studied %@ in StudyAtrium this week." = "Du har studerat %@ i StudyAtrium den här veckan.";
-"You studied %@ in StudyAtrium today." = "Du har studerat %@ i StudyAtrium idag.";
-"Your study streak in StudyAtrium is %lld days." = "Din studieserie i StudyAtrium, i dagar: %lld.";
-"Your study streak in StudyAtrium is 1 day." = "Din studieserie i StudyAtrium är 1 dag.";
 /* Fallback text of a push notification the app could not decrypt (see README, localisation). */
 "push.fallback.title" = "StudyAtrium";
 "push.fallback.body" = "Du har en ny avisering.";

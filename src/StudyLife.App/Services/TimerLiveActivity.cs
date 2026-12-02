@@ -140,30 +140,6 @@ public static class TimerLiveActivity
     }
 #endif
 
-    /// <summary>Fires on "Open Focus" from Siri/Shortcuts (StudyLifeOpenFocusIntent runs
-    /// after the app is opened, in the app process). Arrives from a non-UI thread.</summary>
-    // CS0067: see ToggleRequested above - only raised in LIVE_ACTIVITY && IOS builds.
-#pragma warning disable CS0067
-    public static event Action? OpenFocusRequested;
-#pragma warning restore CS0067
-
-    /// <summary>Registers the native callback — once, at app startup (AppRoot).</summary>
-    public static void RegisterOpenFocusHandler()
-    {
-#if LIVE_ACTIVITY && IOS
-        unsafe
-        {
-            try { slla_set_open_focus_handler(&OnNativeOpenFocus); }
-            catch { /* bridge unavailable - Siri shortcut then just opens the app */ }
-        }
-#endif
-    }
-
-#if LIVE_ACTIVITY && IOS
-    [UnmanagedCallersOnly]
-    private static void OnNativeOpenFocus() => OpenFocusRequested?.Invoke();
-#endif
-
     /// <summary>Self-check: is an activity actually active after an update?</summary>
     public static bool HasActive
     {
@@ -226,9 +202,6 @@ public static class TimerLiveActivity
 
     [DllImport("__Internal")]
     private static extern void slla_reload_widgets();
-
-    [DllImport("__Internal")]
-    private static extern unsafe void slla_set_open_focus_handler(delegate* unmanaged<void> handler);
 
     [DllImport("__Internal")]
     private static extern unsafe void slla_set_push_token_handler(delegate* unmanaged<byte*, void> handler);

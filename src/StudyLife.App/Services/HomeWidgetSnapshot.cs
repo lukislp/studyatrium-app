@@ -1,4 +1,5 @@
 using System.Text.Json;
+using StudyLife.App.Core;
 using StudyLife.Client.Models;
 using StudyLife.Client.Services;
 using StudyLife.Shared;
@@ -6,17 +7,19 @@ using StudyLife.Shared;
 namespace StudyLife.App.Services;
 
 /// <summary>
-/// Writes the data snapshot for the home screen widget (StudyTodayWidget.swift) to the
-/// App Group container and then triggers the timeline reload. The widget deliberately makes
-/// no network calls of its own (no session token outside the app process) - it always shows
-/// the state as of the last app contact; day/week rollover is zeroed out on the Swift side.
+/// Writes the data snapshot for the home screen widgets and the Siri queries of the App Intents
+/// extension to the App Group container and then triggers the timeline reload. Both read it with
+/// one Swift reader (native/shared/Sources/StudySnapshot/StudySnapshotStore.swift); the location and
+/// the four counters every reader needs are <see cref="StudySnapshotContract"/>. The readers
+/// deliberately make no network calls of their own (no session token outside the app process) - they
+/// show the state as of the last app contact; day/week rollover is zeroed out on the Swift side.
 /// Metric semantics match the dashboard exactly: "studied" = StudyMetrics.IsStudied,
 /// streak = StudyMetrics.CalcStreak.
 /// </summary>
 public static class HomeWidgetSnapshot
 {
-    public const string AppGroupId = "group.app.studylife.mobile";
-    public const string SnapshotFileName = "widget-snapshot.json";
+    public const string AppGroupId = StudySnapshotContract.AppGroupId;
+    public const string SnapshotFileName = StudySnapshotContract.FileName;
     private const int UpcomingActivityLeadMinutes = 15;
 
     /// <summary>Which planned session the "next session starts soon" Live Activity currently
@@ -73,11 +76,10 @@ public static class HomeWidgetSnapshot
         using (var json = new Utf8JsonWriter(stream))
         {
             json.WriteStartObject();
-            json.WriteString("day", DateTime.Now.ToString("yyyy-MM-dd"));
+            StudySnapshotContract.WriteCounters(json, DateTime.Now, todayMinutes: 0, weekMinutes: 0, streakDays: 0);
             foreach (var name in new[]
             {
-                "todayMinutes", "weekMinutes", "weeklyGoalMinutes", "streakDays", "ectsEarned",
-                "ectsTotal", "weekMinutesPrevious", "allTimeHours",
+                "weeklyGoalMinutes", "ectsEarned", "ectsTotal", "weekMinutesPrevious", "allTimeHours",
             })
                 json.WriteNumber(name, 0);
             foreach (var name in new[] { "modes", "recentSessions", "courses", "upcomingSessions", "dailyMinutes" })
@@ -261,14 +263,12 @@ public static class HomeWidgetSnapshot
         using (var json = new Utf8JsonWriter(stream))
         {
             json.WriteStartObject();
-            json.WriteString("day", now.ToString("yyyy-MM-dd"));
+            // day, todayMinutes, weekMinutes, streakDays: what the widgets and the Siri queries need.
+            StudySnapshotContract.WriteCounters(json, now, todayMinutes, weekMinutes, streak);
             // The app's UI language: the widgets (their own process, with the phone's language) show
             // this one, so the widget never mixes the app's language with the system's.
             json.WriteString("language", LocalDate.Language);
-            json.WriteNumber("todayMinutes", todayMinutes);
-            json.WriteNumber("weekMinutes", weekMinutes);
             json.WriteNumber("weeklyGoalMinutes", weeklyGoalMinutes);
-            json.WriteNumber("streakDays", streak);
             json.WriteNumber("ectsEarned", ectsEarned);
             json.WriteNumber("ectsTotal", ectsTotal);
             json.WriteNumber("weekMinutesPrevious", weekMinutesPrevious);

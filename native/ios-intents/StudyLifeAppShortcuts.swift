@@ -2,15 +2,24 @@ import AppIntents
 
 /// Registers the Siri phrases without manual setup in the Shortcuts app.
 ///
-/// The one AppShortcutsProvider of the app. It lives in the APP (compiled into the app's static
-/// library only, see build.sh - not into any extension), because "Open focus timer" has to run in
-/// the app process (openAppWhenRun, which an app extension may not use). The three read-only
-/// queries are listed here too; their code (native/ios-intents/StudyStatsQueryIntents.swift) is
-/// compiled into the app AND into the App Intents extension, and iOS runs a background intent in
-/// the extension, so asking Siri for the streak/today/week no longer launches the .NET app.
+/// The one AppShortcutsProvider of the app. It lives in the App Intents extension
+/// (StudyLifeIntentsShell, native/ios-signing/project.yml) together with every intent it names, and
+/// nowhere else: when Siri runs an App Shortcut with the app closed, iOS launches the extension and
+/// asks it for its App Shortcuts. Device log 2026-12-02 with the provider in the app only:
+/// "linkd: Attempted to fetch Auto Shortcuts, but couldn't find the AppShortcutsProvider", then the
+/// shortcut failed. Apple (WWDC23 "Explore enhancements to App Intents"): "Previously, you had to
+/// define your App Shortcuts entirely in your main app bundle. This would mean that your app is
+/// always launched in the background when an App Shortcut is run. Now you can define your App
+/// Shortcuts in an App Intents extension." and (App Shortcuts documentation) "Define your shortcuts
+/// in the same place you define the app intents that those shortcuts use."
+///
+/// The phrases of the Siri languages besides German and English are <lang>.lproj/AppShortcuts.strings
+/// next to this file, in the same bundle. The list is static on purpose, with no `if #available`:
+/// "Open focus timer" is registered on every system and decides inside its intent what it can do
+/// (OpenFocusShortcutIntent.swift).
 public struct StudyLifeAppShortcuts: AppShortcutsProvider {
     public static var appShortcuts: [AppShortcut] {
-        AppShortcut(intent: StudyLifeOpenFocusIntent(), phrases: [
+        AppShortcut(intent: StudyLifeOpenFocusShortcutIntent(), phrases: [
             "Starte Fokus-Timer in \(.applicationName)",
             "Fokus in \(.applicationName) starten",
             "Öffne den Fokus-Timer in \(.applicationName)",

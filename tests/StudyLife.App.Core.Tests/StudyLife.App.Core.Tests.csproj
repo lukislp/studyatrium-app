@@ -37,6 +37,12 @@
         <None Update="Relay\Fixtures\*.json" CopyToOutputDirectory="PreserveNewest" />
     </ItemGroup>
 
+    <!-- The study snapshot the widgets and the Siri extension read; the Swift reader's tests
+         (native/shared/Tests/StudySnapshotTests) read the same file (Fixtures/widget-snapshot.json). -->
+    <ItemGroup>
+        <None Update="Fixtures\*.json" CopyToOutputDirectory="PreserveNewest" />
+    </ItemGroup>
+
     <ItemGroup>
         <ProjectReference Include="..\..\src\StudyLife.App.Core\StudyLife.App.Core.csproj" />
     </ItemGroup>

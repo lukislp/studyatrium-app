@@ -1,27 +1,9 @@
-/* Translations of the App Intents (Siri, Shortcuts) strings that run in the app process. English is the key and
-   the development language, so it needs no file. Keep in step with
-   native/ios-liveactivity/Widget/Localizable.xcstrings and native/ios-intents/Localizable.xcstrings
+/* Translations of the App Intents that run in the app process: the Live Activity buttons. The Siri shortcuts run in
+   the App Intents extension (native/ios-intents/Localizable.xcstrings). English is the key and the development
+   language, so it needs no file. Keep in step with native/ios-liveactivity/Widget/Localizable.xcstrings
    (scripts/apple/test_localization.py checks it). */
-"%lld hours and %lld minutes" = "%lld h %lld min";
-"%lld minutes" = "%lld min";
-"Ask for study streak" = "Vprašaj za serijo učenja";
-"Ask for today's study time" = "Vprašaj za današnji čas učenja";
-"Ask for weekly study time" = "Vprašaj za tedenski čas učenja";
-"I could not fetch your data right now. Open StudyAtrium once and it will be up to date." = "Zdaj nisem mogel pridobiti tvojih podatkov. Enkrat odpri StudyAtrium in bodo posodobljeni.";
-"Open focus timer" = "Odpri časovnik fokusa";
-"Opens the focus page of StudyAtrium." = "Odpre stran fokusa v aplikaciji StudyAtrium.";
 "Pause or resume focus timer" = "Začasno ustavi ali nadaljuj časovnik fokusa";
 "Reset focus timer" = "Ponastavi časovnik osredotočenosti";
-"Tells you how much you have studied in StudyAtrium this week." = "Pove ti, koliko si se učil v StudyAtrium ta teden.";
-"Tells you how much you have studied in StudyAtrium today." = "Pove ti, koliko si se učil v StudyAtrium danes.";
-"Tells you your current study streak in StudyAtrium." = "Pove ti tvojo trenutno serijo učenja v StudyAtrium.";
-"You currently have no study streak in StudyAtrium." = "Trenutno nimaš serije učenja v StudyAtrium.";
-"You have not studied in StudyAtrium this week yet." = "Ta teden se v StudyAtrium še nisi učil.";
-"You have not studied in StudyAtrium today yet." = "Danes se v StudyAtrium še nisi učil.";
-"You studied %@ in StudyAtrium this week." = "Ta teden si se v StudyAtrium učil %@.";
-"You studied %@ in StudyAtrium today." = "Danes si se v StudyAtrium učil %@.";
-"Your study streak in StudyAtrium is %lld days." = "Tvoja serija učenja v StudyAtrium, v dneh: %lld.";
-"Your study streak in StudyAtrium is 1 day." = "Tvoja serija učenja v StudyAtrium je 1 dan.";
 /* Fallback text of a push notification the app could not decrypt (see README, localisation). */
 "push.fallback.title" = "StudyAtrium";
 "push.fallback.body" = "Imaš novo obvestilo.";

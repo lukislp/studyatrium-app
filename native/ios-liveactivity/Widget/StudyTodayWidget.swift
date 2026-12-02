@@ -2,60 +2,17 @@ import SwiftUI
 import WidgetKit
 
 // Home screen widget "Lernfortschritt": today's study time, streak, weekly total and the
-// next scheduled session. Data source is a JSON snapshot that the app writes to the
+// next scheduled session. Data source is the JSON snapshot that the app writes to the
 // App Group container (Services/HomeWidgetSnapshot.cs) and refreshes via slla_reload_widgets -
 // the widget itself deliberately makes no network calls (no session token outside the app).
-
-private let appGroupId = "group.app.studylife.mobile"
-private let snapshotFileName = "widget-snapshot.json"
+// StudySnapshot, CourseHours and the reader (StudySnapshotStore, day/week rollover included) are
+// native/shared/Sources/StudySnapshot/StudySnapshotStore.swift, which the Siri queries use as well.
 
 // Same color scheme as the live activity card (StudyLifeWidgets.swift).
 private let wAccent = Color(red: 204 / 255, green: 120 / 255, blue: 92 / 255)
 private let wBg = Color(red: 14 / 255, green: 14 / 255, blue: 15 / 255)
 private let wFg = Color(red: 232 / 255, green: 230 / 255, blue: 224 / 255)
 private let wFgMuted = Color(red: 107 / 255, green: 105 / 255, blue: 101 / 255)
-
-struct StudySnapshot: Decodable {
-    /// Local date (yyyy-MM-dd) at write time - day/week values are zeroed out on read
-    /// if the snapshot is from an earlier day/week.
-    var day: String
-    var todayMinutes: Int
-    var weekMinutes: Int
-    var streakDays: Int
-    var nextTitle: String?
-    var nextStartsAt: Double?
-    /// Currently running planned study time (calendar session) - takes the "now" row in the
-    /// stats view, and there it takes precedence over the "next session" row. Start+end let the
-    /// widget keep extending the studied minutes on its own (baked(_:at:)).
-    var currentTitle: String?
-    var currentStartsAt: Double?
-    var currentEndsAt: Double?
-    /// Running focus timer (only when not paused): widgets count down on their own via
-    /// Text(timerInterval:), the app doesn't need to be awake for this.
-    var timerRunning: Bool?
-    var timerIsBreak: Bool?
-    var timerEndsAt: Double?
-    /// Course progress widget: overall ECTS completion (same metric as the Dashboard) plus
-    /// per-course all-time hours for the most-studied active courses - see HomeWidgetSnapshot.cs.
-    var ectsEarned: Double?
-    var ectsTotal: Double?
-    var courses: [CourseHours]?
-    /// The app's UI language ("en", "de", ...), written by HomeWidgetSnapshot.cs. The widget shows
-    /// this language, not the phone's system language - see widgetLanguageCode.
-    var language: String?
-
-    var activeTimerEnd: Date? {
-        guard timerRunning == true, let ends = timerEndsAt else { return nil }
-        let date = Date(timeIntervalSince1970: ends)
-        return date > Date() ? date : nil
-    }
-}
-
-struct CourseHours: Decodable {
-    var name: String
-    var color: String
-    var hours: Double
-}
 
 /// "#rrggbb" (as written by CourseCatalog/the settings UI) → SwiftUI Color.
 private func courseColor(_ hex: String) -> Color {
@@ -130,34 +87,12 @@ struct StudyTodayEntry: TimelineEntry {
 }
 
 private func localDayString(_ date: Date) -> String {
-    let formatter = DateFormatter()
-    formatter.dateFormat = "yyyy-MM-dd"
-    return formatter.string(from: date)
+    StudySnapshotStore.dayString(date)
 }
 
+/// The snapshot rolled over to `now` (stale today/week counters zeroed) - see StudySnapshotStore.
 private func loadSnapshot(now: Date) -> StudySnapshot? {
-    guard let container = FileManager.default
-        .containerURL(forSecurityApplicationGroupIdentifier: appGroupId) else { return nil }
-    let url = container.appendingPathComponent(snapshotFileName)
-    guard let data = try? Data(contentsOf: url),
-          var snapshot = try? JSONDecoder().decode(StudySnapshot.self, from: data) else { return nil }
-
-    // Day/week rollover without a new app launch: zero out stale counters instead of
-    // incorrectly showing them as "today". The streak stays as-is (per StudyMetrics it
-    // lives until midnight of the following day anyway).
-    let formatter = DateFormatter()
-    formatter.dateFormat = "yyyy-MM-dd"
-    if let snapshotDay = formatter.date(from: snapshot.day) {
-        var calendar = Calendar(identifier: .iso8601)
-        calendar.firstWeekday = 2
-        if !calendar.isDate(snapshotDay, inSameDayAs: now) {
-            snapshot.todayMinutes = 0
-            if !calendar.isDate(snapshotDay, equalTo: now, toGranularity: .weekOfYear) {
-                snapshot.weekMinutes = 0
-            }
-        }
-    }
-    return snapshot
+    StudySnapshotStore.load(now: now)
 }
 
 /// Projects the raw snapshot onto a specific display point in time: the elapsed portion

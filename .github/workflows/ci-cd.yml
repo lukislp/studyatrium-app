@@ -207,6 +207,11 @@ jobs:
         run: |
           swift --version
           swift test --package-path native/ios-push
+      # The study snapshot reader the widgets and the Siri extension share
+      # (native/shared/Sources/StudySnapshot), against the fixture the C# writer is tested with
+      # (tests/StudyLife.App.Core.Tests/Fixtures/widget-snapshot.json).
+      - name: Run the Swift tests of the study snapshot reader
+        run: swift test --package-path native/shared
 
   # Privacy gate: the privacy manifests, the required reason APIs the code uses and the purpose
   # strings (scripts/privacy/policy.toml is the one place for the rules). Pure file checks with

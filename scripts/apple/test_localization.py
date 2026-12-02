@@ -7,8 +7,9 @@ string catalogs (`Localizable.xcstrings`) carry the translations. These checks n
   (a string or its plural variants) with the same placeholders as its key,
 * every `String(localized: "...")` literal in a target's sources, and every title, description and
   answer of an App Intent, has an entry in that target's catalog,
-* the main app's `de.lproj/Localizable.strings` (the App Intents that run in the app process) says the
-  same as the widget and App Intents extension catalogs, which hold the same intents for the extensions,
+* the main app's `de.lproj/Localizable.strings` (the App Intents that run in the app process: the Live
+  Activity buttons) says the same as the widget catalog, which holds the same intents for the widgets, and
+  carries nothing of the Siri shortcuts, which belong to the App Intents extension,
 * no German text is left in the views,
 * the two symbolic push fallback keys and the four Live Activity phase announcement keys exist, with text, in
   every declared language's Localizable.strings; the phase bodies carry exactly `%1$@`, `%2$@`, `%3$@`.
@@ -23,13 +24,15 @@ ROOT = Path(__file__).resolve().parents[2]
 NATIVE = ROOT / "native"
 
 WIDGETS = NATIVE / "ios-liveactivity" / "Widget" / "Localizable.xcstrings"
+# The Live Activity button intents: compiled into the widget extension and the app (they run in the app).
 INTENT_FILE = NATIVE / "ios-liveactivity" / "TimerControlIntent.swift"
-# The read-only Siri queries: one source, compiled into the app and into the App Intents extension.
+# The Siri shortcut intents: the App Intents extension only.
 QUERY_FILE = NATIVE / "ios-intents" / "StudyStatsQueryIntents.swift"
-INTENT_FILES = (INTENT_FILE, QUERY_FILE)
+FOCUS_SHORTCUT_FILE = NATIVE / "ios-intents" / "OpenFocusShortcutIntent.swift"
+INTENT_FILES = (INTENT_FILE, QUERY_FILE, FOCUS_SHORTCUT_FILE)
 INTENTS = NATIVE / "ios-intents" / "Localizable.xcstrings"
-# The app's one App Shortcuts provider (Siri phrases), compiled into the app only.
-SHORTCUTS_FILE = NATIVE / "ios-liveactivity" / "StudyLifeAppShortcuts.swift"
+# The app's one App Shortcuts provider (Siri phrases), compiled into the App Intents extension only.
+SHORTCUTS_FILE = NATIVE / "ios-intents" / "StudyLifeAppShortcuts.swift"
 TARGETS = {
     "widgets": (
         WIDGETS,
@@ -169,8 +172,8 @@ class CatalogTests(unittest.TestCase):
     def test_no_german_text_is_left_in_the_views(self):
         for _, (_, sources) in TARGETS.items():
             for source in sources:
-                # The Siri trigger phrases in the intents file are German and English on purpose.
-                if source == INTENT_FILE:
+                # The Siri trigger phrases in the provider are German and English on purpose.
+                if source == SHORTCUTS_FILE:
                     continue
                 for number, line in enumerate(source.read_text(encoding="utf-8").splitlines(), 1):
                     if GERMAN.search(line.split("//")[0]):
@@ -178,10 +181,10 @@ class CatalogTests(unittest.TestCase):
 
 
 class AppIntentStringsTests(unittest.TestCase):
-    def test_the_app_translations_match_the_extension_catalogs(self):
-        # The app process runs the Live Activity/focus intents (widget catalog) and, while it is in
-        # the foreground, may run the stat queries too (App Intents extension catalog).
-        catalog = {**load_catalog(WIDGETS), **load_catalog(INTENTS)}
+    def test_the_app_translations_match_the_widget_catalog(self):
+        # The app process runs the Live Activity button intents (widget catalog) and nothing else: the
+        # Siri shortcuts run in the App Intents extension with its own catalog.
+        catalog = load_catalog(WIDGETS)
         app = intent_strings(APP_STRINGS)
         self.assertTrue(app, "de.lproj/Localizable.strings has no entries")
         for key, value in app.items():
@@ -189,11 +192,15 @@ class AppIntentStringsTests(unittest.TestCase):
                 self.assertIn(key, catalog)
                 self.assertEqual(catalog[key]["localizations"]["de"]["stringUnit"]["value"], value)
 
-    def test_every_intent_string_is_translated_in_the_app(self):
-        translated = {normalise(k) for k in intent_strings(APP_STRINGS)}
-        for literal in [lit for path in INTENT_FILES for lit in localized_literals(path)]:
-            with self.subTest(key=literal):
-                self.assertIn(normalise(literal), translated)
+    def test_the_app_translates_exactly_its_own_intents(self):
+        own = {normalise(lit) for lit in localized_literals(INTENT_FILE)}
+        self.assertTrue(own)
+        self.assertEqual(own, {normalise(k) for k in intent_strings(APP_STRINGS)})
+
+    def test_the_siri_texts_are_not_in_the_app(self):
+        siri = {normalise(lit) for path in (QUERY_FILE, FOCUS_SHORTCUT_FILE) for lit in localized_literals(path)}
+        self.assertTrue(siri)
+        self.assertFalse(siri & {normalise(k) for k in intent_strings(APP_STRINGS)})
 
 
 class PushFallbackStringsTests(unittest.TestCase):
@@ -329,7 +336,8 @@ class AppLanguageTests(unittest.TestCase):
     def test_the_snapshot_carries_the_app_language(self):
         source = (ROOT / "src" / "StudyLife.App" / "Services" / "HomeWidgetSnapshot.cs").read_text(encoding="utf-8")
         self.assertIn('json.WriteString("language", LocalDate.Language);', source)
-        self.assertIn("var language: String?", self.WIDGET_SOURCE.read_text(encoding="utf-8"))
+        reader = NATIVE / "shared" / "Sources" / "StudySnapshot" / "StudySnapshotStore.swift"
+        self.assertIn("var language: String?", reader.read_text(encoding="utf-8"))
 
 
 class SiriPhraseTests(unittest.TestCase):
