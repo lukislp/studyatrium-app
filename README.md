@@ -1022,12 +1022,12 @@ the time of the hand-over the server confirmed: it is stored in the preferences 
 to "done", and deleted together with it (sign-out, server switch, account deletion).
 
 **What switches it on.** Nothing in this app: the server decides by announcing the block. Owner
-decision 2026-12-01: from the next server release the relay is **on by default** on every
+decision 2026-12-01: since studylife v4.0.0 the relay is **on by default** on every
 StudyAtrium server, existing installations included after an update; app id and relay address are
-built into the server, and its operator can only switch it off (a boolean, planned as
-`PushRelay__Enabled`, default `true`; see the server's own documentation once it ships). So the
-relay is the standard delivery path for iOS notifications whenever the user's server has not
-switched it off. A server whose operator switched it off announces no block: the app registers
+built into the server, and its operator can only switch it off (the boolean
+`PushRelay__Enabled`, default `true`; see the server's own documentation). The server's direct APNs
+way is removed, so the relay is the only delivery path for iOS notifications, available whenever the
+user's server has not switched it off. A server whose operator switched it off announces no block: the app registers
 nothing with the relay, and that server cannot send notifications to the App Store app through
 the publisher (the app's own local reminders still work). A server older than v3.44.0 lists no
 `types` and passes no gate either; it sends this device no server pushes.
@@ -1239,14 +1239,18 @@ collected data types, and the required reason APIs the bundle uses:
 Apple, [Privacy manifest files](https://developer.apple.com/documentation/bundleresources/privacy-manifest-files),
 uses the definition of the App Privacy details: data is "collected" when it leaves the device in a
 way that lets the developer or third-party partners access it for longer than needed to service
-the request in real time). On iOS the app sends, by default for every user (from the next server
-release the relay is on unless the server's operator switched it off), its APNs
+the request in real time). On iOS the app sends, by default for every user (since studylife v4.0.0
+the relay is on unless the server's operator switched it off), its APNs
 device token, the user's server id and an App Attest attestation or assertion to
 `push.studyatrium.app`, which the publisher operates, so that the relay can return a ticket for
-that server. The relay keeps nothing of it after the request: no request log, nothing on disk, no
-per-request state (claims 1 to 3 of
+that server. The relay's own software keeps nothing of it after the request: no request log, nothing on
+disk, no per-request state, and its AWS functions may not write logs (claims 1 to 3 of
 [`docs/privacy-claims.md`](https://github.com/lukislp/push-relay/blob/main/docs/privacy-claims.md)
-in `lukislp/push-relay`, each backed by a test there). From the relay the token travels on only
+in `lukislp/push-relay`, each backed by a test there). Cloudflare, which terminates the TLS
+connection in front of the relay, does see the registration request, including the device token and
+the App Attest proof, and keeps rate-limit security events and short-lived counters (see "App Store
+Connect: App Privacy" below); a security event holds the client IP address, the path and the user
+agent, not the token. From the relay the token travels on only
 inside the ticket, encrypted with a key only the relay holds, and the ticket goes to the user's server, not to
 the developer. The content key goes from the app to the user's server only; the relay never sees
 it. So the manifest keeps `NSPrivacyCollectedDataTypes` empty, and the privacy gate (below) still
@@ -1305,7 +1309,7 @@ What talks to what:
 | --- | --- | --- |
 | The server the user types in on first launch | everything the account holds; the account's push registrations as the app hands them over: no APNs device token (the app does not send it to the server any more), and, when that server offers the push relay, the relay ticket, device reference and content key (`PUT api/push/relay-registration`) with the device name; telemetry only after the user's consent | that server's operator |
 | Apple (APNs, App Attest) | the device's registration for push and the App Attest key; pushes reach the device through APNs | Apple, under its own terms |
-| The push relay `push.studyatrium.app`, operated by the developer (iOS only; by default for every user, unless the operator of the user's server switched the relay off) | the APNs device token, the server id of the user's server, the wanted push types, an App Attest attestation (first registration) or assertion (renewal), behind Cloudflare and on AWS Lambda | nobody: the relay keeps no request log, writes nothing to disk and keeps no per-request state (`lukislp/push-relay`, `docs/privacy-claims.md`, claims 1 to 3) |
+| The push relay `push.studyatrium.app`, operated by the developer (iOS only; by default for every user, unless the operator of the user's server switched the relay off) | the APNs device token, the server id of the user's server, the wanted push types, an App Attest attestation (first registration) or assertion (renewal), behind Cloudflare and on AWS Lambda | the relay's software: nothing (no request log, nothing on disk, no per-request state, AWS functions may not write logs; `lukislp/push-relay`, `docs/privacy-claims.md`, claims 1 to 3). Cloudflare, the entry point: security events of its rate-limit rule (client IP address, path, user agent) for counted or blocked requests, kept up to 31 days, and short-lived rate-limit counters |
 
 The relay link does not change the answer, although it is the default path for every iOS user,
 because it serves the request in real time: the relay
@@ -1314,11 +1318,22 @@ ticket is kept by the user's server, not by the developer. Alert content is end-
 between the user's server and the device (the relay never sees the content key); Live Activity
 state is not encrypted (the system renders it) and is limited to numbers and booleans by the
 relay's profile. Neither the app nor the relay sends anything for analytics, advertising or
-tracking: no analytics SDK, no advertising identifier, no tracking. Two limits of that reading:
-what Cloudflare, AWS and Apple keep on their side of a request is not under the developer's
-control (`privacy-claims.md` names this as open, and the edge sees the device's IP address for its
-rate limit), and the relay's privacy claims have been tested against local fakes, not yet against
-the real provider and cloud services.
+tracking: no analytics SDK, no advertising identifier, no tracking. What the providers see (matches section 3.4a of the privacy policy):
+
+- Cloudflare sees the IP address of the sender, the stable key id per device and server, the push type
+  and the size, the server id, and the Live Activity push token in clear. At registration it also
+  sees the device token and the App Attest proof, because TLS ends there. When a push is sent it
+  does not see the alert device token: that is inside the encrypted ticket, so neither Cloudflare nor
+  AWS sees it at that point.
+- Apple does not see the server id.
+- Cloudflare's WAF rate-limit rule produces Security Events (client IP address, path, user agent)
+  for counted or blocked requests, kept up to 31 days. Its rate-limit counters are short-lived.
+  The relay's software keeps nothing, and its AWS functions may not write logs.
+
+Two limits of that reading: what Cloudflare, AWS and Apple keep beyond this on their side of a
+request is not under the developer's control (`privacy-claims.md` names this as open), and the
+relay's privacy claims have been tested against local fakes, not yet against the real provider and
+cloud services.
 
 The servers the developer operates himself do not change that answer: the public demo is read-only,
 signs every visitor into one shared demo account and stores nothing that identifies a visitor, the
@@ -1328,9 +1343,11 @@ installation he uses himself has no other users (section 7.2). Where one of thes
 relay switched on, it holds the relay ticket and content key of the devices signed in there, that
 is, the same people. Should the developer ever run a server for other people, the push token,
 ticket and content key on it would be data the developer keeps, and the answer would have to be
-revisited. One caveat the code makes visible: the
-Marketplace browser calls the public GitHub API (`api.github.com`) from the device, which exposes the
-device's IP address to GitHub.
+revisited. One note on the Marketplace: the
+Marketplace browser calls the public GitHub API (`api.github.com`) from the device, which would expose
+the device's IP address to GitHub. The Apple builds (iOS and Mac Catalyst) do not show the browser
+(`AppStorePolicy.ShowsDeveloperIntegrations` is false there), so they make no such call; it exists
+only in the Android and Windows builds.
 
 ### App Review sign-in
 
