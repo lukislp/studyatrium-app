@@ -242,6 +242,18 @@ public func slla_set_toggle_handler(_ handler: (@convention(c) () -> Void)?) {
     }
 }
 
+/// Registers the .NET callback for the live activity's reset button
+/// (StudyLifeTimerResetIntent.perform calls it in the app process) and replays a press
+/// that arrived before registration (cold start via the intent).
+@_cdecl("slla_set_reset_handler")
+public func slla_set_reset_handler(_ handler: (@convention(c) () -> Void)?) {
+    StudyLifeTimerIntentHub.resetHandler = handler
+    if handler != nil && StudyLifeTimerIntentHub.pendingReset {
+        StudyLifeTimerIntentHub.pendingReset = false
+        handler?()
+    }
+}
+
 /// Registers the .NET callback for newly issued ActivityKit push tokens (step D) -
 /// no buffering needed: the token is only created AFTER Activity.request() has run, i.e.
 /// within the already-running app process (unlike the toggle button, which can arrive via

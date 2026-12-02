@@ -87,6 +87,30 @@ public static class TimerLiveActivity
     private static void OnNativeToggle() => ToggleRequested?.Invoke();
 #endif
 
+    /// <summary>Fires when the Reset button on the Live Activity card was pressed
+    /// (StudyLifeTimerResetIntent, same route as <see cref="ToggleRequested"/>). Arrives from a non-UI thread.</summary>
+    // CS0067: see ToggleRequested above - only raised in LIVE_ACTIVITY && IOS builds.
+#pragma warning disable CS0067
+    public static event Action? ResetRequested;
+#pragma warning restore CS0067
+
+    /// <summary>Registers the native callback - once, at coordinator startup.</summary>
+    public static void RegisterResetHandler()
+    {
+#if LIVE_ACTIVITY && IOS
+        unsafe
+        {
+            try { slla_set_reset_handler(&OnNativeReset); }
+            catch { /* bridge unavailable - button stays inert */ }
+        }
+#endif
+    }
+
+#if LIVE_ACTIVITY && IOS
+    [UnmanagedCallersOnly]
+    private static void OnNativeReset() => ResetRequested?.Invoke();
+#endif
+
     /// <summary>Fires when ActivityKit has issued a new push token for the running Live
     /// Activity (step D). Arrives from a non-UI thread.</summary>
     // CS0067: see ToggleRequested above - only raised in LIVE_ACTIVITY && IOS builds.
@@ -198,6 +222,9 @@ public static class TimerLiveActivity
     private static extern unsafe void slla_set_toggle_handler(delegate* unmanaged<void> handler);
 
     [DllImport("__Internal")]
+    private static extern unsafe void slla_set_reset_handler(delegate* unmanaged<void> handler);
+
+    [DllImport("__Internal")]
     private static extern void slla_reload_widgets();
 
     [DllImport("__Internal")]
@@ -239,6 +266,8 @@ public sealed class TimerLiveActivityCoordinator : IDisposable
         _timer.OnModeChanged += HandleModeChanged;
         TimerLiveActivity.RegisterToggleHandler();
         TimerLiveActivity.ToggleRequested += HandleToggleRequested;
+        TimerLiveActivity.RegisterResetHandler();
+        TimerLiveActivity.ResetRequested += HandleResetRequested;
 
         // Only makes sense with the push entitlement (paid profile) - free signing never gets
         // a token from ActivityKit, so the handler would stay inert anyway.
@@ -255,6 +284,7 @@ public sealed class TimerLiveActivityCoordinator : IDisposable
         _timer.OnSessionComplete -= HandleComplete;
         _timer.OnModeChanged -= HandleModeChanged;
         TimerLiveActivity.ToggleRequested -= HandleToggleRequested;
+        TimerLiveActivity.ResetRequested -= HandleResetRequested;
         TimerLiveActivity.PushTokenReceived -= HandlePushTokenReceived;
     }
 
@@ -282,6 +312,12 @@ public sealed class TimerLiveActivityCoordinator : IDisposable
     private void DeleteRegisteredToken()
     {
         if (_http == null || Interlocked.Exchange(ref _tokenRegistered, 0) == 0) return;
+        DeleteTokenOnServer();
+    }
+
+    private void DeleteTokenOnServer()
+    {
+        if (_http == null) return;
         _ = Task.Run(async () =>
         {
             using var timeout = new CancellationTokenSource(BeforeSignOutHandler.Timeout);
@@ -298,6 +334,25 @@ public sealed class TimerLiveActivityCoordinator : IDisposable
     {
         if (_timer.IsRunning) _timer.Pause();
         else if (_timer.CurrentMode != null && _timer.SecondsLeft > 0) _timer.Start();
+    }
+
+    /// <summary>Reset from the Live Activity button: the same <see cref="TimerService.Reset"/> as the Reset
+    /// button on the focus page (idle tick ends the card and deletes the token, and a running timer
+    /// pushes its idle state for THIS device's session to the server). No timer loaded in this process
+    /// (app was swiped away, iOS launched it only for the intent): there is nothing to reset, so the
+    /// card is ended directly and the server-side token dropped, so no push brings it back.</summary>
+    private void HandleResetRequested()
+    {
+        if (_timer.CurrentMode != null)
+        {
+            _timer.Reset();
+            return;
+        }
+        _shown = null;
+        if (!TimerLiveActivity.IsSupported) return;
+        TimerLiveActivity.End();
+        Volatile.Write(ref _tokenRegistered, 0);
+        DeleteTokenOnServer();
     }
 
     private void HandleTick(int secondsLeft, bool isBreak, int round, bool isRunning)
