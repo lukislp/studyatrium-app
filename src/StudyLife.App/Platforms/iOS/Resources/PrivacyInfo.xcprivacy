@@ -12,14 +12,18 @@ Sources: https://developer.apple.com/documentation/bundleresources/privacy-manif
 <plist version="1.0">
 <dict>
     <!-- The app itself tracks nothing and has no third-party SDK: it only talks to the server the
-         user enters (and, for the Marketplace browser, to the public GitHub API). What that server
+         user enters (the Marketplace browser, which calls the public GitHub API, is not shown in
+         the Apple builds, so they make no such call). What that server
          stores is the operator's responsibility; where the operator is the publisher, the privacy
          policy covers it. When that server offers the push relay (iOS only; the server's default unless
          its operator switched it off), the app also sends its
          APNs token and an App Attest attestation or assertion to the publisher's relay
-         (push.studyatrium.app) to get a ticket for that server; the relay keeps no state beyond the
-         request (lukislp/push-relay, docs/privacy-claims.md), so this is processing to serve the
-         request, not a collected data type (README, "Privacy manifest"). The App Privacy label is
+         (push.studyatrium.app) to get a ticket for that server; the relay's software keeps no state
+         beyond the request (lukislp/push-relay, docs/privacy-claims.md), so this is processing to serve
+         the request, not a collected data type (README, "Privacy manifest"). Cloudflare, which
+         terminates TLS in front of the relay, does see that request and keeps security events of its
+         rate-limit rule (client IP address, path, user agent) for up to 31 days, plus short-lived
+         rate-limit counters (privacy policy, section 3.4a). The App Privacy label is
          decided separately from this manifest. -->
     <key>NSPrivacyTracking</key>
     <false/>
