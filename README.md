@@ -823,6 +823,22 @@ the `case` in `scripts/store-screenshots/capture.sh` and the workflow's `languag
 - `Services/NativeTelemetry.cs` + `Services/TelemetryBridge.cs` — back the studylife repo's
   `INativeTelemetry`/`IClientPlatform` (see "Telemetry (native)" below).
 
+### Live Activity buttons
+
+The focus timer's lock screen card and its expanded Dynamic Island (not the compact and minimal
+views) carry two buttons, iOS 17+: pause/resume (`StudyLifeTimerToggleIntent`) and Reset
+(`StudyLifeTimerResetIntent`, both in `native/ios-liveactivity/TimerControlIntent.swift`). There is no
+separate "end": Reset is the end. Both are `LiveActivityIntent`s, so `perform()` runs in the app process
+(iOS launches the app in the background if needed) and goes through the intent hub and a registered C
+callback into the .NET `TimerLiveActivityCoordinator`. Reset calls the same `TimerService.Reset()` as the
+Reset button on the focus page, which acts on this device's timer only (the server keeps timers per
+device session); its idle tick ends the card and deletes the push token.
+
+If the app was swiped away, iOS starts it in the background only for the button press and the press is
+buffered until .NET has registered the handler, exactly like the pause button. The timer lives in the
+app process, so no timer is loaded then: Reset ends the card and deletes the server-side push token
+directly, and no push brings the card back. Pause/resume does nothing in that state.
+
 ### Siri and Shortcuts
 
 Four App Shortcuts, registered without any setup in the Shortcuts app (German and English
