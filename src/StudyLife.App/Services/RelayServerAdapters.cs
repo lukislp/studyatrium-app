@@ -27,8 +27,8 @@ public sealed class ServerRelayOffers(HttpClient http) : IRelayOfferSource
 /// <summary>
 /// <see cref="IServerRelayRegistration"/>: <c>PUT api/push/relay-registration</c> on the user's server through
 /// the session client (the registration belongs to this device's sign-in session). The body's values come
-/// from <see cref="RelayRegistrationBody"/> in the Core; the device name is the one the direct registration
-/// sends (<see cref="NativePush"/>), left out when it is longer than the server takes.
+/// from <see cref="RelayRegistrationBody"/> in the Core; the device name is the device's own
+/// (<c>DeviceInfo.Name</c>), left out when it is longer than the server takes.
 /// </summary>
 public sealed class ServerRelayRegistration(HttpClient http) : IServerRelayRegistration
 {
@@ -49,7 +49,7 @@ public sealed class ServerRelayRegistration(HttpClient http) : IServerRelayRegis
     }
 }
 
-/// <summary><see cref="IPushTokenSource"/>: the APNs token this process already holds (the direct registration
+/// <summary><see cref="IPushTokenSource"/>: the APNs token this process already holds (<see cref="NativePush.RegisterAsync"/>
 /// fetched it just before); never asks APNs again.</summary>
 public sealed class ApnsPushTokenSource : IPushTokenSource
 {
@@ -65,11 +65,26 @@ public sealed class ApnsPushTokenSource : IPushTokenSource
 public sealed class PreferencesHandOverMarkerStore : IRelayHandOverMarkerStore
 {
     private const string Key = "relay.handover.marker";
+    private const string ConfirmedAtKey = "relay.handover.confirmed-at";
 
     public string? Load() => Preferences.Default.Get<string?>(Key, null);
 
     public void Save(string marker) => Preferences.Default.Set(Key, marker);
 
-    public void Clear() => Preferences.Default.Remove(Key);
+    /// <summary>Unix seconds of the confirmed hand-over; none or an out-of-range value reads as none.</summary>
+    public DateTimeOffset? LoadConfirmedAt() =>
+        Preferences.Default.Get(ConfirmedAtKey, -1L) is var seconds and >= 0 and <= 253402300799
+            ? DateTimeOffset.FromUnixTimeSeconds(seconds)
+            : null;
+
+    public void SaveConfirmedAt(DateTimeOffset confirmedAt) =>
+        Preferences.Default.Set(ConfirmedAtKey, confirmedAt.ToUnixTimeSeconds());
+
+    /// <summary>The marker and its confirmation time go together.</summary>
+    public void Clear()
+    {
+        Preferences.Default.Remove(Key);
+        Preferences.Default.Remove(ConfirmedAtKey);
+    }
 }
 #endif

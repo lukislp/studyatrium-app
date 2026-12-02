@@ -10,7 +10,7 @@ public interface IRelayOfferSource
     Task<RelayOffer?> GetAsync(CancellationToken cancellationToken);
 }
 
-/// <summary>The device's push token for the direct Apple registration; implemented by the app.</summary>
+/// <summary>The device's push token (the one iOS hands out, which the relay registration needs); implemented by the app.</summary>
 public interface IPushTokenSource
 {
     /// <summary>The token as hexadecimal text, or null when the device has none (yet).</summary>
@@ -35,7 +35,14 @@ public interface IRelayHandOverMarkerStore
 
     void Save(string marker);
 
-    /// <summary>Nothing stored is not an error.</summary>
+    /// <summary>The time the server confirmed the hand-over the stored marker stands for (for the "Connected
+    /// services" card); null when none is stored.</summary>
+    DateTimeOffset? LoadConfirmedAt();
+
+    void SaveConfirmedAt(DateTimeOffset confirmedAt);
+
+    /// <summary>Removes the marker and the confirmation time together (they share one lifetime). Nothing
+    /// stored is not an error.</summary>
     void Clear();
 }
 
@@ -65,6 +72,11 @@ public static class RelayHandOverMarker
     }
 
     public static string Pending(string marker) => PendingPrefix + marker;
+
+    /// <summary>True for a stored marker that says the server confirmed the hand-over (not absent, not
+    /// <see cref="PendingPrefix"/>).</summary>
+    public static bool IsConfirmed(string? marker) =>
+        marker is not null && marker.StartsWith(Version, StringComparison.Ordinal);
 }
 
 /// <summary>
@@ -113,7 +125,7 @@ public enum RelayEnrollmentResult
     HandOverFailed,
 
     /// <summary>The server offers no relay the app takes (no block, off, another app id or contract, no
-    /// usable server id, no <c>alert</c>). The direct Apple registration is all there is.</summary>
+    /// usable server id, no <c>alert</c>). The device then gets no server pushes.</summary>
     NotOffered,
 
     /// <summary>This device cannot attest (a simulator, no App Attest, a build without the entitlement).</summary>
@@ -153,6 +165,19 @@ public sealed class RelayRuns
     private bool _signInPending;
     private DateTimeOffset _notBefore = DateTimeOffset.MinValue;
     private CancellationTokenSource? _current;
+    private RelayEnrollmentResult? _last;
+
+    /// <summary>How the last run of this process ended (a run that found another in progress does not count);
+    /// null before the first run and after leaving. Read-only for the status report.</summary>
+    public RelayEnrollmentResult? LastResult
+    {
+        get { lock (_lock) return _last; }
+    }
+
+    internal void Record(RelayEnrollmentResult result)
+    {
+        lock (_lock) _last = result;
+    }
 
     /// <summary>The user signed in (a new session, not one restored at start).</summary>
     public void SignedIn()
@@ -227,17 +252,21 @@ public sealed class RelayRuns
 
     internal void Release() => _one.Release();
 
-    /// <summary>After leaving: the next sign-in starts without a pause.</summary>
+    /// <summary>After leaving: the next sign-in starts without a pause and without a last result.</summary>
     internal void Forget()
     {
-        lock (_lock) _notBefore = DateTimeOffset.MinValue;
+        lock (_lock)
+        {
+            _notBefore = DateTimeOffset.MinValue;
+            _last = null;
+        }
     }
 }
 
 /// <summary>
 /// Registers this device with the push relay for the user's server and hands the result to that server,
-/// behind the server's signal (owner decisions 2026-11-29/30). Runs after the direct Apple registration,
-/// which stays as it is (owner decision 2026-12-01).
+/// behind the server's signal (owner decisions 2026-11-29/30). It is the only way an iOS device gets server
+/// pushes: the direct Apple registration is gone (proposal, 2026-12-01).
 /// <para>Gates, in order; when one does not hold nothing else happens (no request, no keychain access past
 /// the check): this device can attest (<see cref="IDeviceAttestation.IsSupported"/>); the server's offer
 /// passes <see cref="RelayOfferRules"/>; the device has a push token. Then <see cref="DeviceRegistration"/>
@@ -282,12 +311,15 @@ public sealed class RelayEnrollment(
             return RelayEnrollmentResult.Busy;
         try
         {
-            return await RunOnceAsync(run.Token).ConfigureAwait(false);
+            var result = await RunOnceAsync(run.Token).ConfigureAwait(false);
+            runs.Record(result);
+            return result;
         }
         catch (Exception)
         {
             // The caller's cancellation, the limit or leaving (DeviceRegistration lets only those through),
             // or a port that failed outside the steps below: nothing reaches the caller.
+            runs.Record(RelayEnrollmentResult.Stopped);
             return RelayEnrollmentResult.Stopped;
         }
         finally
@@ -358,6 +390,8 @@ public sealed class RelayEnrollment(
         if (!accepted)
             return RelayEnrollmentResult.HandOverFailed;
 
+        // The time first: a confirmed marker then never lacks it (a crash in between leaves a pending marker).
+        Try(() => markers.SaveConfirmedAt(clock.GetUtcNow()));
         Try(() => markers.Save(marker));
         return RelayEnrollmentResult.HandedOver;
     }

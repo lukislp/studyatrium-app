@@ -44,8 +44,8 @@ public sealed class RelayTransport(HttpClient client, RelayEndpoint relay) : IRe
 /// adapters behind the Core's relay ports, and the adapters to the user's server, into
 /// <see cref="RelayEnrollment"/> (register and hand over, behind the server's signal) and
 /// <see cref="RelayLeaving"/> (leave a server).
-/// <para>Who resolves them: <see cref="NativePush.RegisterAsync"/> runs <see cref="RelayEnrollment"/> after
-/// the direct Apple registration; <see cref="NativeLocalCopies"/> runs <see cref="RelayLeaving.LeaveAsync"/> on
+/// <para>Who resolves them: <see cref="NativePush.RegisterAsync"/> runs <see cref="RelayEnrollment"/> once
+/// the device has its token; <see cref="NativePush.GetRelayStatusAsync"/> reads <see cref="RelayRuns"/> and the marker store; <see cref="NativeLocalCopies"/> runs <see cref="RelayLeaving.LeaveAsync"/> on
 /// every logged-out path; MauiProgram puts <see cref="RelayLeaving.CreateServerDeletion"/> into the
 /// before-sign-out chain. Every registration is lazy (a type or a factory, never an instance): nothing is
 /// constructed, and the keychain is not touched, before one of those asks.</para>
