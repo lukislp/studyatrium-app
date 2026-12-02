@@ -20,6 +20,7 @@ INTENTS_DIR = NATIVE / "ios-intents"
 PROJECT = NATIVE / "ios-signing" / "project.yml"
 QUERY_FILE = INTENTS_DIR / "StudyStatsQueryIntents.swift"
 FOCUS_FILE = INTENTS_DIR / "OpenFocusShortcutIntent.swift"
+OPEN_APP_FILE = INTENTS_DIR / "OpenAppIntent.swift"
 EXTENSION_MAIN = INTENTS_DIR / "StudyLifeIntentsExtension.swift"
 SHORTCUTS_FILE = INTENTS_DIR / "StudyLifeAppShortcuts.swift"
 LIVE_ACTIVITY_INTENTS = NATIVE / "ios-liveactivity" / "TimerControlIntent.swift"
@@ -32,6 +33,7 @@ APP_GROUP = "group.app.studylife.mobile"
 SECRET = "APPLE_PROFILE_IOS_INTENTS_BASE64"
 QUERY_INTENTS = ("StudyLifeStreakQueryIntent", "StudyLifeTodayQueryIntent", "StudyLifeWeekQueryIntent")
 FOCUS_INTENT = "StudyLifeOpenFocusShortcutIntent"
+OPEN_APP_INTENT = "StudyLifeOpenAppIntent"
 SHORTCUT_INTENTS = (FOCUS_INTENT,) + QUERY_INTENTS
 
 
@@ -130,6 +132,12 @@ class IntentPlacementTests(unittest.TestCase):
         code = swift_without_comments(EXTENSION_MAIN)
         self.assertRegex(code, r"@main\s+struct \w+: AppIntentsExtension \{\}")
 
+    def test_open_focus_declares_that_it_opens_an_intent(self):
+        # Without OpensIntent in the declared type the system speaks the dialog and ignores the intent
+        # passed to .result(opensIntent:dialog:) (device test 2026-12-02, iOS 27: the app stayed closed).
+        code = swift_without_comments(FOCUS_FILE)
+        self.assertIn("func perform() async throws -> some IntentResult & ProvidesDialog & OpensIntent {", code)
+
     def test_open_focus_opens_the_app_through_its_url_on_ios_18(self):
         code = swift_without_comments(FOCUS_FILE)
         # Registered on every system: the intent itself is not limited to iOS 18.
@@ -143,9 +151,27 @@ class IntentPlacementTests(unittest.TestCase):
         self.assertNotIn("openAppWhenRun", code)
         self.assertNotIn("StudyLifeTimerIntentHub", code)
 
-    def test_open_focus_answers_with_a_hint_before_ios_18(self):
+    def test_open_focus_opens_the_app_through_the_helper_before_ios_18(self):
         code = swift_without_comments(FOCUS_FILE)
-        self.assertRegex(code, r'\} else \{\s*return \.result\(dialog: "Open StudyAtrium to start the focus timer\."\)')
+        self.assertRegex(
+            code,
+            rf"\}} else \{{\s*return \.result\(\s*opensIntent: {OPEN_APP_INTENT}\(\),\s*"
+            r'dialog: "Opening StudyAtrium\. Start the focus timer there\."',
+        )
+        # The old answer without opensIntent only spoke a hint and left the app closed.
+        self.assertNotIn("Open StudyAtrium to start the focus timer.", read(FOCUS_FILE))
+
+    def test_the_open_app_helper_only_brings_the_app_to_the_front(self):
+        code = swift_without_comments(OPEN_APP_FILE)
+        self.assertIn(f"public struct {OPEN_APP_INTENT}: AppIntent {{", code)
+        self.assertIn("static var openAppWhenRun: Bool = true", code)
+        self.assertIn("static var isDiscoverable: Bool = false", code)
+        self.assertRegex(code, r"func perform\(\) async throws -> some IntentResult \{\s*\.result\(\)\s*\}")
+        self.assertNotIn("URL", code)
+        # Not a shortcut: neither listed in the provider nor declared anywhere else.
+        self.assertNotIn(OPEN_APP_INTENT, swift_without_comments(SHORTCUTS_FILE))
+        declared = [p for p in NATIVE.rglob("*.swift") if re.search(rf"struct {OPEN_APP_INTENT}\b", swift_without_comments(p))]
+        self.assertEqual(declared, [OPEN_APP_FILE])
 
     def test_the_app_routes_the_focus_url(self):
         delegate = read(ROOT / "src" / "StudyLife.App" / "Platforms" / "iOS" / "AppDelegate.cs")
@@ -244,7 +270,7 @@ class ReleaseWiringTests(unittest.TestCase):
         for intent in SHORTCUT_INTENTS:
             self.assertIn(f"--shortcut {intent}", script)
         self.assertIn('"$INTENTS_APPEX/$lang.lproj/AppShortcuts.strings"', script)
-        self.assertIn("for lang in da es fi fr it nl pt ru sv; do", script)
+        self.assertIn("for lang in da de es fi fr it nl pt ru sv; do", script)
         self.assertIn('find "$APP/Extensions" -maxdepth 1 -name "*.appex" -type d', script)
         self.assertRegex(script, r'"\$APP_ID\.intents"[^)]*\)\s*\n\s*echo "\$ROOT/scripts/apple/entitlements/ios-extension\.plist"')
 

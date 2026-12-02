@@ -9,6 +9,7 @@
 "Open focus timer in ${applicationName}" = "Apri il timer di focus in ${applicationName}";
 "Start a focus session in ${applicationName}" = "Avvia una sessione di focus in ${applicationName}";
 "Start studying in ${applicationName}" = "Inizia a studiare in ${applicationName}";
+"Open study time in ${applicationName}" = "Apri il tempo di studio in ${applicationName}";
 "What's my streak in ${applicationName}" = "Qual è la mia serie in ${applicationName}";
 "What is my streak in ${applicationName}" = "Dimmi qual è la mia serie in ${applicationName}";
 "What's my study streak in ${applicationName}" = "Qual è la mia serie di studio in ${applicationName}";
@@ -16,12 +17,15 @@
 "Check my streak in ${applicationName}" = "Controlla la mia serie in ${applicationName}";
 "Show my streak in ${applicationName}" = "Mostrami la mia serie in ${applicationName}";
 "My streak in ${applicationName}" = "La mia serie in ${applicationName}";
+"How long is my study streak in ${applicationName}" = "Quanto è lunga la mia serie di studio in ${applicationName}";
 "How much did I study today in ${applicationName}" = "Quanto ho studiato oggi in ${applicationName}";
 "How long did I study today in ${applicationName}" = "Per quanto tempo ho studiato oggi in ${applicationName}";
 "How much have I studied today in ${applicationName}" = "Quanto ho già studiato oggi in ${applicationName}";
 "What's my study time today in ${applicationName}" = "Qual è il mio tempo di studio di oggi in ${applicationName}";
 "Today's study time in ${applicationName}" = "Il tempo di studio di oggi in ${applicationName}";
 "Study time today in ${applicationName}" = "Tempo di studio oggi in ${applicationName}";
+"My study time today in ${applicationName}" = "Il mio tempo di studio di oggi in ${applicationName}";
+"How long have I studied today in ${applicationName}" = "Quanto tempo ho già studiato oggi in ${applicationName}";
 "How much did I study this week in ${applicationName}" = "Quanto ho studiato questa settimana in ${applicationName}";
 "How long did I study this week in ${applicationName}" = "Per quanto tempo ho studiato questa settimana in ${applicationName}";
 "How much have I studied this week in ${applicationName}" = "Quanto ho già studiato questa settimana in ${applicationName}";
@@ -29,3 +33,4 @@
 "This week's study time in ${applicationName}" = "Il tempo di studio di questa settimana in ${applicationName}";
 "Study time this week in ${applicationName}" = "Tempo di studio questa settimana in ${applicationName}";
 "My weekly study time in ${applicationName}" = "Il mio tempo di studio settimanale in ${applicationName}";
+"How long have I studied this week in ${applicationName}" = "Quanto tempo ho già studiato questa settimana in ${applicationName}";

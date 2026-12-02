@@ -341,7 +341,8 @@ class AppLanguageTests(unittest.TestCase):
 
 
 class SiriPhraseTests(unittest.TestCase):
-    """The spoken trigger phrases of the App Shortcuts (German and English, inline in the provider)."""
+    """The spoken trigger phrases of the App Shortcuts (English, inline in the provider; the other languages are
+    `<lang>.lproj/AppShortcuts.strings`)."""
 
     SHORTCUT = re.compile(r"AppShortcut\(intent: (\w+)\(\), phrases: \[(.*?)\]\)", re.S)
     APP_NAME = BACKSLASH + "(.applicationName)"
@@ -368,13 +369,13 @@ class SiriPhraseTests(unittest.TestCase):
                     self.assertNotIn(phrase.lower(), seen, f"also used by {seen.get(phrase.lower())}")
                 seen[phrase.lower()] = intent
 
-    def test_every_shortcut_has_german_and_english_variants(self):
+    def test_every_shortcut_has_several_english_variants_and_no_german_inline(self):
         english = re.compile(r"^(start|begin|launch|open|what|how|check|show|my|today|this|study)\b", re.I)
         for intent, phrases in self.shortcuts().items():
             with self.subTest(intent=intent):
-                en = [p for p in phrases if english.match(p)]
-                self.assertGreaterEqual(len(en), 4)
-                self.assertGreaterEqual(len(phrases) - len(en), 4)
+                self.assertGreaterEqual(len(phrases), 8)
+                self.assertEqual([], [p for p in phrases if not english.match(p)])
+
 
 class LiveActivityFormatTests(unittest.TestCase):
     """A paused timer shows the frozen remainder in the shape Text(timerInterval:) uses while it runs."""
