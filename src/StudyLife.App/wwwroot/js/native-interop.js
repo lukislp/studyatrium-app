@@ -64,6 +64,13 @@ function focusScrollRegion(id) {
     el.focus({ preventScroll: true });
 }
 
+// Moves keyboard/screen-reader focus to an element that carries tabindex="-1" (the skip link's
+// target, the layouts' <main>).
+function focusElementById(id) {
+    var el = document.getElementById(id);
+    if (el) el.focus();
+}
+
 function scrollElementToBottom(id) {
     var el = document.getElementById(id);
     if (el) el.scrollTop = el.scrollHeight;
@@ -371,6 +378,11 @@ function speakText(text, lang) {
     utterance.lang = lang;
     window.speechSynthesis.speak(utterance);
     return true;
+}
+
+// Stops the browser voice started by speakText (the read-aloud "Stop" button, or a note switch).
+function stopSpeakText() {
+    if (window.speechSynthesis) window.speechSynthesis.cancel();
 }
 
 let _dictationRecorder = null;
