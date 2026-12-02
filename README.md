@@ -84,7 +84,7 @@ CI and releases, never a local build.
 | Passkey login | ✓ (Safari) | ✓ via system browser sheet (see below) |
 | Username + password sign-in (when the server allows it) | ✓ | ✓ directly in the app, no browser sheet (see below) |
 | Lock screen / Dynamic Island focus timer (Live Activity) | ✗ | ✓ (iOS; local updates on any tier, remote push updates while the app is fully closed need paid signing - see below) |
-| Siri/Shortcuts "Open Focus" | ✗ | ✓ (iOS 18 and later, navigates straight to the focus page, also with the app closed; on iOS 16.2 and 17 it opens the app on its start page and Siri says to start the timer there) |
+| Siri/Shortcuts "Open Focus" | ✗ | ✓ (iOS 18 and later, navigates straight to the focus page, also with the app closed; on iOS 16.2 and 17 Siri asks you to open the app) |
 | Siri/Shortcuts streak, today, this week | ✗ | ✓ (iOS, answered from the widget snapshot, also with the app closed; see [Siri and Shortcuts](#siri-and-shortcuts)) |
 | Home screen widget (today's study time, streak) | ✗ | ✓ (iOS/Android) |
 | Share sheet → new note | ✗ | ✓ (share any text from another app directly into a StudyAtrium note) |
@@ -847,7 +847,7 @@ and this week's study time. All four belong to the App Intents extension `app.st
 
 | Shortcut | Intent (`native/ios-intents`) | What it needs | iOS |
 | --- | --- | --- | --- |
-| Open focus timer | `StudyLifeOpenFocusShortcutIntent` (`OpenFocusShortcutIntent.swift`) | iOS 18 and later: opens `studylife://shortcut/focus` through `OpenURLIntent`; `AppDelegate.OpenUrl` routes it to `/focus` like the widget's focus link. Before iOS 18: opens the app on its start page through the helper `StudyLifeOpenAppIntent` (`OpenAppIntent.swift`) | 16.2 and later (the page itself from 18) |
+| Open focus timer | `StudyLifeOpenFocusShortcutIntent` (`OpenFocusShortcutIntent.swift`) | iOS 18 and later: opens `studylife://shortcut/focus` through `OpenURLIntent`; `AppDelegate.OpenUrl` routes it to `/focus` like the widget's focus link. Before iOS 18: Siri only says to open the app | 16.2 and later (the page itself from 18) |
 | Streak, today, this week | `StudyLifeStreakQueryIntent`, `StudyLifeTodayQueryIntent`, `StudyLifeWeekQueryIntent` (`StudyStatsQueryIntents.swift`) | read-only answers from the study snapshot in the App Group; no .NET | 16.2 and later |
 
 - **Why the extension owns them.** When Siri runs an App Shortcut while the app is not running, iOS
@@ -874,15 +874,15 @@ and this week's study time. All four belong to the App Intents extension `app.st
   `some IntentResult & ProvidesDialog & OpensIntent`. With `ProvidesDialog` alone the system speaks the
   dialog and silently ignores the intent passed to `.result(opensIntent:dialog:)`: "Open focus"
   answered and the app stayed closed (device test 2026-12-02, iOS 27).
-- **Open focus timer on older systems.** `OpenURLIntent` exists from iOS 18 on. The provider list stays
-  static (an `if #available` in it does not build with this SDK and is reported to crash or lose
-  phrases), so the shortcut is registered everywhere and the intent checks the version itself
-  (SE-0360, both branches conform to all three protocols): on iOS 18 and later it opens the focus
-  page; on iOS 16.2 and 17 it passes `StudyLifeOpenAppIntent` as `opensIntent`, a small non-discoverable
-  helper (`openAppWhenRun`, not in the provider, `perform()` returns `.result()`) that only brings the app
-  to the foreground on its start page, and Siri says "Opening StudyAtrium. Start the focus timer there."
-  The pre-18 branch cannot be device-tested (no device below iOS 18 at hand). The app and the extension
-  keep their minimum versions.
+- **Open focus timer on older systems.** `OpenURLIntent` exists from iOS 18 on, and the SDK has no
+  `.result(opensIntent:dialog:)` below iOS 18.2 (`.result(opensIntent:)` without a dialog exists, but
+  its result is no `ProvidesDialog`; CI 2026-12-02: "only available in iOS 18.2 or newer"). The provider
+  list stays static (an `if #available` in it does not build with this SDK and is reported to crash or
+  lose phrases), so the shortcut is registered everywhere and the intent checks the version itself
+  (SE-0360, both branches conform to all three protocols): on iOS 18 and later it opens the focus page;
+  on iOS 16.2 and 17 it returns a dialog-only result (`FocusHintResult`) and Siri answers "Open
+  StudyAtrium to start the focus timer." without opening the app. That branch cannot be device-tested.
+  The app and the extension keep their minimum versions.
 - **Phrases and languages.** The phrases written in `StudyLifeAppShortcuts.swift` are the English ones
   (the development language of the bundle). Every other language, German included, is
   `<language>.lproj/AppShortcuts.strings` whose keys are exactly those English phrases

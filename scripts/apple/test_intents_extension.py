@@ -20,7 +20,6 @@ INTENTS_DIR = NATIVE / "ios-intents"
 PROJECT = NATIVE / "ios-signing" / "project.yml"
 QUERY_FILE = INTENTS_DIR / "StudyStatsQueryIntents.swift"
 FOCUS_FILE = INTENTS_DIR / "OpenFocusShortcutIntent.swift"
-OPEN_APP_FILE = INTENTS_DIR / "OpenAppIntent.swift"
 EXTENSION_MAIN = INTENTS_DIR / "StudyLifeIntentsExtension.swift"
 SHORTCUTS_FILE = INTENTS_DIR / "StudyLifeAppShortcuts.swift"
 LIVE_ACTIVITY_INTENTS = NATIVE / "ios-liveactivity" / "TimerControlIntent.swift"
@@ -33,7 +32,6 @@ APP_GROUP = "group.app.studylife.mobile"
 SECRET = "APPLE_PROFILE_IOS_INTENTS_BASE64"
 QUERY_INTENTS = ("StudyLifeStreakQueryIntent", "StudyLifeTodayQueryIntent", "StudyLifeWeekQueryIntent")
 FOCUS_INTENT = "StudyLifeOpenFocusShortcutIntent"
-OPEN_APP_INTENT = "StudyLifeOpenAppIntent"
 SHORTCUT_INTENTS = (FOCUS_INTENT,) + QUERY_INTENTS
 
 
@@ -151,27 +149,18 @@ class IntentPlacementTests(unittest.TestCase):
         self.assertNotIn("openAppWhenRun", code)
         self.assertNotIn("StudyLifeTimerIntentHub", code)
 
-    def test_open_focus_opens_the_app_through_the_helper_before_ios_18(self):
+    def test_open_focus_answers_with_a_hint_before_ios_18(self):
+        # `.result(opensIntent:dialog:)` is only available from iOS 18.2 (CI 2026-12-02), so the old systems
+        # get a dialog-only result that still fits the one declared type.
         code = swift_without_comments(FOCUS_FILE)
+        self.assertRegex(code, r"\} else \{\s*return FocusHintResult\(\)\s*\}")
         self.assertRegex(
             code,
-            rf"\}} else \{{\s*return \.result\(\s*opensIntent: {OPEN_APP_INTENT}\(\),\s*"
-            r'dialog: "Opening StudyAtrium\. Start the focus timer there\."',
+            r"private struct FocusHintResult: IntentResult, ProvidesDialog, OpensIntent \{[\s\S]*?"
+            r'var dialog: IntentDialog \{ "Open StudyAtrium to start the focus timer\." \}',
         )
-        # The old answer without opensIntent only spoke a hint and left the app closed.
-        self.assertNotIn("Open StudyAtrium to start the focus timer.", read(FOCUS_FILE))
-
-    def test_the_open_app_helper_only_brings_the_app_to_the_front(self):
-        code = swift_without_comments(OPEN_APP_FILE)
-        self.assertIn(f"public struct {OPEN_APP_INTENT}: AppIntent {{", code)
-        self.assertIn("static var openAppWhenRun: Bool = true", code)
-        self.assertIn("static var isDiscoverable: Bool = false", code)
-        self.assertRegex(code, r"func perform\(\) async throws -> some IntentResult \{\s*\.result\(\)\s*\}")
-        self.assertNotIn("URL", code)
-        # Not a shortcut: neither listed in the provider nor declared anywhere else.
-        self.assertNotIn(OPEN_APP_INTENT, swift_without_comments(SHORTCUTS_FILE))
-        declared = [p for p in NATIVE.rglob("*.swift") if re.search(rf"struct {OPEN_APP_INTENT}\b", swift_without_comments(p))]
-        self.assertEqual(declared, [OPEN_APP_FILE])
+        # The only `.result(opensIntent:dialog:)` call is the iOS 18 one.
+        self.assertEqual(1, code.count(".result("))
 
     def test_the_app_routes_the_focus_url(self):
         delegate = read(ROOT / "src" / "StudyLife.App" / "Platforms" / "iOS" / "AppDelegate.cs")

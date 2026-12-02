@@ -5,18 +5,21 @@ import Foundation
 /// starting happens manually there, no blind-starting a mode).
 ///
 /// It runs in the App Intents extension like every App Shortcut (StudyLifeAppShortcuts.swift), and an
-/// extension may not use openAppWhenRun itself. So it hands the system an intent to run in the app's
-/// place, and the system opens the app with it. That only works when `perform()` DECLARES OpensIntent in
-/// its result type: with `some IntentResult & ProvidesDialog` alone the system speaks the dialog and
+/// extension may not use openAppWhenRun itself. So it hands the system an intent to run in its place,
+/// and the system opens the app with it. That only works when `perform()` DECLARES OpensIntent in its
+/// result type: with `some IntentResult & ProvidesDialog` alone the system speaks the dialog and
 /// silently ignores the intent passed to `.result(opensIntent:dialog:)` (device test 2026-12-02, iOS 27:
 /// Siri answered, the app stayed closed).
 ///
-/// - iOS 18 and later: OpenURLIntent opens studylife://shortcut/focus, the same link as the widget's
-///   focus button and the home screen quick action. AppDelegate.OpenUrl routes it to /focus
-///   (DeepLinkService buffers it until the web view is ready).
-/// - Before iOS 18 OpenURLIntent does not exist. StudyLifeOpenAppIntent (OpenAppIntent.swift) brings the
-///   app to the foreground on its start page instead and Siri tells the user to start the timer there.
-///   This branch cannot be device-tested (no device below iOS 18 at hand).
+/// iOS 18 and later: OpenURLIntent opens studylife://shortcut/focus, the same link as the widget's focus
+/// button and the home screen quick action. AppDelegate.OpenUrl routes it to /focus (DeepLinkService
+/// buffers it until the web view is ready).
+///
+/// Before iOS 18 OpenURLIntent does not exist, and the SDK has no `.result(opensIntent:dialog:)` below
+/// iOS 18.2 (CI 2026-12-02: "only available in iOS 18.2 or newer"; `.result(opensIntent:)` without a
+/// dialog is available, but then the result is not a ProvidesDialog). So the old systems get
+/// FocusHintResult: a dialog that tells the user to open the app. It conforms to OpensIntent to fit the
+/// one declared type, but opens nothing. This branch cannot be device-tested.
 ///
 /// The shortcut is still registered on every system (owner decision 2026-12-02): an `if #available`
 /// inside the AppShortcutsProvider breaks the build with this SDK and is reported to crash or lose
@@ -38,10 +41,13 @@ public struct StudyLifeOpenFocusShortcutIntent: AppIntent {
                 dialog: "Opening the focus timer in StudyAtrium."
             )
         } else {
-            return .result(
-                opensIntent: StudyLifeOpenAppIntent(),
-                dialog: "Opening StudyAtrium. Start the focus timer there."
-            )
+            return FocusHintResult()
         }
     }
+}
+
+/// The answer on systems before iOS 18: only the spoken hint (see above).
+private struct FocusHintResult: IntentResult, ProvidesDialog, OpensIntent {
+    var value: String? { nil }
+    var dialog: IntentDialog { "Open StudyAtrium to start the focus timer." }
 }

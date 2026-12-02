@@ -931,157 +931,157 @@
         }
       }
     },
-    "Open StudyAtrium": {
+    "Open StudyAtrium to start the focus timer.": {
       "extractionState": "manual",
       "localizations": {
         "bg": {
           "stringUnit": {
             "state": "translated",
-            "value": "Отвори StudyAtrium"
+            "value": "Отвори StudyAtrium, за да стартираш таймера за фокус."
           }
         },
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Otevřít StudyAtrium"
+            "value": "Otevři StudyAtrium a spusť časovač soustředění."
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Åbn StudyAtrium"
+            "value": "Åbn StudyAtrium for at starte fokustimeren."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "StudyAtrium öffnen"
+            "value": "Öffne StudyAtrium, um den Fokus-Timer zu starten."
           }
         },
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Άνοιγμα του StudyAtrium"
+            "value": "Άνοιξε το StudyAtrium για να ξεκινήσεις το χρονόμετρο συγκέντρωσης."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Abrir StudyAtrium"
+            "value": "Abre StudyAtrium para iniciar el temporizador de enfoque."
           }
         },
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ava StudyAtrium"
+            "value": "Ava StudyAtrium, et fookustaimer käivitada."
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Avaa StudyAtrium"
+            "value": "Avaa StudyAtrium käynnistääksesi fokusajastimen."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ouvrir StudyAtrium"
+            "value": "Ouvre StudyAtrium pour démarrer le minuteur de focus."
           }
         },
         "ga": {
           "stringUnit": {
             "state": "translated",
-            "value": "Oscail StudyAtrium"
+            "value": "Oscail StudyAtrium chun an t-amadóir fócais a thosú."
           }
         },
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Otvori StudyAtrium"
+            "value": "Otvori StudyAtrium da pokreneš mjerač fokusa."
           }
         },
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "StudyAtrium megnyitása"
+            "value": "Nyisd meg a StudyAtriumot a fókuszidőzítő indításához."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apri StudyAtrium"
+            "value": "Apri StudyAtrium per avviare il timer di focus."
           }
         },
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Atidaryti StudyAtrium"
+            "value": "Atidaryk StudyAtrium, kad paleistum fokuso laikmatį."
           }
         },
         "lv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Atvērt StudyAtrium"
+            "value": "Atver StudyAtrium, lai palaistu fokusa taimeri."
           }
         },
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Iftaħ StudyAtrium"
+            "value": "Iftaħ StudyAtrium biex tibda t-timer tal-fokus."
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Open StudyAtrium"
+            "value": "Open StudyAtrium om de focustimer te starten."
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Otwórz StudyAtrium"
+            "value": "Otwórz StudyAtrium, aby uruchomić timer skupienia."
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Abrir o StudyAtrium"
+            "value": "Abre o StudyAtrium para iniciar o temporizador de foco."
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deschide StudyAtrium"
+            "value": "Deschide StudyAtrium pentru a porni cronometrul de focus."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Открыть StudyAtrium"
+            "value": "Открой StudyAtrium, чтобы запустить таймер фокуса."
           }
         },
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Otvoriť StudyAtrium"
+            "value": "Otvor StudyAtrium a spusti časovač fokusu."
           }
         },
         "sl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Odpri StudyAtrium"
+            "value": "Odpri StudyAtrium, da zaženeš časovnik fokusa."
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Öppna StudyAtrium"
+            "value": "Öppna StudyAtrium för att starta fokustimern."
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Відкрити StudyAtrium"
+            "value": "Відкрий StudyAtrium, щоб запустити таймер фокусу."
           }
         }
       }
@@ -1237,161 +1237,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Відкрити таймер фокусу"
-          }
-        }
-      }
-    },
-    "Opening StudyAtrium. Start the focus timer there.": {
-      "extractionState": "manual",
-      "localizations": {
-        "bg": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Отварям StudyAtrium. Стартирай таймера за фокус там."
-          }
-        },
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Otevírám StudyAtrium. Časovač soustředění spusť tam."
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Åbner StudyAtrium. Start fokustimeren der."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ich öffne StudyAtrium. Starte dort den Fokus-Timer."
-          }
-        },
-        "el": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ανοίγω το StudyAtrium. Ξεκίνα εκεί το χρονόμετρο συγκέντρωσης."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Abriendo StudyAtrium. Inicia allí el temporizador de enfoque."
-          }
-        },
-        "et": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Avan StudyAtrium. Käivita fookusetaimer seal."
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Avaan StudyAtriumin. Käynnistä fokusajastin siellä."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "J'ouvre StudyAtrium. Démarre le minuteur de focus là-bas."
-          }
-        },
-        "ga": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ag oscailt StudyAtrium. Tosaigh an t-amadóir fócais ansin."
-          }
-        },
-        "hr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Otvaram StudyAtrium. Pokreni mjerač fokusa tamo."
-          }
-        },
-        "hu": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Megnyitom a StudyAtriumot. Ott indítsd el a fókuszidőzítőt."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Apro StudyAtrium. Avvia lì il timer di focus."
-          }
-        },
-        "lt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Atidarau StudyAtrium. Fokuso laikmatį paleisk ten."
-          }
-        },
-        "lv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Atveru StudyAtrium. Tur palaid fokusa taimeri."
-          }
-        },
-        "mt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Qed niftaħ StudyAtrium. Ibda t-timer tal-fokus hemm."
-          }
-        },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ik open StudyAtrium. Start daar de focustimer."
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Otwieram StudyAtrium. Uruchom tam licznik skupienia."
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A abrir o StudyAtrium. Inicia lá o temporizador de foco."
-          }
-        },
-        "ro": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Deschid StudyAtrium. Pornește acolo cronometrul de concentrare."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Открываю StudyAtrium. Запусти там таймер фокуса."
-          }
-        },
-        "sk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Otváram StudyAtrium. Časovač sústredenia spusti tam."
-          }
-        },
-        "sl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Odpiram StudyAtrium. Tam zaženi časovnik osredotočenosti."
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Öppnar StudyAtrium. Starta fokustimern där."
-          }
-        },
-        "uk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Відкриваю StudyAtrium. Запусти там таймер фокусу."
           }
         }
       }
