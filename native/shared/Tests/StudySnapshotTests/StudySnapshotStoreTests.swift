@@ -89,7 +89,7 @@ final class StudySnapshotStoreTests: XCTestCase {
     func testAnUnreadableDayLeavesTheCountersAlone() throws {
         var snapshot = try raw()
         snapshot.day = "02.12.2026"
-        let rolled = snapshot.rolledOver(to: noon("2026-12-07"), calendar: Self.calendar)
+        let rolled = try snapshot.rolledOver(to: noon("2026-12-07"), calendar: Self.calendar)
         XCTAssertEqual(rolled.todayMinutes, 95)
         XCTAssertEqual(rolled.weekMinutes, 260)
     }
