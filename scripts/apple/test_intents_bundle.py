@@ -132,7 +132,7 @@ class OwnershipTests(BundleFixture):
         self.assertTrue(any("both declare" in p for p in self.problems()))
 
     def test_the_expected_shortcuts_must_all_be_there(self):
-        # An "if #available" shortcut that the metadata lost would show up here.
+        # A shortcut that the metadata lost would show up here.
         self.make_app()
         self.add_extension(shortcuts=QUERIES)
         self.assertEqual(

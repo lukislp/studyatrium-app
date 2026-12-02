@@ -8,9 +8,12 @@ import Foundation
 /// extension may not use openAppWhenRun. So it hands the app the same link as the widget's focus button
 /// and the home screen quick action: OpenURLIntent opens studylife://shortcut/focus, which
 /// AppDelegate.OpenUrl routes to /focus (DeepLinkService buffers it until the web view is ready).
-/// OpenURLIntent exists from iOS 18 on; on older systems the provider leaves this shortcut out and
-/// the three queries still work.
-@available(iOS 18.0, *)
+///
+/// OpenURLIntent exists from iOS 18 on. The shortcut is still registered on every system (owner
+/// decision 2026-12-02): an `if #available` inside the AppShortcutsProvider breaks the build with this
+/// SDK and is reported to crash or lose phrases at runtime, so the availability check lives here
+/// instead (SE-0360, opaque result types with limited availability). Before iOS 18, Siri answers
+/// with a hint to open the app.
 public struct StudyLifeOpenFocusShortcutIntent: AppIntent {
     public static var title: LocalizedStringResource = "Open focus timer"
     public static var description = IntentDescription("Opens the focus page of StudyAtrium.")
@@ -20,7 +23,14 @@ public struct StudyLifeOpenFocusShortcutIntent: AppIntent {
 
     public init() {}
 
-    public func perform() async throws -> some IntentResult & OpensIntent {
-        .result(opensIntent: OpenURLIntent(Self.focusURL))
+    public func perform() async throws -> some IntentResult & ProvidesDialog {
+        if #available(iOS 18.0, *) {
+            return .result(
+                opensIntent: OpenURLIntent(Self.focusURL),
+                dialog: "Opening the focus timer in StudyAtrium."
+            )
+        } else {
+            return .result(dialog: "Open StudyAtrium to start the focus timer.")
+        }
     }
 }

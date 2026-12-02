@@ -132,12 +132,20 @@ class IntentPlacementTests(unittest.TestCase):
 
     def test_open_focus_opens_the_app_through_its_url_on_ios_18(self):
         code = swift_without_comments(FOCUS_FILE)
-        self.assertRegex(code, rf"@available\(iOS 18\.0, \*\)\s*public struct {FOCUS_INTENT}: AppIntent \{{")
+        # Registered on every system: the intent itself is not limited to iOS 18.
+        self.assertIn(f"public struct {FOCUS_INTENT}: AppIntent {{", code)
+        self.assertNotRegex(code, rf"@available\([^)]*\)\s*public struct {FOCUS_INTENT}")
         self.assertIn('URL(string: "studylife://shortcut/focus")!', read(FOCUS_FILE))
-        self.assertIn("OpensIntent", code)
-        self.assertIn(".result(opensIntent: OpenURLIntent(Self.focusURL))", code)
+        self.assertRegex(
+            code,
+            r"if #available\(iOS 18\.0, \*\) \{\s*return \.result\(\s*opensIntent: OpenURLIntent\(Self\.focusURL\),",
+        )
         self.assertNotIn("openAppWhenRun", code)
         self.assertNotIn("StudyLifeTimerIntentHub", code)
+
+    def test_open_focus_answers_with_a_hint_before_ios_18(self):
+        code = swift_without_comments(FOCUS_FILE)
+        self.assertRegex(code, r'\} else \{\s*return \.result\(dialog: "Open StudyAtrium to start the focus timer\."\)')
 
     def test_the_app_routes_the_focus_url(self):
         delegate = read(ROOT / "src" / "StudyLife.App" / "Platforms" / "iOS" / "AppDelegate.cs")
@@ -160,12 +168,13 @@ class IntentPlacementTests(unittest.TestCase):
         listed = re.findall(r"AppShortcut\(intent: (\w+)\(\)", read(SHORTCUTS_FILE))
         self.assertEqual(sorted(listed), sorted(SHORTCUT_INTENTS))
 
-    def test_only_the_focus_shortcut_needs_ios_18(self):
+    def test_the_provider_list_is_static(self):
+        # An `if #available` in the AppShortcutsProvider does not build with this SDK (CI 2026-12-02:
+        # "cannot pass array of type '[AppShortcut]' as variadic arguments") and is reported to crash or
+        # lose phrases at runtime. The focus intent checks the system version itself.
         code = swift_without_comments(SHORTCUTS_FILE)
-        gated = re.search(r"if #available\(iOS 18\.0, \*\) \{\s*AppShortcut\(intent: (\w+)\(\)", code)
-        self.assertIsNotNone(gated, "the focus shortcut must be gated with if #available(iOS 18.0, *)")
-        self.assertEqual(gated.group(1), FOCUS_INTENT)
-        self.assertEqual(code.count("#available"), 1)
+        self.assertNotIn("#available", code)
+        self.assertNotIn("@available", code)
 
     def test_every_shortcut_intent_is_declared_in_the_extension_folder_only(self):
         for intent in SHORTCUT_INTENTS:

@@ -14,31 +14,30 @@ import AppIntents
 /// in the same place you define the app intents that those shortcuts use."
 ///
 /// The phrases of the Siri languages besides German and English are <lang>.lproj/AppShortcuts.strings
-/// next to this file, in the same bundle. "Open focus timer" needs OpenURLIntent (iOS 18); on older
-/// systems the three queries are the shortcuts.
+/// next to this file, in the same bundle. The list is static on purpose, with no `if #available`:
+/// "Open focus timer" is registered on every system and decides inside its intent what it can do
+/// (OpenFocusShortcutIntent.swift).
 public struct StudyLifeAppShortcuts: AppShortcutsProvider {
     public static var appShortcuts: [AppShortcut] {
-        if #available(iOS 18.0, *) {
-            AppShortcut(intent: StudyLifeOpenFocusShortcutIntent(), phrases: [
-                "Starte Fokus-Timer in \(.applicationName)",
-                "Fokus in \(.applicationName) starten",
-                "Öffne den Fokus-Timer in \(.applicationName)",
-                "Starte Fokus in \(.applicationName)",
-                "Starte die Lernzeit in \(.applicationName)",
-                "Lernzeit in \(.applicationName) starten",
-                "Starte einen Timer in \(.applicationName)",
-                "Öffne Fokus in \(.applicationName)",
-                "Öffne die Lernzeit in \(.applicationName)",
-                "Start focus timer in \(.applicationName)",
-                "Start focus in \(.applicationName)",
-                "Begin focus in \(.applicationName)",
-                "Launch focus timer in \(.applicationName)",
-                "Open focus in \(.applicationName)",
-                "Open focus timer in \(.applicationName)",
-                "Start a focus session in \(.applicationName)",
-                "Start studying in \(.applicationName)",
-            ])
-        }
+        AppShortcut(intent: StudyLifeOpenFocusShortcutIntent(), phrases: [
+            "Starte Fokus-Timer in \(.applicationName)",
+            "Fokus in \(.applicationName) starten",
+            "Öffne den Fokus-Timer in \(.applicationName)",
+            "Starte Fokus in \(.applicationName)",
+            "Starte die Lernzeit in \(.applicationName)",
+            "Lernzeit in \(.applicationName) starten",
+            "Starte einen Timer in \(.applicationName)",
+            "Öffne Fokus in \(.applicationName)",
+            "Öffne die Lernzeit in \(.applicationName)",
+            "Start focus timer in \(.applicationName)",
+            "Start focus in \(.applicationName)",
+            "Begin focus in \(.applicationName)",
+            "Launch focus timer in \(.applicationName)",
+            "Open focus in \(.applicationName)",
+            "Open focus timer in \(.applicationName)",
+            "Start a focus session in \(.applicationName)",
+            "Start studying in \(.applicationName)",
+        ])
         AppShortcut(intent: StudyLifeStreakQueryIntent(), phrases: [
             "Wie ist meine Lernserie in \(.applicationName)",
             "Wie lang ist meine Serie in \(.applicationName)",

@@ -84,7 +84,7 @@ CI and releases, never a local build.
 | Passkey login | ✓ (Safari) | ✓ via system browser sheet (see below) |
 | Username + password sign-in (when the server allows it) | ✓ | ✓ directly in the app, no browser sheet (see below) |
 | Lock screen / Dynamic Island focus timer (Live Activity) | ✗ | ✓ (iOS; local updates on any tier, remote push updates while the app is fully closed need paid signing - see below) |
-| Siri/Shortcuts "Open Focus" | ✗ | ✓ (iOS 18 and later, navigates straight to the focus page, also with the app closed) |
+| Siri/Shortcuts "Open Focus" | ✗ | ✓ (iOS 18 and later, navigates straight to the focus page, also with the app closed; on iOS 16.2 and 17 Siri asks you to open the app) |
 | Siri/Shortcuts streak, today, this week | ✗ | ✓ (iOS, answered from the widget snapshot, also with the app closed; see [Siri and Shortcuts](#siri-and-shortcuts)) |
 | Home screen widget (today's study time, streak) | ✗ | ✓ (iOS/Android) |
 | Share sheet → new note | ✗ | ✓ (share any text from another app directly into a StudyAtrium note) |
@@ -871,9 +871,11 @@ and this week's study time. All four belong to the App Intents extension `app.st
   file list in `scripts/build-ios-ipa.sh` hold only the Live Activity buttons (`TimerControlIntent.swift`,
   which run in the app). The app's former `StudyLifeOpenFocusIntent` (`openAppWhenRun`, which an
   extension may not use) and its .NET hand-over are gone; Siri was its only caller.
-- **Open focus timer on older systems.** `OpenURLIntent` exists from iOS 18 on, so the provider adds
-  that shortcut inside `if #available(iOS 18.0, *)`; on iOS 16.2 and 17 the three queries are the
-  shortcuts. The app and the extension keep their minimum versions.
+- **Open focus timer on older systems.** `OpenURLIntent` exists from iOS 18 on. The provider list stays
+  static (an `if #available` in it does not build with this SDK and is reported to crash or lose
+  phrases), so the shortcut is registered everywhere and the intent checks the version itself: on
+  iOS 18 and later it opens the focus page, on iOS 16.2 and 17 Siri answers "Open StudyAtrium to start
+  the focus timer." The app and the extension keep their minimum versions.
 - **Data.** The queries read `widget-snapshot.json` from `group.app.studylife.mobile` with the one
   snapshot reader the widgets use too (`native/shared/Sources/StudySnapshot/StudySnapshotStore.swift`,
   day and week rollover included). The app writes it on every app contact (`Services/HomeWidgetSnapshot.cs`;

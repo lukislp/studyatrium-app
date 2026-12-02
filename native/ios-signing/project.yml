@@ -121,8 +121,8 @@ targets:
   # Apple (WWDC23 "Explore enhancements to App Intents"): with App Shortcuts in the main app bundle
   # "your app is always launched in the background when an App Shortcut is run. Now you can define
   # your App Shortcuts in an App Intents extension."
-  # The streak/today/week queries answer from the App Group snapshot; "Open focus timer" (iOS 18+)
-  # opens studylife://shortcut/focus through OpenURLIntent. Pure Swift. An ExtensionKit extension
+  # The streak/today/week queries answer from the App Group snapshot; "Open focus timer" opens
+  # studylife://shortcut/focus through OpenURLIntent on iOS 18+ (a spoken hint before that). Pure Swift. An ExtensionKit extension
   # (Xcode's "App Intents Extension" template), so it lands in StudyLifeShell.app/Extensions/, not
   # PlugIns/.
   StudyLifeIntentsShell:
