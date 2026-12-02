@@ -72,7 +72,7 @@ private struct UpcomingSessionLockScreenView: View {
             }
             Spacer()
             if isStale {
-                Text("Jetzt").font(.system(size: 24, weight: .light)).foregroundStyle(fgMuted)
+                Text("Now").font(.system(size: 24, weight: .light)).foregroundStyle(fgMuted)
             } else {
                 Text(timerInterval: Date.now...max(Date.now, state.startsAt), countsDown: true)
                     .font(.system(size: 32, weight: .light).monospacedDigit())

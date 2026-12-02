@@ -1,3 +1,26 @@
+/* Translations of the App Intents (Siri, Shortcuts) strings that run in the app process. English is the key and
+   the development language, so it needs no file. Keep in step with
+   native/ios-liveactivity/Widget/Localizable.xcstrings and native/ios-intents/Localizable.xcstrings
+   (scripts/apple/test_localization.py checks it). */
+"%lld hours and %lld minutes" = "%lld t %lld min";
+"%lld minutes" = "%lld min";
+"Ask for study streak" = "Spørg om studieserie";
+"Ask for today's study time" = "Spørg om dagens studietid";
+"Ask for weekly study time" = "Spørg om ugens studietid";
+"I could not fetch your data right now. Open StudyAtrium once and it will be up to date." = "Jeg kunne ikke hente dine data lige nu. Åbn StudyAtrium én gang, så er de opdateret.";
+"Open focus timer" = "Åbn fokustimer";
+"Opens the focus page of StudyAtrium." = "Åbner fokussiden i StudyAtrium.";
+"Pause or resume focus timer" = "Sæt fokustimeren på pause eller genoptag den";
+"Tells you how much you have studied in StudyAtrium this week." = "Fortæller dig, hvor meget du har studeret i StudyAtrium i denne uge.";
+"Tells you how much you have studied in StudyAtrium today." = "Fortæller dig, hvor meget du har studeret i StudyAtrium i dag.";
+"Tells you your current study streak in StudyAtrium." = "Fortæller dig din nuværende studieserie i StudyAtrium.";
+"You currently have no study streak in StudyAtrium." = "Du har ingen studieserie i StudyAtrium lige nu.";
+"You have not studied in StudyAtrium this week yet." = "Du har ikke studeret i StudyAtrium i denne uge endnu.";
+"You have not studied in StudyAtrium today yet." = "Du har ikke studeret i StudyAtrium i dag endnu.";
+"You studied %@ in StudyAtrium this week." = "Du har studeret %@ i StudyAtrium i denne uge.";
+"You studied %@ in StudyAtrium today." = "Du har studeret %@ i StudyAtrium i dag.";
+"Your study streak in StudyAtrium is %lld days." = "Din studieserie i StudyAtrium, i dage: %lld.";
+"Your study streak in StudyAtrium is 1 day." = "Din studieserie i StudyAtrium er på 1 dag.";
 /* Fallback text of a push notification the app could not decrypt (see README, localisation). */
 "push.fallback.title" = "StudyAtrium";
 "push.fallback.body" = "Du har en ny notifikation.";

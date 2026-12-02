@@ -1,3 +1,26 @@
+/* Translations of the App Intents (Siri, Shortcuts) strings that run in the app process. English is the key and
+   the development language, so it needs no file. Keep in step with
+   native/ios-liveactivity/Widget/Localizable.xcstrings and native/ios-intents/Localizable.xcstrings
+   (scripts/apple/test_localization.py checks it). */
+"%lld hours and %lld minutes" = "%lld h %lld min";
+"%lld minutes" = "%lld min";
+"Ask for study streak" = "Kysy opiskeluputkea";
+"Ask for today's study time" = "Kysy tämän päivän opiskeluaikaa";
+"Ask for weekly study time" = "Kysy viikon opiskeluaikaa";
+"I could not fetch your data right now. Open StudyAtrium once and it will be up to date." = "En voinut hakea tietojasi juuri nyt. Avaa StudyAtrium kerran, niin ne päivittyvät.";
+"Open focus timer" = "Avaa fokusajastin";
+"Opens the focus page of StudyAtrium." = "Avaa StudyAtriumin fokussivun.";
+"Pause or resume focus timer" = "Keskeytä tai jatka fokusajastinta";
+"Tells you how much you have studied in StudyAtrium this week." = "Kertoo, kuinka paljon olet opiskellut StudyAtriumissa tällä viikolla.";
+"Tells you how much you have studied in StudyAtrium today." = "Kertoo, kuinka paljon olet opiskellut StudyAtriumissa tänään.";
+"Tells you your current study streak in StudyAtrium." = "Kertoo nykyisen opiskeluputkesi StudyAtriumissa.";
+"You currently have no study streak in StudyAtrium." = "Sinulla ei ole tällä hetkellä opiskeluputkea StudyAtriumissa.";
+"You have not studied in StudyAtrium this week yet." = "Et ole vielä opiskellut StudyAtriumissa tällä viikolla.";
+"You have not studied in StudyAtrium today yet." = "Et ole vielä opiskellut StudyAtriumissa tänään.";
+"You studied %@ in StudyAtrium this week." = "Olet opiskellut tällä viikolla StudyAtriumissa %@.";
+"You studied %@ in StudyAtrium today." = "Olet opiskellut tänään StudyAtriumissa %@.";
+"Your study streak in StudyAtrium is %lld days." = "Opiskeluputkesi StudyAtriumissa päivinä: %lld.";
+"Your study streak in StudyAtrium is 1 day." = "Opiskeluputkesi StudyAtriumissa on 1 päivä.";
 /* Fallback text of a push notification the app could not decrypt (see README, localisation). */
 "push.fallback.title" = "StudyAtrium";
 "push.fallback.body" = "Sinulla on uusi ilmoitus.";

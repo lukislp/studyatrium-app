@@ -1,3 +1,26 @@
+/* Translations of the App Intents (Siri, Shortcuts) strings that run in the app process. English is the key and
+   the development language, so it needs no file. Keep in step with
+   native/ios-liveactivity/Widget/Localizable.xcstrings and native/ios-intents/Localizable.xcstrings
+   (scripts/apple/test_localization.py checks it). */
+"%lld hours and %lld minutes" = "%lld год %lld хв";
+"%lld minutes" = "%lld хв";
+"Ask for study streak" = "Запитати про серію навчання";
+"Ask for today's study time" = "Запитати про сьогоднішній час навчання";
+"Ask for weekly study time" = "Запитати про тижневий час навчання";
+"I could not fetch your data right now. Open StudyAtrium once and it will be up to date." = "Зараз не вдалося отримати твої дані. Відкрий StudyAtrium один раз, і вони оновляться.";
+"Open focus timer" = "Відкрити таймер фокусу";
+"Opens the focus page of StudyAtrium." = "Відкриває сторінку фокусу в StudyAtrium.";
+"Pause or resume focus timer" = "Призупинити або продовжити таймер фокусу";
+"Tells you how much you have studied in StudyAtrium this week." = "Розповідає, скільки ти навчався в StudyAtrium цього тижня.";
+"Tells you how much you have studied in StudyAtrium today." = "Розповідає, скільки ти навчався в StudyAtrium сьогодні.";
+"Tells you your current study streak in StudyAtrium." = "Розповідає твою поточну серію навчання в StudyAtrium.";
+"You currently have no study streak in StudyAtrium." = "Зараз у тебе немає серії навчання в StudyAtrium.";
+"You have not studied in StudyAtrium this week yet." = "Цього тижня ти ще не навчався в StudyAtrium.";
+"You have not studied in StudyAtrium today yet." = "Сьогодні ти ще не навчався в StudyAtrium.";
+"You studied %@ in StudyAtrium this week." = "Цього тижня ти навчався в StudyAtrium: %@.";
+"You studied %@ in StudyAtrium today." = "Сьогодні ти навчався в StudyAtrium: %@.";
+"Your study streak in StudyAtrium is %lld days." = "Твоя серія навчання в StudyAtrium, у днях: %lld.";
+"Your study streak in StudyAtrium is 1 day." = "Твоя серія навчання в StudyAtrium — 1 день.";
 /* Fallback text of a push notification the app could not decrypt (see README, localisation). */
 "push.fallback.title" = "StudyAtrium";
 "push.fallback.body" = "У вас нове сповіщення.";

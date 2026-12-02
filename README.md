@@ -952,14 +952,15 @@ codes, and the handler's behaviour on a real network.
 ### Push relay registration
 
 The iOS app registers its device with the push relay for the user's server, **when that server asks
-for it**, and hands the result to the server. The direct Apple registration
-(`api/push/subscribe-apns`, `NativePush.RegisterAsync`) stays exactly as it is (owner decision
-2026-12-01): the server uses it for the push types it does not send through the relay yet and as the
-fallback when the relay provably did not deliver.
+for it**, and hands the result to the server. The relay is the only way iOS pushes reach
+the device: the app no longer posts its APNs device token to the server (`api/push/subscribe-apns`
+is not called any more; proposal 2026-12-01, owner to confirm). The relay is on by default on every
+server, so without it (the operator switched it off) the device gets no server pushes; the app's own
+local reminders still work.
 
 **When.** `NativePush.RegisterAsync` (called by the shared client's `NotificationService`, at every
-signed-in start and when the user turns notifications on) does the direct registration first, then
-starts `RelayEnrollment.RunAsync` (`src/StudyLife.App.Core/Relay/RelayEnrollment.cs`) in the
+signed-in start and when the user turns notifications on) asks iOS for the device token (the relay
+registration needs it; nothing is sent to the server with it) and then starts `RelayEnrollment.RunAsync` (`src/StudyLife.App.Core/Relay/RelayEnrollment.cs`) in the
 background: not awaited, at most 60 seconds, one run at a time, it never throws and shows nothing.
 Every outcome other than success is silent; no telemetry event is sent for it (the README's telemetry
 list declares none, so none is added). The gates, each of which ends the run quietly:
@@ -970,7 +971,7 @@ list declares none, so none is added). The gates, each of which ends the run qui
 | App Attest available | `IDeviceAttestation.IsSupported` (simulator, a build without the entitlement, a device without App Attest: no) | nothing (owner decision 2026-11-30) |
 | The server's `GET api/system/capabilities` has a `pushRelay` block with `enabled: true`, `contract: "relay.v1"`, `appId` equal to the compiled-in `studyatrium` and a well-formed `serverId` | `RelayOfferRules` | nothing: a self-hosted server without the block (or an older one) gets exactly the app it got before |
 | `types` lists `alert` | `RelayOfferRules` | nothing |
-| The process holds an APNs token | `ApnsPushTokenSource` (the token the direct registration just used) | nothing |
+| The process holds an APNs token | `ApnsPushTokenSource` (the token `NativePush.RegisterAsync` just fetched) | nothing |
 
 Then `DeviceRegistration.RunAsync` runs with the server's `serverId`, the token, environment
 `production` and the types `alert`, plus `liveactivity` when the server lists it (never
@@ -980,8 +981,7 @@ user signed in in this process (`AppRoot` watches the session store once the sto
 restored), `AppStart` until the first ticket of the process, `Check` after that.
 
 **Hand-over.** A ticket (new, renewed, or the one the device holds) goes to the server with
-`PUT api/push/relay-registration` through the session client, with the device name the direct
-registration uses. Whether the server already holds it is a non-secret marker in the app's
+`PUT api/push/relay-registration` through the session client, with the device name. Whether the server already holds it is a non-secret marker in the app's
 preferences: a SHA-256 digest of server id, ticket, expiry, device reference and content key id
 (`RelayHandOverMarker`; nothing secret is stored in a new place). It is set to "pending" before the
 request and to "done" after a success; any other state sends the hand-over again at the next run
@@ -992,13 +992,34 @@ them for the time the relay named; leaving and the next start lift both.
 
 | Path | Server copy | Device copy |
 | --- | --- | --- |
-| Manual sign-out | `DELETE api/push/relay-registration` in the before-sign-out chain (`BeforeSignOutHandler` in `MauiProgram`, after the push unregistration and the Live Activity token, five seconds, best effort), sent when the marker says the server may hold one | `RelayLeaving.LeaveAsync` in `NativeLocalCopies.WipeAsync` (first step): stops a run in progress, deletes the marker, then the content key and the ticket |
+| Manual sign-out | `DELETE api/push/relay-registration` in the before-sign-out chain (`BeforeSignOutHandler` in `MauiProgram`, after the cleanup of a legacy direct subscription and the Live Activity token, five seconds, best effort), sent when the marker says the server may hold one | `RelayLeaving.LeaveAsync` in `NativeLocalCopies.WipeAsync` (first step): stops a run in progress, deletes the marker, then the content key and the ticket |
 | Server switch | the same request: `ServerHandOver` signs out on the old server through the same chain | the same wipe (`ClearSession` and `WipeLocalCopies`) |
 | Account deletion | the server deletes the account with its devices' data | the same wipe (`NativeAppAuth.AccountDeletedAsync`) |
 | Session the server revoked or expired | no request can succeed any more; the server deletes the copy with the session | the same wipe (the client's logged-out hook) |
 
 The next sign-in then registers from the start: a new attested key and a new content key. An alert
 that arrives after leaving cannot be decrypted and shows the fallback text.
+
+**Legacy direct subscription.** Older app versions posted the device token to `api/push/subscribe-apns`.
+Nothing creates that row any more, but a server may still hold one from an earlier install. So the
+before-sign-out chain and the server hand-over keep their `api/push/unsubscribe-apns` call (`NativePush.
+CreateSignOutUnregistration`, `UnregisterAsync`): it deletes such a row and is a no-op on the server when
+there is none. Live Activity push tokens are not part of this; they keep their own flow
+(`PUT`/`DELETE api/timerstate/liveactivity-token`). `NativePush.GetEndpointHashAsync` (the shared
+client's "this device" mark in the device list, a hash of that direct subscription) now answers null,
+the documented "no token" answer: the list marks no device, because this device has no row in it.
+
+**Status report.** `NativePush.GetRelayStatusAsync` feeds the shared client's "Connected services"
+card (it needs the studylife release that introduced `INativePush.GetRelayStatusAsync`, pinned in
+`studylife.version`). It is read-only and never starts a registration. The rules are
+`RelayDeviceStatusRules` in the Core: the result of the last run of the process (`RelayRuns.LastResult`)
+maps `HandedOver` and `AlreadyHandedOver` to Registered; `HandOverFailed`, `NoToken`, `Busy`,
+`Stopped` and no run yet to Pending; `NotRegistered` and `Paused` to Failed; `NotOffered` to
+NotOffered; `DeviceNotSupported` and a build without the push entitlement to DeviceNotSupported. With
+no run yet, a confirmed marker from an earlier run reads as Registered. For Registered the card shows
+the time of the hand-over the server confirmed: it is stored in the preferences key
+`relay.handover.confirmed-at` (Unix seconds) next to the marker, written just before the marker is set
+to "done", and deleted together with it (sign-out, server switch, account deletion).
 
 **What switches it on.** Nothing in this app: the server decides by announcing the block. Owner
 decision 2026-12-01: from the next server release the relay is **on by default** on every
@@ -1009,7 +1030,7 @@ relay is the standard delivery path for iOS notifications whenever the user's se
 switched it off. A server whose operator switched it off announces no block: the app registers
 nothing with the relay, and that server cannot send notifications to the App Store app through
 the publisher (the app's own local reminders still work). A server older than v3.44.0 lists no
-`types` and passes no gate either; such a server, too, gets exactly the app it got before.
+`types` and passes no gate either; it sends this device no server pushes.
 
 Not verified on a device: none of this has run on an iPhone (App Attest, the keychain through the App
 Group, the relay, the server's endpoints with a real session).
@@ -1104,7 +1125,7 @@ This app implements the studylife repo's client telemetry contract
   (`NativeHealthData.cs`): `kind` (`hrv`/`sleep`/`steps`/`vo2max`), `durationMs` and `result` (`ok` or
   `error`). Nothing derived from Health leaves the device: no authorization state, no "data / no data"
   signal, no count and no health value.
-- `push` — `registered` (APNs token registration succeeded) / `received` (a notification arrived
+- `push` — `received` (a notification arrived
   while foregrounded, or was tapped) - no push payload content.
 - `error` with `kind: dotnet | js` — unexpected failures the app caught itself (a print dialog
   that could not be shown, a Live Activity that did not come up although the device said it
@@ -1212,7 +1233,7 @@ collected data types, and the required reason APIs the bundle uses:
 | File timestamp | `C617.1` | .NET runtime/BCL baseline ([Microsoft](https://learn.microsoft.com/dotnet/maui/ios/privacy-manifest)); the app's own `File.Exists`/`ReadAllText` in the app container and the App Group inbox |
 | System boot time | `35F9.1` | .NET runtime baseline; `Stopwatch` for the launch timing (elapsed time between two events in the app) |
 | Disk space | `E174.1` | .NET runtime baseline only; the app never reads free space |
-| User defaults | `CA92.1` | MAUI `Preferences` (`ServerUrlStore`, `StreakMilestones`, and on iOS `PreferencesHandOverMarkerStore` with the key `relay.handover.marker`: a one-way SHA-256 digest that says whether the user's server already holds this device's relay ticket and content key, no secret) and `NSUserDefaults.StandardUserDefaults` (`AppDelegate`): values only the app reads and writes. The widgets and the Watch app share data through files in the App Group, not through `UserDefaults(suiteName:)`, so there is no `1C8F.1` |
+| User defaults | `CA92.1` | MAUI `Preferences` (`ServerUrlStore`, `StreakMilestones`, and on iOS `PreferencesHandOverMarkerStore` with the keys `relay.handover.marker`: a one-way SHA-256 digest that says whether the user's server already holds this device's relay ticket and content key, no secret, and `relay.handover.confirmed-at`: the time of that hand-over) and `NSUserDefaults.StandardUserDefaults` (`AppDelegate`): values only the app reads and writes. The widgets and the Watch app share data through files in the App Group, not through `UserDefaults(suiteName:)`, so there is no `1C8F.1` |
 
 **Why the push relay adds no collected data type** (proposed reading, for the owner to confirm;
 Apple, [Privacy manifest files](https://developer.apple.com/documentation/bundleresources/privacy-manifest-files),
@@ -1282,7 +1303,7 @@ What talks to what:
 
 | From the device to | What | Who keeps it |
 | --- | --- | --- |
-| The server the user types in on first launch | everything the account holds; the APNs device token with the device name (`api/push/subscribe-apns`); telemetry only after the user's consent; and, when that server offers the push relay, the relay ticket, device reference and content key (`PUT api/push/relay-registration`) | that server's operator |
+| The server the user types in on first launch | everything the account holds; the account's push registrations as the app hands them over: no APNs device token (the app does not send it to the server any more), and, when that server offers the push relay, the relay ticket, device reference and content key (`PUT api/push/relay-registration`) with the device name; telemetry only after the user's consent | that server's operator |
 | Apple (APNs, App Attest) | the device's registration for push and the App Attest key; pushes reach the device through APNs | Apple, under its own terms |
 | The push relay `push.studyatrium.app`, operated by the developer (iOS only; by default for every user, unless the operator of the user's server switched the relay off) | the APNs device token, the server id of the user's server, the wanted push types, an App Attest attestation (first registration) or assertion (renewal), behind Cloudflare and on AWS Lambda | nobody: the relay keeps no request log, writes nothing to disk and keeps no per-request state (`lukislp/push-relay`, `docs/privacy-claims.md`, claims 1 to 3) |
 
@@ -1398,15 +1419,25 @@ separately from the web UI:
   `native/watchos-app/Localizable.xcstrings` and `native/watchos-app/Widgets/Localizable.xcstrings`
   (wired into `native/ios-signing/project.yml`). The home screen widgets (`StudyTodayWidget.swift`)
   are translated into all 26 languages, with the plural variants each language needs ("1 day", "2 days",
-  "5 days"); the widget extension declares them in `CFBundleLocalizations` there. The Live Activity, the
-  Siri and Shortcuts answers and the Watch catalogs hold English (the key) and German; every other language
-  shows the English text there.
+  "5 days"); the widget extension declares them in `CFBundleLocalizations` there. The Live Activity (the same
+  widget catalog), the Watch app, the watch complications and the Siri answers are translated into all 26
+  languages too, and their targets (widget extension, App Intents extension, watch app, watch complications)
+  declare the 26 languages in `CFBundleLocalizations` in `project.yml`. The shared words (Focus, Break,
+  Today, the streak and the minute and hour abbreviations) are the widgets' wording, so the app, the widgets,
+  the Live Activity, the Watch and Siri say the same. The translations are machine-made and not reviewed by
+  native speakers. `scripts/apple/test_native_languages.py` checks all of it.
 - **Siri and Shortcuts answers** (App Intents): the same keys, in the widget catalog (focus and Live
   Activity intents), in `native/ios-intents/Localizable.xcstrings` (the stat queries, App Intents
-  extension) and in `src/StudyLife.App/Platforms/iOS/de.lproj/Localizable.strings` for the app process. Siri's
-  spoken trigger phrases are the one exception: they are written inline in `StudyLifeAppShortcuts`
-  (`native/ios-liveactivity/StudyLifeAppShortcuts.swift`), German and English only, with several wordings per
-  shortcut (open focus, streak, today, this week), each containing the app name exactly once.
+  extension) and in `src/StudyLife.App/Platforms/iOS/<language>.lproj/Localizable.strings` for the app
+  process (every language except English, which is the key). The spoken durations use the widgets' unit
+  abbreviations and the streak answer puts the number last ("..., in days: 5"), so no answer needs a plural
+  the `.strings` file of the app process could not express. Siri's spoken trigger phrases: German and English
+  are written inline in `StudyLifeAppShortcuts` (`native/ios-liveactivity/StudyLifeAppShortcuts.swift`) with
+  several wordings per shortcut (open focus, streak, today, this week); the other languages Siri supports
+  (French, Spanish, Italian, Portuguese, Dutch, Danish, Swedish, Finnish, Russian) have
+  `Platforms/iOS/<language>.lproj/AppShortcuts.strings`, keyed by the English phrase. Every phrase contains
+  the app name (`${applicationName}`) exactly once. The other 15 languages are not on Siri's language list, so
+  they have no phrase file (their Siri answers and titles are translated all the same).
 - **Permission prompts, home-screen shortcuts and the calendar file type name**: the 26
   `Platforms/iOS/<language>.lproj/InfoPlist.strings` files.
 - **Push fallback text**: `push.fallback.title` and `push.fallback.body` in every

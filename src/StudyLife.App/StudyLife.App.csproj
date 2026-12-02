@@ -61,6 +61,10 @@
              run in the app process; English is the key, so only the translations need files. -->
         <BundleResource Remove="Platforms\iOS\**\Localizable.strings" />
         <BundleResource Include="Platforms\iOS\**\Localizable.strings" LogicalName="%(RecursiveDir)%(Filename)%(Extension)" />
+        <!-- AppShortcuts.strings: the spoken Siri phrases of the App Shortcuts, one file per Siri language
+             (the German and English phrases are written inline in StudyLifeAppShortcuts.swift). -->
+        <BundleResource Remove="Platforms\iOS\**\AppShortcuts.strings" />
+        <BundleResource Include="Platforms\iOS\**\AppShortcuts.strings" LogicalName="%(RecursiveDir)%(Filename)%(Extension)" />
     </ItemGroup>
 
     <ItemGroup>

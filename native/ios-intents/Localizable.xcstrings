@@ -4,10 +4,154 @@
     "%lld hours and %lld minutes": {
       "extractionState": "manual",
       "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld ч. %lld мин"
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld h %lld min"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld t %lld min"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "%lld Stunden und %lld Minuten"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld ώ. %lld λεπ."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld h %lld min"
+          }
+        },
+        "et": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld h %lld min"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld h %lld min"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld h %lld min"
+          }
+        },
+        "ga": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld u %lld nóim"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld h %lld min"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld óra %lld perc"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld h %lld min"
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld val. %lld min"
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld h %lld min"
+          }
+        },
+        "mt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld h %lld min"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld u %lld min"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld godz. %lld min"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld h %lld min"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld h %lld min"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld ч. %lld мин"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld h %lld min"
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld h %lld min"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld h %lld min"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld год %lld хв"
           }
         }
       }
@@ -15,10 +159,154 @@
     "%lld minutes": {
       "extractionState": "manual",
       "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld мин"
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld min"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld min"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "%lld Minuten"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld λεπ."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld min"
+          }
+        },
+        "et": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld min"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld min"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld min"
+          }
+        },
+        "ga": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld nóim"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld min"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld perc"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld min"
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld min"
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld min"
+          }
+        },
+        "mt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld min"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld min"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld min"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld min"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld min"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld мин"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld min"
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld min"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld min"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld хв"
           }
         }
       }
@@ -26,10 +314,154 @@
     "Ask for study streak": {
       "extractionState": "manual",
       "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Попитай за учебната серия"
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeptat se na studijní sérii"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spørg om studieserie"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Lernserie abfragen"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ρώτα για τη σειρά μελέτης"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Consultar la racha de estudio"
+          }
+        },
+        "et": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Küsi õppeseeria kohta"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kysy opiskeluputkea"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Demander la série d'étude"
+          }
+        },
+        "ga": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fiafraigh faoin tsraith staidéir"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pitaj za seriju učenja"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tanulási sorozat lekérdezése"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chiedi la serie di studio"
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paklausti apie mokymosi seriją"
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pajautāt par mācību sēriju"
+          }
+        },
+        "mt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Staqsi dwar is-serje tal-istudju"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Studiereeks opvragen"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zapytaj o serię nauki"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Consultar a sequência de estudo"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Întreabă despre seria de studiu"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Спросить о серии занятий"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spýtať sa na študijnú sériu"
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vprašaj za serijo učenja"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fråga efter studieserie"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Запитати про серію навчання"
           }
         }
       }
@@ -37,10 +469,154 @@
     "Ask for today's study time": {
       "extractionState": "manual",
       "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Попитай за днешното учебно време"
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeptat se na dnešní dobu studia"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spørg om dagens studietid"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Heutige Lernzeit abfragen"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ρώτα για τον σημερινό χρόνο μελέτης"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Consultar el tiempo de estudio de hoy"
+          }
+        },
+        "et": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Küsi tänase õppeaja kohta"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kysy tämän päivän opiskeluaikaa"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Demander le temps d'étude du jour"
+          }
+        },
+        "ga": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fiafraigh faoi am staidéir an lae inniu"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pitaj za današnje vrijeme učenja"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mai tanulási idő lekérdezése"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chiedi il tempo di studio di oggi"
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paklausti apie šiandienos mokymosi laiką"
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pajautāt par šodienas mācību laiku"
+          }
+        },
+        "mt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Staqsi dwar il-ħin tal-istudju ta' llum"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Studietijd van vandaag opvragen"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zapytaj o dzisiejszy czas nauki"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Consultar o tempo de estudo de hoje"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Întreabă despre timpul de studiu de azi"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Спросить о сегодняшнем времени учёбы"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spýtať sa na dnešný čas štúdia"
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vprašaj za današnji čas učenja"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fråga efter dagens studietid"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Запитати про сьогоднішній час навчання"
           }
         }
       }
@@ -48,10 +624,154 @@
     "Ask for weekly study time": {
       "extractionState": "manual",
       "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Попитай за седмичното учебно време"
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeptat se na týdenní dobu studia"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spørg om ugens studietid"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Wöchentliche Lernzeit abfragen"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ρώτα για τον εβδομαδιαίο χρόνο μελέτης"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Consultar el tiempo de estudio semanal"
+          }
+        },
+        "et": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Küsi nädala õppeaja kohta"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kysy viikon opiskeluaikaa"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Demander le temps d'étude de la semaine"
+          }
+        },
+        "ga": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fiafraigh faoi am staidéir na seachtaine"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pitaj za tjedno vrijeme učenja"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Heti tanulási idő lekérdezése"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chiedi il tempo di studio settimanale"
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paklausti apie savaitės mokymosi laiką"
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pajautāt par nedēļas mācību laiku"
+          }
+        },
+        "mt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Staqsi dwar il-ħin tal-istudju ta' kull ġimgħa"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Studietijd van deze week opvragen"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zapytaj o tygodniowy czas nauki"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Consultar o tempo de estudo semanal"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Întreabă despre timpul de studiu săptămânal"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Спросить о недельном времени учёбы"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spýtať sa na týždenný čas štúdia"
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vprašaj za tedenski čas učenja"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fråga efter veckans studietid"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Запитати про тижневий час навчання"
           }
         }
       }
@@ -59,10 +779,154 @@
     "I could not fetch your data right now. Open StudyAtrium once and it will be up to date.": {
       "extractionState": "manual",
       "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В момента не успях да взема данните ти. Отвори StudyAtrium веднъж и те ще се обновят."
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Teď se mi nepodařilo načíst tvá data. Otevři jednou StudyAtrium a budou aktuální."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jeg kunne ikke hente dine data lige nu. Åbn StudyAtrium én gang, så er de opdateret."
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Ich konnte deine Daten gerade nicht abrufen. Öffne StudyAtrium einmal, dann sind sie aktuell."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Δεν μπόρεσα να φέρω τα δεδομένα σου αυτή τη στιγμή. Άνοιξε το StudyAtrium μία φορά και θα ενημερωθούν."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ahora mismo no he podido obtener tus datos. Abre StudyAtrium una vez y se actualizarán."
+          }
+        },
+        "et": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ma ei saanud su andmeid praegu kätte. Ava StudyAtrium korra ja need uuenevad."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En voinut hakea tietojasi juuri nyt. Avaa StudyAtrium kerran, niin ne päivittyvät."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je n'ai pas pu récupérer vos données pour le moment. Ouvrez StudyAtrium une fois, elles seront alors à jour."
+          }
+        },
+        "ga": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Níorbh fhéidir liom do chuid sonraí a fháil anois. Oscail StudyAtrium uair amháin agus beidh siad cothrom le dáta."
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trenutno nisam mogao dohvatiti tvoje podatke. Otvori StudyAtrium jednom i bit će ažurni."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Most nem tudtam lekérni az adataidat. Nyisd meg egyszer a StudyAtrium alkalmazást, és frissülnek."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Al momento non sono riuscito a recuperare i tuoi dati. Apri StudyAtrium una volta e saranno aggiornati."
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dabar nepavyko gauti tavo duomenų. Vieną kartą atidaryk „StudyAtrium“ ir jie atsinaujins."
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tagad neizdevās iegūt tavus datus. Atver StudyAtrium vienreiz, un tie atjaunosies."
+          }
+        },
+        "mt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ma stajtx nikseb id-data tiegħek issa. Iftaħ StudyAtrium darba u tiġi aġġornata."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ik kon je gegevens nu niet ophalen. Open StudyAtrium één keer, dan zijn ze weer actueel."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało mi się teraz pobrać Twoich danych. Otwórz raz StudyAtrium, a będą aktualne."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não consegui obter os teus dados neste momento. Abre o StudyAtrium uma vez e ficarão atualizados."
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nu am putut prelua datele tale acum. Deschide StudyAtrium o dată și vor fi actualizate."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сейчас не удалось получить твои данные. Открой StudyAtrium один раз, и они обновятся."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Teraz sa mi nepodarilo načítať tvoje údaje. Raz otvor StudyAtrium a budú aktuálne."
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zdaj nisem mogel pridobiti tvojih podatkov. Enkrat odpri StudyAtrium in bodo posodobljeni."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jag kunde inte hämta dina data just nu. Öppna StudyAtrium en gång så är de uppdaterade."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Зараз не вдалося отримати твої дані. Відкрий StudyAtrium один раз, і вони оновляться."
           }
         }
       }
@@ -70,10 +934,154 @@
     "Tells you how much you have studied in StudyAtrium this week.": {
       "extractionState": "manual",
       "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Казва ти колко си учил в StudyAtrium тази седмица."
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Řekne ti, kolik času studia máš ve StudyAtrium tento týden."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fortæller dig, hvor meget du har studeret i StudyAtrium i denne uge."
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Sagt dir, wie viel du diese Woche schon in StudyAtrium gelernt hast."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Σου λέει πόσο έχεις μελετήσει στο StudyAtrium αυτή την εβδομάδα."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Te dice cuánto has estudiado en StudyAtrium esta semana."
+          }
+        },
+        "et": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ütleb, kui palju oled sel nädalal StudyAtriumis õppinud."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kertoo, kuinka paljon olet opiskellut StudyAtriumissa tällä viikolla."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Indique combien de temps vous avez étudié dans StudyAtrium cette semaine."
+          }
+        },
+        "ga": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Insíonn sé duit cé mhéad a rinne tú staidéar i StudyAtrium an tseachtain seo."
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Govori ti koliko si učio u StudyAtriumu ovaj tjedan."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Megmondja, mennyit tanultál a StudyAtriumban ezen a héten."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ti dice quanto hai studiato in StudyAtrium questa settimana."
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pasako, kiek šią savaitę mokeisi programoje „StudyAtrium“."
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pastāsta, cik daudz esi mācījies StudyAtrium šonedēļ."
+          }
+        },
+        "mt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jgħidlek kemm studjajt f'StudyAtrium din il-ġimgħa."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vertelt je hoeveel je deze week in StudyAtrium hebt gestudeerd."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mówi, ile czasu nauki masz w StudyAtrium w tym tygodniu."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diz-te quanto estudaste no StudyAtrium esta semana."
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Îți spune cât ai studiat în StudyAtrium în această săptămână."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Рассказывает, сколько ты учился в StudyAtrium на этой неделе."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Povie ti, koľko času štúdia máš v StudyAtrium tento týždeň."
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pove ti, koliko si se učil v StudyAtrium ta teden."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Berättar hur mycket du har studerat i StudyAtrium den här veckan."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Розповідає, скільки ти навчався в StudyAtrium цього тижня."
           }
         }
       }
@@ -81,10 +1089,154 @@
     "Tells you how much you have studied in StudyAtrium today.": {
       "extractionState": "manual",
       "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Казва ти колко си учил в StudyAtrium днес."
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Řekne ti, kolik času studia máš ve StudyAtrium dnes."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fortæller dig, hvor meget du har studeret i StudyAtrium i dag."
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Sagt dir, wie viel du heute schon in StudyAtrium gelernt hast."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Σου λέει πόσο έχεις μελετήσει στο StudyAtrium σήμερα."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Te dice cuánto has estudiado en StudyAtrium hoy."
+          }
+        },
+        "et": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ütleb, kui palju oled täna StudyAtriumis õppinud."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kertoo, kuinka paljon olet opiskellut StudyAtriumissa tänään."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Indique combien de temps vous avez étudié dans StudyAtrium aujourd'hui."
+          }
+        },
+        "ga": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Insíonn sé duit cé mhéad a rinne tú staidéar i StudyAtrium inniu."
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Govori ti koliko si učio u StudyAtriumu danas."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Megmondja, mennyit tanultál a StudyAtriumban ma."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ti dice quanto hai studiato in StudyAtrium oggi."
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pasako, kiek šiandien mokeisi programoje „StudyAtrium“."
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pastāsta, cik daudz esi mācījies StudyAtrium šodien."
+          }
+        },
+        "mt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jgħidlek kemm studjajt f'StudyAtrium llum."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vertelt je hoeveel je vandaag in StudyAtrium hebt gestudeerd."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mówi, ile czasu nauki masz w StudyAtrium dzisiaj."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diz-te quanto estudaste no StudyAtrium hoje."
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Îți spune cât ai studiat în StudyAtrium azi."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Рассказывает, сколько ты учился в StudyAtrium сегодня."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Povie ti, koľko času štúdia máš v StudyAtrium dnes."
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pove ti, koliko si se učil v StudyAtrium danes."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Berättar hur mycket du har studerat i StudyAtrium idag."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Розповідає, скільки ти навчався в StudyAtrium сьогодні."
           }
         }
       }
@@ -92,10 +1244,154 @@
     "Tells you your current study streak in StudyAtrium.": {
       "extractionState": "manual",
       "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Казва ти текущата ти учебна серия в StudyAtrium."
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Řekne ti tvou aktuální studijní sérii ve StudyAtrium."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fortæller dig din nuværende studieserie i StudyAtrium."
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Sagt dir deine aktuelle Lernserie in StudyAtrium."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Σου λέει την τρέχουσα σειρά μελέτης σου στο StudyAtrium."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Te dice tu racha de estudio actual en StudyAtrium."
+          }
+        },
+        "et": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ütleb su praeguse õppeseeria StudyAtriumis."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kertoo nykyisen opiskeluputkesi StudyAtriumissa."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Indique votre série d'étude actuelle dans StudyAtrium."
+          }
+        },
+        "ga": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Insíonn sé duit do shraith staidéir reatha i StudyAtrium."
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Govori ti tvoju trenutačnu seriju učenja u StudyAtriumu."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Megmondja a jelenlegi tanulási sorozatodat a StudyAtriumban."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ti dice la tua serie di studio attuale in StudyAtrium."
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pasako tavo dabartinę mokymosi seriją programoje „StudyAtrium“."
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pastāsta tavu pašreizējo mācību sēriju StudyAtrium."
+          }
+        },
+        "mt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jgħidlek is-serje attwali tal-istudju tiegħek f'StudyAtrium."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vertelt je je huidige studiereeks in StudyAtrium."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mówi, jaką masz aktualnie serię nauki w StudyAtrium."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diz-te a tua sequência de estudo atual no StudyAtrium."
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Îți spune seria ta actuală de studiu din StudyAtrium."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Рассказывает твою текущую серию занятий в StudyAtrium."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Povie ti tvoju aktuálnu študijnú sériu v StudyAtrium."
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pove ti tvojo trenutno serijo učenja v StudyAtrium."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Berättar din aktuella studieserie i StudyAtrium."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Розповідає твою поточну серію навчання в StudyAtrium."
           }
         }
       }
@@ -103,10 +1399,154 @@
     "You currently have no study streak in StudyAtrium.": {
       "extractionState": "manual",
       "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В момента нямаш учебна серия в StudyAtrium."
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ve StudyAtrium teď nemáš žádnou studijní sérii."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du har ingen studieserie i StudyAtrium lige nu."
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Du hast aktuell keine Lernserie in StudyAtrium."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Αυτή τη στιγμή δεν έχεις σειρά μελέτης στο StudyAtrium."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ahora mismo no tienes ninguna racha de estudio en StudyAtrium."
+          }
+        },
+        "et": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sul ei ole praegu StudyAtriumis õppeseeriat."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sinulla ei ole tällä hetkellä opiskeluputkea StudyAtriumissa."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vous n'avez actuellement aucune série d'étude dans StudyAtrium."
+          }
+        },
+        "ga": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Níl aon tsraith staidéir agat i StudyAtrium faoi láthair."
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trenutno nemaš seriju učenja u StudyAtriumu."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jelenleg nincs tanulási sorozatod a StudyAtriumban."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Al momento non hai nessuna serie di studio in StudyAtrium."
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Šiuo metu neturi mokymosi serijos programoje „StudyAtrium“."
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pašlaik tev nav mācību sērijas StudyAtrium."
+          }
+        },
+        "mt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bħalissa m'għandekx serje tal-istudju f'StudyAtrium."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je hebt momenteel geen studiereeks in StudyAtrium."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie masz teraz żadnej serii nauki w StudyAtrium."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neste momento não tens nenhuma sequência de estudo no StudyAtrium."
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Momentan nu ai nicio serie de studiu în StudyAtrium."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сейчас у тебя нет серии занятий в StudyAtrium."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "V StudyAtrium teraz nemáš žiadnu študijnú sériu."
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trenutno nimaš serije učenja v StudyAtrium."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du har ingen studieserie i StudyAtrium just nu."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Зараз у тебе немає серії навчання в StudyAtrium."
           }
         }
       }
@@ -114,10 +1554,154 @@
     "You have not studied in StudyAtrium this week yet.": {
       "extractionState": "manual",
       "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Тази седмица още не си учил в StudyAtrium."
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tento týden zatím nemáš ve StudyAtrium žádné studium."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du har ikke studeret i StudyAtrium i denne uge endnu."
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Du hast diese Woche noch nicht in StudyAtrium gelernt."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Δεν έχεις μελετήσει ακόμη στο StudyAtrium αυτή την εβδομάδα."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todavía no has estudiado en StudyAtrium esta semana."
+          }
+        },
+        "et": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sel nädalal pole sa StudyAtriumis veel õppinud."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Et ole vielä opiskellut StudyAtriumissa tällä viikolla."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vous n'avez pas encore étudié dans StudyAtrium cette semaine."
+          }
+        },
+        "ga": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Níor rinne tú staidéar i StudyAtrium an tseachtain seo go fóill."
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ovaj tjedan još nisi učio u StudyAtriumu."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ezen a héten még nem tanultál a StudyAtriumban."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Questa settimana non hai ancora studiato in StudyAtrium."
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Šią savaitę programoje „StudyAtrium“ dar nesimokei."
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Šonedēļ StudyAtrium vēl neesi mācījies."
+          }
+        },
+        "mt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Għadek ma studjajtx f'StudyAtrium din il-ġimgħa."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je hebt deze week nog niet in StudyAtrium gestudeerd."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "W tym tygodniu nie ma jeszcze nauki w StudyAtrium."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ainda não estudaste no StudyAtrium esta semana."
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "În această săptămână nu ai studiat încă în StudyAtrium."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "На этой неделе ты ещё не учился в StudyAtrium."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tento týždeň zatiaľ nemáš v StudyAtrium žiadne štúdium."
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ta teden se v StudyAtrium še nisi učil."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du har inte studerat i StudyAtrium den här veckan än."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Цього тижня ти ще не навчався в StudyAtrium."
           }
         }
       }
@@ -125,10 +1709,154 @@
     "You have not studied in StudyAtrium today yet.": {
       "extractionState": "manual",
       "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Днес още не си учил в StudyAtrium."
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dnes zatím nemáš ve StudyAtrium žádné studium."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du har ikke studeret i StudyAtrium i dag endnu."
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Du hast heute noch nicht in StudyAtrium gelernt."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Δεν έχεις μελετήσει ακόμη στο StudyAtrium σήμερα."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todavía no has estudiado en StudyAtrium hoy."
+          }
+        },
+        "et": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Täna pole sa StudyAtriumis veel õppinud."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Et ole vielä opiskellut StudyAtriumissa tänään."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vous n'avez pas encore étudié dans StudyAtrium aujourd'hui."
+          }
+        },
+        "ga": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Níor rinne tú staidéar i StudyAtrium inniu go fóill."
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Danas još nisi učio u StudyAtriumu."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ma még nem tanultál a StudyAtriumban."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oggi non hai ancora studiato in StudyAtrium."
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Šiandien programoje „StudyAtrium“ dar nesimokei."
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Šodien StudyAtrium vēl neesi mācījies."
+          }
+        },
+        "mt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Għadek ma studjajtx f'StudyAtrium llum."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je hebt vandaag nog niet in StudyAtrium gestudeerd."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dzisiaj nie ma jeszcze nauki w StudyAtrium."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ainda não estudaste no StudyAtrium hoje."
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Azi nu ai studiat încă în StudyAtrium."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сегодня ты ещё не учился в StudyAtrium."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dnes zatiaľ nemáš v StudyAtrium žiadne štúdium."
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Danes se v StudyAtrium še nisi učil."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du har inte studerat i StudyAtrium idag än."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сьогодні ти ще не навчався в StudyAtrium."
           }
         }
       }
@@ -136,10 +1864,154 @@
     "You studied %@ in StudyAtrium this week.": {
       "extractionState": "manual",
       "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Тази седмица си учил %@ в StudyAtrium."
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Studijní čas ve StudyAtrium tento týden: %@."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du har studeret %@ i StudyAtrium i denne uge."
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Du hast diese Woche %@ in StudyAtrium gelernt."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Αυτή την εβδομάδα μελέτησες %@ στο StudyAtrium."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta semana has estudiado %@ en StudyAtrium."
+          }
+        },
+        "et": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sel nädalal oled StudyAtriumis õppinud %@."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Olet opiskellut tällä viikolla StudyAtriumissa %@."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vous avez étudié %@ dans StudyAtrium cette semaine."
+          }
+        },
+        "ga": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rinne tú %@ staidéir i StudyAtrium an tseachtain seo."
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ovaj tjedan si u StudyAtriumu učio %@."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ezen a héten %@ tanultál a StudyAtriumban."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Questa settimana hai studiato %@ in StudyAtrium."
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Šią savaitę programoje „StudyAtrium“ mokeisi %@."
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Šonedēļ StudyAtrium esi mācījies %@."
+          }
+        },
+        "mt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Din il-ġimgħa studjajt %@ f'StudyAtrium."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je hebt deze week %@ in StudyAtrium gestudeerd."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Czas nauki w StudyAtrium w tym tygodniu: %@."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta semana estudaste %@ no StudyAtrium."
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "În această săptămână ai studiat %@ în StudyAtrium."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "На этой неделе ты учился в StudyAtrium: %@."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Študijný čas v StudyAtrium tento týždeň: %@."
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ta teden si se v StudyAtrium učil %@."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du har studerat %@ i StudyAtrium den här veckan."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Цього тижня ти навчався в StudyAtrium: %@."
           }
         }
       }
@@ -147,10 +2019,154 @@
     "You studied %@ in StudyAtrium today.": {
       "extractionState": "manual",
       "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Днес си учил %@ в StudyAtrium."
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Studijní čas ve StudyAtrium dnes: %@."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du har studeret %@ i StudyAtrium i dag."
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Du hast heute %@ in StudyAtrium gelernt."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Σήμερα μελέτησες %@ στο StudyAtrium."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoy has estudiado %@ en StudyAtrium."
+          }
+        },
+        "et": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Täna oled StudyAtriumis õppinud %@."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Olet opiskellut tänään StudyAtriumissa %@."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vous avez étudié %@ dans StudyAtrium aujourd'hui."
+          }
+        },
+        "ga": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rinne tú %@ staidéir i StudyAtrium inniu."
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Danas si u StudyAtriumu učio %@."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ma %@ tanultál a StudyAtriumban."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oggi hai studiato %@ in StudyAtrium."
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Šiandien programoje „StudyAtrium“ mokeisi %@."
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Šodien StudyAtrium esi mācījies %@."
+          }
+        },
+        "mt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Llum studjajt %@ f'StudyAtrium."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je hebt vandaag %@ in StudyAtrium gestudeerd."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Czas nauki w StudyAtrium dzisiaj: %@."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoje estudaste %@ no StudyAtrium."
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Azi ai studiat %@ în StudyAtrium."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сегодня ты учился в StudyAtrium: %@."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Študijný čas v StudyAtrium dnes: %@."
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Danes si se v StudyAtrium učil %@."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du har studerat %@ i StudyAtrium idag."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сьогодні ти навчався в StudyAtrium: %@."
           }
         }
       }
@@ -158,10 +2174,154 @@
     "Your study streak in StudyAtrium is %lld days.": {
       "extractionState": "manual",
       "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Учебната ти серия в StudyAtrium, в дни: %lld."
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tvá studijní série ve StudyAtrium, ve dnech: %lld."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Din studieserie i StudyAtrium, i dage: %lld."
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Deine Lernserie in StudyAtrium beträgt %lld Tage."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Η σειρά μελέτης σου στο StudyAtrium, σε ημέρες: %lld."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu racha de estudio en StudyAtrium, en días: %lld."
+          }
+        },
+        "et": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sinu õppeseeria StudyAtriumis, päevades: %lld."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opiskeluputkesi StudyAtriumissa päivinä: %lld."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre série d'étude dans StudyAtrium, en jours : %lld."
+          }
+        },
+        "ga": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Do shraith staidéir i StudyAtrium, i laethanta: %lld."
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tvoja serija učenja u StudyAtriumu, u danima: %lld."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tanulási sorozatod a StudyAtriumban, napokban: %lld."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La tua serie di studio in StudyAtrium, in giorni: %lld."
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tavo mokymosi serija programoje „StudyAtrium“, dienomis: %lld."
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tava mācību sērija StudyAtrium, dienās: %lld."
+          }
+        },
+        "mt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Is-serje tal-istudju tiegħek f'StudyAtrium, f'jiem: %lld."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je studiereeks in StudyAtrium, in dagen: %lld."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Twoja seria nauki w StudyAtrium, w dniach: %lld."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A tua sequência de estudo no StudyAtrium, em dias: %lld."
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seria ta de studiu din StudyAtrium, în zile: %lld."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Твоя серия занятий в StudyAtrium, в днях: %lld."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tvoja študijná séria v StudyAtrium, v dňoch: %lld."
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tvoja serija učenja v StudyAtrium, v dneh: %lld."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Din studieserie i StudyAtrium, i dagar: %lld."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Твоя серія навчання в StudyAtrium, у днях: %lld."
           }
         }
       }
@@ -169,10 +2329,154 @@
     "Your study streak in StudyAtrium is 1 day.": {
       "extractionState": "manual",
       "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Учебната ти серия в StudyAtrium е 1 ден."
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tvá studijní série ve StudyAtrium je 1 den."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Din studieserie i StudyAtrium er på 1 dag."
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Deine Lernserie in StudyAtrium beträgt 1 Tag."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Η σειρά μελέτης σου στο StudyAtrium είναι 1 ημέρα."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu racha de estudio en StudyAtrium es de 1 día."
+          }
+        },
+        "et": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sinu õppeseeria StudyAtriumis on 1 päev."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opiskeluputkesi StudyAtriumissa on 1 päivä."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre série d'étude dans StudyAtrium est de 1 jour."
+          }
+        },
+        "ga": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Is é 1 lá do shraith staidéir i StudyAtrium."
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tvoja serija učenja u StudyAtriumu je 1 dan."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tanulási sorozatod a StudyAtriumban 1 nap."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La tua serie di studio in StudyAtrium è di 1 giorno."
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tavo mokymosi serija programoje „StudyAtrium“ yra 1 diena."
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tava mācību sērija StudyAtrium ir 1 diena."
+          }
+        },
+        "mt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Is-serje tal-istudju tiegħek f'StudyAtrium hija ta' jum wieħed."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je studiereeks in StudyAtrium is 1 dag."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Twoja seria nauki w StudyAtrium to 1 dzień."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A tua sequência de estudo no StudyAtrium é de 1 dia."
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seria ta de studiu din StudyAtrium este de 1 zi."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Твоя серия занятий в StudyAtrium — 1 день."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tvoja študijná séria v StudyAtrium je 1 deň."
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tvoja serija učenja v StudyAtrium je 1 dan."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Din studieserie i StudyAtrium är 1 dag."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Твоя серія навчання в StudyAtrium — 1 день."
           }
         }
       }

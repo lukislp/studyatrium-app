@@ -1,3 +1,26 @@
+/* Translations of the App Intents (Siri, Shortcuts) strings that run in the app process. English is the key and
+   the development language, so it needs no file. Keep in step with
+   native/ios-liveactivity/Widget/Localizable.xcstrings and native/ios-intents/Localizable.xcstrings
+   (scripts/apple/test_localization.py checks it). */
+"%lld hours and %lld minutes" = "%lld h %lld min";
+"%lld minutes" = "%lld min";
+"Ask for study streak" = "Küsi õppeseeria kohta";
+"Ask for today's study time" = "Küsi tänase õppeaja kohta";
+"Ask for weekly study time" = "Küsi nädala õppeaja kohta";
+"I could not fetch your data right now. Open StudyAtrium once and it will be up to date." = "Ma ei saanud su andmeid praegu kätte. Ava StudyAtrium korra ja need uuenevad.";
+"Open focus timer" = "Ava fookustaimer";
+"Opens the focus page of StudyAtrium." = "Avab StudyAtriumi fookuseleht.";
+"Pause or resume focus timer" = "Peata või jätka fookustaimerit";
+"Tells you how much you have studied in StudyAtrium this week." = "Ütleb, kui palju oled sel nädalal StudyAtriumis õppinud.";
+"Tells you how much you have studied in StudyAtrium today." = "Ütleb, kui palju oled täna StudyAtriumis õppinud.";
+"Tells you your current study streak in StudyAtrium." = "Ütleb su praeguse õppeseeria StudyAtriumis.";
+"You currently have no study streak in StudyAtrium." = "Sul ei ole praegu StudyAtriumis õppeseeriat.";
+"You have not studied in StudyAtrium this week yet." = "Sel nädalal pole sa StudyAtriumis veel õppinud.";
+"You have not studied in StudyAtrium today yet." = "Täna pole sa StudyAtriumis veel õppinud.";
+"You studied %@ in StudyAtrium this week." = "Sel nädalal oled StudyAtriumis õppinud %@.";
+"You studied %@ in StudyAtrium today." = "Täna oled StudyAtriumis õppinud %@.";
+"Your study streak in StudyAtrium is %lld days." = "Sinu õppeseeria StudyAtriumis, päevades: %lld.";
+"Your study streak in StudyAtrium is 1 day." = "Sinu õppeseeria StudyAtriumis on 1 päev.";
 /* Fallback text of a push notification the app could not decrypt (see README, localisation). */
 "push.fallback.title" = "StudyAtrium";
 "push.fallback.body" = "Sul on uus teavitus.";
