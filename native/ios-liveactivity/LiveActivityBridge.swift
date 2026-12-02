@@ -263,17 +263,6 @@ public func slla_set_push_token_handler(_ handler: (@convention(c) (UnsafePointe
     StudyLifeTimerIntentHub.pushTokenHandler = handler
 }
 
-/// Registers the .NET callback for "open focus" (Siri/Shortcuts) and replays any
-/// call that arrived before registration (cold start via Siri).
-@_cdecl("slla_set_open_focus_handler")
-public func slla_set_open_focus_handler(_ handler: (@convention(c) () -> Void)?) {
-    StudyLifeTimerIntentHub.openFocusHandler = handler
-    if handler != nil && StudyLifeTimerIntentHub.pendingOpenFocus {
-        StudyLifeTimerIntentHub.pendingOpenFocus = false
-        handler?()
-    }
-}
-
 /// Triggers a reload of the home screen widget timelines after the app has
 /// updated the snapshot in the App Group container (Services/HomeWidgetSnapshot.cs).
 @_cdecl("slla_reload_widgets")

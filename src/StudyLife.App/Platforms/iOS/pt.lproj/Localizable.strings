@@ -1,27 +1,9 @@
-/* Translations of the App Intents (Siri, Shortcuts) strings that run in the app process. English is the key and
-   the development language, so it needs no file. Keep in step with
-   native/ios-liveactivity/Widget/Localizable.xcstrings and native/ios-intents/Localizable.xcstrings
+/* Translations of the App Intents that run in the app process: the Live Activity buttons. The Siri shortcuts run in
+   the App Intents extension (native/ios-intents/Localizable.xcstrings). English is the key and the development
+   language, so it needs no file. Keep in step with native/ios-liveactivity/Widget/Localizable.xcstrings
    (scripts/apple/test_localization.py checks it). */
-"%lld hours and %lld minutes" = "%lld h %lld min";
-"%lld minutes" = "%lld min";
-"Ask for study streak" = "Consultar a sequência de estudo";
-"Ask for today's study time" = "Consultar o tempo de estudo de hoje";
-"Ask for weekly study time" = "Consultar o tempo de estudo semanal";
-"I could not fetch your data right now. Open StudyAtrium once and it will be up to date." = "Não consegui obter os teus dados neste momento. Abre o StudyAtrium uma vez e ficarão atualizados.";
-"Open focus timer" = "Abrir o temporizador de foco";
-"Opens the focus page of StudyAtrium." = "Abre a página de foco do StudyAtrium.";
 "Pause or resume focus timer" = "Pausar ou retomar o temporizador de foco";
 "Reset focus timer" = "Repor o temporizador de foco";
-"Tells you how much you have studied in StudyAtrium this week." = "Diz-te quanto estudaste no StudyAtrium esta semana.";
-"Tells you how much you have studied in StudyAtrium today." = "Diz-te quanto estudaste no StudyAtrium hoje.";
-"Tells you your current study streak in StudyAtrium." = "Diz-te a tua sequência de estudo atual no StudyAtrium.";
-"You currently have no study streak in StudyAtrium." = "Neste momento não tens nenhuma sequência de estudo no StudyAtrium.";
-"You have not studied in StudyAtrium this week yet." = "Ainda não estudaste no StudyAtrium esta semana.";
-"You have not studied in StudyAtrium today yet." = "Ainda não estudaste no StudyAtrium hoje.";
-"You studied %@ in StudyAtrium this week." = "Esta semana estudaste %@ no StudyAtrium.";
-"You studied %@ in StudyAtrium today." = "Hoje estudaste %@ no StudyAtrium.";
-"Your study streak in StudyAtrium is %lld days." = "A tua sequência de estudo no StudyAtrium, em dias: %lld.";
-"Your study streak in StudyAtrium is 1 day." = "A tua sequência de estudo no StudyAtrium é de 1 dia.";
 /* Fallback text of a push notification the app could not decrypt (see README, localisation). */
 "push.fallback.title" = "StudyAtrium";
 "push.fallback.body" = "Tens uma nova notificação.";

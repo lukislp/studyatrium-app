@@ -81,6 +81,9 @@ targets:
       - path: ../ios-liveactivity/UpcomingSessionActivity.swift
       - path: ../ios-liveactivity/Widget/StudyLifeWidgets.swift
       - path: ../ios-liveactivity/Widget/StudyTodayWidget.swift
+      # The one reader of the study snapshot, shared with the App Intents extension (and tested by
+      # `swift test --package-path native/shared` against the fixture the C# writer is tested with).
+      - path: ../shared/Sources/StudySnapshot/StudySnapshotStore.swift
       # English keys, translations in the app's 26 languages (see scripts/apple/test_localization.py)
       - path: ../ios-liveactivity/Widget/Localizable.xcstrings
     info:
@@ -110,21 +113,29 @@ targets:
       properties:
         com.apple.security.application-groups:
           - group.app.studylife.mobile
-  # App Intents extension: answers the read-only Siri/Shortcuts queries (streak, today, this week)
-  # from the App Group snapshot without launching the .NET app - with the app closed, iOS runs a
-  # background intent here instead of cold-starting the app (whose startup is slower than Siri
-  # waits). Pure Swift. An ExtensionKit extension (Xcode's "App Intents Extension" template), so
-  # it lands in StudyLifeShell.app/Extensions/, not PlugIns/. The App Shortcuts provider and
-  # "Open focus timer" (openAppWhenRun) stay in the app; see native/ios-intents.
+  # App Intents extension: the one owner of the app's App Shortcuts (Siri). It holds the
+  # AppShortcutsProvider, every intent the provider names and the phrases, so when Siri runs a
+  # shortcut with the app closed, iOS launches this extension and asks it for the shortcuts - not
+  # the .NET app, whose startup is slower than Siri waits. Device log with the provider in the app
+  # only: "linkd: Attempted to fetch Auto Shortcuts, but couldn't find the AppShortcutsProvider".
+  # Apple (WWDC23 "Explore enhancements to App Intents"): with App Shortcuts in the main app bundle
+  # "your app is always launched in the background when an App Shortcut is run. Now you can define
+  # your App Shortcuts in an App Intents extension."
+  # The streak/today/week queries answer from the App Group snapshot; "Open focus timer" opens
+  # studylife://shortcut/focus through OpenURLIntent on iOS 18+ (a spoken hint before that). Pure Swift. An ExtensionKit extension
+  # (Xcode's "App Intents Extension" template), so it lands in StudyLifeShell.app/Extensions/, not
+  # PlugIns/.
   StudyLifeIntentsShell:
     type: extensionkit-extension
     platform: iOS
     deploymentTarget: "16.2"
     sources:
-      - path: ../ios-intents/StudyLifeIntentsExtension.swift
-      - path: ../ios-intents/StudyStatsQueryIntents.swift
-      # English keys, German translations (see scripts/apple/test_localization.py)
-      - path: ../ios-intents/Localizable.xcstrings
+      # The whole folder: entry point, provider, intents, Localizable.xcstrings (English keys, all 26
+      # languages) and <lang>.lproj/AppShortcuts.strings (the Siri phrases besides German and English,
+      # which are inline in the provider). See scripts/apple/test_intents_extension.py.
+      - path: ../ios-intents
+      # The one reader of the study snapshot, shared with the widgets.
+      - path: ../shared/Sources/StudySnapshot/StudySnapshotStore.swift
     info:
       path: IntentsShell/Info.plist
       properties:

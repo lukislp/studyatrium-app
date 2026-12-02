@@ -1,7 +1,10 @@
 """Tests for intents_bundle.py - run with `python3 -m unittest discover -s scripts/apple`.
 
-The fixtures mirror what test-ios found in the 1.14.0 bundle: the Xcode-built App Intents
-extension without CFBundlePackageType, next to widget/share extensions that declare XPC!.
+The fixtures mirror the assembled bundle: the .NET app with the Live Activity intents only, the
+widget extension that compiles the same Live Activity intents for its buttons, and the Xcode-built
+App Intents extension that owns the App Shortcuts. The failing cases are the layouts that broke
+Siri on a device: the 1.14.0 extension without CFBundlePackageType, and the provider in the app
+("linkd: Attempted to fetch Auto Shortcuts, but couldn't find the AppShortcutsProvider").
 """
 
 import json
@@ -16,7 +19,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import intents_bundle  # noqa: E402
 
 QUERIES = ("StudyLifeStreakQueryIntent", "StudyLifeTodayQueryIntent", "StudyLifeWeekQueryIntent")
-FOCUS = "StudyLifeOpenFocusIntent"
+FOCUS = "StudyLifeOpenFocusShortcutIntent"
+SHORTCUTS = (FOCUS,) + QUERIES
+LIVE_ACTIVITY = ("StudyLifeTimerToggleIntent", "StudyLifeTimerResetIntent")
 EXTENSION = "StudyLifeIntentsShell.appex"
 
 
@@ -39,16 +44,24 @@ class BundleFixture(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.app = Path(self.tmp.name) / "StudyLife.App.app"
-        all_intents = (FOCUS,) + QUERIES
-        write_bundle(self.app, {"CFBundlePackageType": "APPL"}, all_intents, all_intents)
-        write_bundle(self.app / "PlugIns" / "StudyLifeWidgetsShell.appex", {"CFBundlePackageType": "XPC!"}, (FOCUS,), ())
+        self.extension = self.app / "Extensions" / EXTENSION
 
-    def add_extension(self, info=None, actions=QUERIES):
-        write_bundle(self.app / "Extensions" / EXTENSION,
-                     {"CFBundlePackageType": "XPC!"} if info is None else info, actions, ())
+    def make_app(self, actions=LIVE_ACTIVITY, shortcuts=()):
+        write_bundle(self.app, {"CFBundlePackageType": "APPL"}, actions, shortcuts)
+        write_bundle(self.app / "PlugIns" / "StudyLifeWidgetsShell.appex", {"CFBundlePackageType": "XPC!"}, LIVE_ACTIVITY, ())
+
+    def add_extension(self, info=None, actions=SHORTCUTS, shortcuts=SHORTCUTS):
+        write_bundle(self.extension, {"CFBundlePackageType": "XPC!"} if info is None else info, actions, shortcuts)
+
+    def problems(self, expected=None):
+        return intents_bundle.routing_problems(self.app, self.extension, expected)
 
 
 class PackageTypeTests(BundleFixture):
+    def setUp(self):
+        super().setUp()
+        self.make_app()
+
     def test_the_1_14_0_extension_without_a_package_type_fails(self):
         self.add_extension(info={"EXAppExtensionAttributes": {"EXExtensionPointIdentifier": "com.apple.appintents-extension"}})
         problems = intents_bundle.package_type_problems(self.app)
@@ -70,34 +83,85 @@ class PackageTypeTests(BundleFixture):
         intents_bundle.check(self.app, EXTENSION)
 
 
-class RoutingTests(BundleFixture):
-    def test_extension_intents_must_exist_in_the_app_and_back_a_shortcut(self):
-        self.add_extension(actions=QUERIES + ("StudyLifeOtherIntent",))
-        problems = intents_bundle.routing_problems(self.app, self.app / "Extensions" / EXTENSION)
-        self.assertEqual(len(problems), 2)
-        self.assertIn("the app does not: StudyLifeOtherIntent", problems[0])
-        self.assertIn("names StudyLifeOtherIntent", problems[1])
+class OwnershipTests(BundleFixture):
+    def test_the_extension_owning_every_shortcut_passes(self):
+        self.make_app()
+        self.add_extension()
+        self.assertEqual(self.problems(), [])
+        self.assertEqual(self.problems(list(SHORTCUTS)), [])
+
+    def test_the_provider_in_the_app_fails(self):
+        # The layout before this fix: provider and intents in the app, the queries duplicated in
+        # the extension, which iOS launched and found without an AppShortcutsProvider.
+        self.make_app(actions=LIVE_ACTIVITY + ("StudyLifeOpenFocusIntent",) + QUERIES,
+                      shortcuts=("StudyLifeOpenFocusIntent",) + QUERIES)
+        self.add_extension(actions=QUERIES, shortcuts=())
+        problems = " | ".join(self.problems())
+        self.assertIn(f"{EXTENSION} declares no App Shortcuts", problems)
+        self.assertIn("finds no AppShortcutsProvider", problems)
+        self.assertIn("StudyLife.App.app declares App Shortcuts", problems)
+        self.assertIn("both declare StudyLifeStreakQueryIntent, StudyLifeTodayQueryIntent, StudyLifeWeekQueryIntent", problems)
+
+    def test_an_extension_without_shortcuts_fails(self):
+        self.make_app()
+        self.add_extension(shortcuts=())
+        with self.assertRaisesRegex(intents_bundle.BundleError, "declares no App Shortcuts"):
+            intents_bundle.check(self.app, EXTENSION)
+
+    def test_a_shortcut_must_name_an_intent_of_the_extension(self):
+        self.make_app()
+        self.add_extension(actions=QUERIES, shortcuts=SHORTCUTS)
+        self.assertEqual(self.problems(), [f"App Shortcuts of {EXTENSION} name intents it does not declare: {FOCUS}"])
+
+    def test_the_app_declares_no_shortcut(self):
+        self.make_app(shortcuts=LIVE_ACTIVITY[:1])
+        self.add_extension()
+        self.assertEqual(len(self.problems()), 1)
+        self.assertIn("StudyLife.App.app declares App Shortcuts (StudyLifeTimerToggleIntent)", self.problems()[0])
+
+    def test_no_intent_is_declared_by_both(self):
+        self.make_app(actions=LIVE_ACTIVITY + (QUERIES[0],))
+        self.add_extension()
+        self.assertEqual(self.problems(), [f"StudyLife.App.app and {EXTENSION} both declare {QUERIES[0]} - one owner per intent"])
 
     def test_matching_is_by_action_identifier_not_module(self):
-        # The modules differ (StudyLifeLiveActivity in the app, StudyLifeIntentsShell in the
-        # extension), the identifiers are equal - as in an Xcode app with an App Intents extension.
+        # Same identifier, different modules (StudyLifeLiveActivity in the app, StudyLifeIntentsShell in
+        # the extension): still the same intent declared twice.
+        self.make_app(actions=LIVE_ACTIVITY + (FOCUS,))
         self.add_extension()
-        self.assertEqual(intents_bundle.routing_problems(self.app, self.app / "Extensions" / EXTENSION), [])
+        self.assertTrue(any("both declare" in p for p in self.problems()))
 
-    def test_an_extension_without_intents_fails(self):
-        self.add_extension(actions=())
-        with self.assertRaisesRegex(intents_bundle.BundleError, "declares no intents"):
-            intents_bundle.check(self.app, EXTENSION)
+    def test_the_expected_shortcuts_must_all_be_there(self):
+        # A shortcut that the metadata lost would show up here.
+        self.make_app()
+        self.add_extension(shortcuts=QUERIES)
+        self.assertEqual(
+            self.problems(list(SHORTCUTS)),
+            [f"App Shortcuts of {EXTENSION} are {', '.join(sorted(QUERIES))}, expected {', '.join(sorted(SHORTCUTS))}"],
+        )
+
+    def test_the_live_activity_intents_may_stay_in_the_widgets_and_the_app(self):
+        # Not the App Intents extension: the widget extension compiles the Live Activity intents for its
+        # buttons, and LiveActivityIntent always runs in the app.
+        self.make_app()
+        self.add_extension()
+        self.assertEqual(intents_bundle.action_identifiers(self.app / "PlugIns" / "StudyLifeWidgetsShell.appex"), set(LIVE_ACTIVITY))
+        intents_bundle.check(self.app, EXTENSION, list(SHORTCUTS))
 
     def test_missing_metadata_or_extension_fails(self):
+        self.make_app()
         with self.assertRaisesRegex(intents_bundle.BundleError, "not embedded"):
             intents_bundle.check(self.app, EXTENSION)
-        write_bundle(self.app / "Extensions" / EXTENSION, {"CFBundlePackageType": "XPC!"})
+        write_bundle(self.extension, {"CFBundlePackageType": "XPC!"})
         with self.assertRaisesRegex(intents_bundle.BundleError, "has no Metadata.appintents"):
             intents_bundle.check(self.app, EXTENSION)
 
 
 class CommandLineTests(BundleFixture):
+    def setUp(self):
+        super().setUp()
+        self.make_app()
+
     def test_exit_codes(self):
         self.add_extension(info={})
         self.assertEqual(intents_bundle.main(["check", str(self.app), "--extension", EXTENSION]), 1)
@@ -105,6 +169,14 @@ class CommandLineTests(BundleFixture):
     def test_ok(self):
         self.add_extension()
         self.assertEqual(intents_bundle.main(["check", str(self.app), "--extension", EXTENSION]), 0)
+
+    def test_expected_shortcuts_from_the_command_line(self):
+        self.add_extension()
+        args = ["check", str(self.app), "--extension", EXTENSION]
+        for name in SHORTCUTS:
+            args += ["--shortcut", name]
+        self.assertEqual(intents_bundle.main(args), 0)
+        self.assertEqual(intents_bundle.main(args[:-2]), 1)
 
 
 if __name__ == "__main__":

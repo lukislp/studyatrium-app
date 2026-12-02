@@ -84,7 +84,7 @@ CI and releases, never a local build.
 | Passkey login | ✓ (Safari) | ✓ via system browser sheet (see below) |
 | Username + password sign-in (when the server allows it) | ✓ | ✓ directly in the app, no browser sheet (see below) |
 | Lock screen / Dynamic Island focus timer (Live Activity) | ✗ | ✓ (iOS; local updates on any tier, remote push updates while the app is fully closed need paid signing - see below) |
-| Siri/Shortcuts "Open Focus" | ✗ | ✓ (iOS, navigates straight to the focus page) |
+| Siri/Shortcuts "Open Focus" | ✗ | ✓ (iOS 18 and later, navigates straight to the focus page, also with the app closed; on iOS 16.2 and 17 Siri asks you to open the app) |
 | Siri/Shortcuts streak, today, this week | ✗ | ✓ (iOS, answered from the widget snapshot, also with the app closed; see [Siri and Shortcuts](#siri-and-shortcuts)) |
 | Home screen widget (today's study time, streak) | ✗ | ✓ (iOS/Android) |
 | Share sheet → new note | ✗ | ✓ (share any text from another app directly into a StudyAtrium note) |
@@ -538,7 +538,7 @@ the App Group is `group.app.studylife.mobile`):
 | `app.studylife.mobile.widgets` | widgets / Live Activity extension | App Groups |
 | `app.studylife.mobile.share` | share extension | App Groups |
 | `app.studylife.mobile.push` | notification service extension (decrypts the content of alerts sent through the push relay) | App Groups |
-| `app.studylife.mobile.intents` | App Intents extension (Siri streak/today/week with the app closed) | App Groups |
+| `app.studylife.mobile.intents` | App Intents extension (all Siri App Shortcuts, also with the app closed) | App Groups |
 | `app.studylife.mobile.watchkitapp` | Apple Watch app | App Groups |
 | `app.studylife.mobile.watchkitapp.widgets` | watch complications | App Groups |
 
@@ -842,42 +842,64 @@ directly, and no push brings the card back. Pause/resume does nothing in that st
 ### Siri and Shortcuts
 
 Four App Shortcuts, registered without any setup in the Shortcuts app (German and English
-phrases): open the focus timer, and ask for the study streak, today's and this week's study time.
+phrases, plus nine more Siri languages): open the focus timer, and ask for the study streak, today's
+and this week's study time. All four belong to the App Intents extension `app.studylife.mobile.intents`
+(`native/ios-intents`), which runs them with the app closed.
 
-| Shortcut | Intent | Runs in | Why there |
+| Shortcut | Intent (`native/ios-intents`) | What it needs | iOS |
 | --- | --- | --- | --- |
-| Open focus timer | `StudyLifeOpenFocusIntent` (`native/ios-liveactivity/TimerControlIntent.swift`) | the app (`openAppWhenRun`) | it navigates the .NET app to `/focus`; an app extension may not open the app this way |
-| Streak, today, this week | `StudyLifeStreakQueryIntent`, `StudyLifeTodayQueryIntent`, `StudyLifeWeekQueryIntent` (`native/ios-intents/StudyStatsQueryIntents.swift`) | the App Intents extension `app.studylife.mobile.intents` when the app is not in the foreground | read-only answers from the widget snapshot in the App Group; no .NET needed |
+| Open focus timer | `StudyLifeOpenFocusShortcutIntent` (`OpenFocusShortcutIntent.swift`) | opens `studylife://shortcut/focus` through `OpenURLIntent`; `AppDelegate.OpenUrl` routes it to `/focus` like the widget's focus link | 18 and later |
+| Streak, today, this week | `StudyLifeStreakQueryIntent`, `StudyLifeTodayQueryIntent`, `StudyLifeWeekQueryIntent` (`StudyStatsQueryIntents.swift`) | read-only answers from the study snapshot in the App Group; no .NET | 16.2 and later |
 
-- **Why an extension.** For an intent that does not open the app, iOS otherwise launches the app
-  process in the background. The .NET MAUI startup takes longer than Siri waits, so with the app
-  closed Siri answered "App-Kurzbefehl kann nicht ausgeführt werden" (device test 2026-11-29). An
-  App Intents extension is a small Swift process; iOS prefers it for a background intent (Apple,
-  "Configuring the runtime behavior of your app intents").
-- **One source, two bundles.** `StudyStatsQueryIntents.swift` is compiled into the extension
-  (`StudyLifeIntentsShell` in `native/ios-signing/project.yml`) and into the app's Swift library
-  (`native/ios-liveactivity/build.sh`), because the app's provider names the query types. No copy of
-  the code exists. The extension's only other file is its `@main` entry point.
-- **One provider, in the app.** `StudyLifeAppShortcuts` (`native/ios-liveactivity/StudyLifeAppShortcuts.swift`)
-  is compiled into the app only. It has to be where "Open focus timer" can run, and an app has one
-  provider. The widget extension no longer compiles the queries or the provider.
-- **Data.** The extension reads `widget-snapshot.json` from `group.app.studylife.mobile`, the same file
-  the widgets show (`Services/HomeWidgetSnapshot.cs` writes it on every app contact). It never makes
-  a network call, so the answer is as of the last app contact (counters reset at the day and week
-  rollover). Without a snapshot it asks the user to open StudyAtrium once.
+- **Why the extension owns them.** When Siri runs an App Shortcut while the app is not running, iOS
+  launches the App Intents extension and asks it for its App Shortcuts. While the provider was in
+  the app only, the device log showed `linkd: Launching process … extension<app.studylife.mobile.intents>`,
+  then `Attempted to fetch Auto Shortcuts, but couldn't find the AppShortcutsProvider`, and Siri answered
+  "App-Kurzbefehl kann nicht ausgeführt werden" (2026-12-02; it worked only while the app was still
+  running). Launching the app instead is no option: the .NET MAUI startup takes longer than Siri waits
+  (device test 2026-11-29). Apple, WWDC23 "Explore enhancements to App Intents"
+  (https://developer.apple.com/videos/play/wwdc2023/10103/): "Previously, you had to define your App
+  Shortcuts entirely in your main app bundle. This would mean that your app is always launched in the
+  background when an App Shortcut is run. Now you can define your App Shortcuts in an App Intents
+  extension." The App Shortcuts documentation
+  (https://developer.apple.com/documentation/appintents/app-shortcuts): "Define your shortcuts in the
+  same place you define the app intents that those shortcuts use."
+- **One owner per intent.** The provider (`StudyLifeAppShortcuts.swift`), the four intents, the
+  phrases (`<language>.lproj/AppShortcuts.strings`) and the texts (`Localizable.xcstrings`) are in
+  `native/ios-intents`, which `project.yml` compiles into `StudyLifeIntentsShell` as a whole folder.
+  None of them is in the app: `native/ios-liveactivity/build.sh` and the `appintentsmetadataprocessor`
+  file list in `scripts/build-ios-ipa.sh` hold only the Live Activity buttons (`TimerControlIntent.swift`,
+  which run in the app). The app's former `StudyLifeOpenFocusIntent` (`openAppWhenRun`, which an
+  extension may not use) and its .NET hand-over are gone; Siri was its only caller.
+- **Open focus timer on older systems.** `OpenURLIntent` exists from iOS 18 on. The provider list stays
+  static (an `if #available` in it does not build with this SDK and is reported to crash or lose
+  phrases), so the shortcut is registered everywhere and the intent checks the version itself: on
+  iOS 18 and later it opens the focus page, on iOS 16.2 and 17 Siri answers "Open StudyAtrium to start
+  the focus timer." The app and the extension keep their minimum versions.
+- **Data.** The queries read `widget-snapshot.json` from `group.app.studylife.mobile` with the one
+  snapshot reader the widgets use too (`native/shared/Sources/StudySnapshot/StudySnapshotStore.swift`,
+  day and week rollover included). The app writes it on every app contact (`Services/HomeWidgetSnapshot.cs`;
+  the location and the four counters are `src/StudyLife.App.Core/StudySnapshotContract.cs`). Both sides
+  are tested against `tests/StudyLife.App.Core.Tests/Fixtures/widget-snapshot.json`: the C# writer in
+  `test-unit`, the Swift reader with `swift test --package-path native/shared` in `test-swift`. The
+  extension never makes a network call, so the answer is as of the last app contact. Without a snapshot
+  it asks the user to open StudyAtrium once.
 - **Build and release.** The extension is an ExtensionKit extension, so Xcode embeds it under
   `StudyLife.App.app/Extensions/` (not `PlugIns/`). `scripts/apple/release-ios.sh` copies it into the
-  IPA, fails if it is missing, has no `Metadata.appintents` or is not an App Intents extension, and
-  signs it with the App Group entitlement (`scripts/apple/entitlements/ios-extension.plist`). iOS
-  only: the Mac Catalyst app ships no extensions. `scripts/apple/test_intents_extension.py` (CI)
-  checks the wiring.
-- **Registration.** iOS only runs an intent in the extension if it registers the bundle as an
-  extension, which needs `CFBundlePackageType` `XPC!` in its `Info.plist`. XcodeGen writes no package
-  type for an `extensionkit-extension` target, so `project.yml` sets it from Xcode's
-  `PRODUCT_BUNDLE_PACKAGE_TYPE` (1.14.0 shipped without it, and Siri kept cold-starting the app).
-  `scripts/apple/intents_bundle.py` checks the assembled bundle in `release-ios.sh`: every embedded
-  extension declares `XPC!`, and every intent the extension declares has the same action identifier
-  in the app's metadata and backs one of its App Shortcuts.
+  IPA, fails if it is missing, has no `Metadata.appintents`, is not an App Intents extension or lacks
+  a phrase file, fails if the app bundle carries `AppShortcuts.strings`, and signs it with the App Group
+  entitlement (`scripts/apple/entitlements/ios-extension.plist`). iOS only: the Mac Catalyst app ships
+  no extensions. `scripts/apple/test_intents_extension.py` (CI) checks the wiring.
+- **Registration and ownership check.** iOS only treats the bundle as an extension with
+  `CFBundlePackageType` `XPC!` in its `Info.plist`. XcodeGen writes no package type for an
+  `extensionkit-extension` target, so `project.yml` sets it from Xcode's `PRODUCT_BUNDLE_PACKAGE_TYPE`
+  (1.14.0 shipped without it). `scripts/apple/intents_bundle.py` checks the assembled bundle in
+  `release-ios.sh`: every embedded extension declares `XPC!`; the extension's metadata lists the four App
+  Shortcuts and each names one of its own intents; the app's metadata lists no App Shortcut; and no intent
+  is declared by both the app and the extension.
+- **Checking it on a device.** Open the app once, swipe it away, ask Siri "Wie ist meine Lernserie in
+  StudyAtrium". In Console (device selected), `linkd` must launch `extension<app.studylife.mobile.intents>`
+  without "couldn't find the AppShortcutsProvider", and `runningboardd` must not launch `app.studylife.mobile`.
 
 ### Push relay adapters
 
@@ -1443,16 +1465,17 @@ separately from the web UI:
   Today, the streak and the minute and hour abbreviations) are the widgets' wording, so the app, the widgets,
   the Live Activity, the Watch and Siri say the same. The translations are machine-made and not reviewed by
   native speakers. `scripts/apple/test_native_languages.py` checks all of it.
-- **Siri and Shortcuts answers** (App Intents): the same keys, in the widget catalog (focus and Live
-  Activity intents), in `native/ios-intents/Localizable.xcstrings` (the stat queries, App Intents
-  extension) and in `src/StudyLife.App/Platforms/iOS/<language>.lproj/Localizable.strings` for the app
-  process (every language except English, which is the key). The spoken durations use the widgets' unit
-  abbreviations and the streak answer puts the number last ("..., in days: 5"), so no answer needs a plural
-  the `.strings` file of the app process could not express. Siri's spoken trigger phrases: German and English
-  are written inline in `StudyLifeAppShortcuts` (`native/ios-liveactivity/StudyLifeAppShortcuts.swift`) with
+- **Siri and Shortcuts answers** (App Intents): the Siri shortcuts' titles and answers are in
+  `native/ios-intents/Localizable.xcstrings` (the App Intents extension, which owns all four shortcuts).
+  The Live Activity buttons are in the widget catalog and, for the app process that runs them, in
+  `src/StudyLife.App/Platforms/iOS/<language>.lproj/Localizable.strings` (every language except English,
+  which is the key). The spoken durations use the widgets' unit abbreviations and the streak answer puts
+  the number last ("..., in days: 5"). Siri's spoken trigger phrases: German and English
+  are written inline in `StudyLifeAppShortcuts` (`native/ios-intents/StudyLifeAppShortcuts.swift`) with
   several wordings per shortcut (open focus, streak, today, this week); the other languages Siri supports
   (French, Spanish, Italian, Portuguese, Dutch, Danish, Swedish, Finnish, Russian) have
-  `Platforms/iOS/<language>.lproj/AppShortcuts.strings`, keyed by the English phrase. Every phrase contains
+  `native/ios-intents/<language>.lproj/AppShortcuts.strings` next to the provider, in the same bundle,
+  keyed by the English phrase. Every phrase contains
   the app name (`${applicationName}`) exactly once. The other 15 languages are not on Siri's language list, so
   they have no phrase file (their Siri answers and titles are translated all the same).
 - **Permission prompts, home-screen shortcuts and the calendar file type name**: the 26

@@ -12,9 +12,9 @@ SDK=$(xcrun --sdk iphoneos --show-sdk-path)
 TARGET=arm64-apple-ios16.2
 OUT=out
 mkdir -p "$OUT"
-# The read-only Siri queries: shared with the App Intents extension (native/ios-signing/project.yml,
-# StudyLifeIntentsShell), compiled in here as well because the app's StudyLifeAppShortcuts names them.
-INTENTS="$(cd ../ios-intents && pwd)"
+# No Siri shortcut is compiled in here: the App Shortcuts provider and every intent it names live
+# only in the App Intents extension (native/ios-intents, built by Xcode via native/ios-signing),
+# which iOS launches for a shortcut with the app closed. The app keeps the Live Activity intents.
 
 echo "[1/2] Wrapper static library ..."
 # -wmo + const-value emission: the basis for appintentsmetadataprocessor (Live Activity's
@@ -29,7 +29,6 @@ swiftc -target "$TARGET" -sdk "$SDK" -O -parse-as-library -whole-module-optimiza
     -emit-library -static \
     -o "$OUT/libStudyLifeLiveActivity.a" \
     "$PWD/TimerActivityAttributes.swift" "$PWD/TimerControlIntent.swift" "$PWD/LiveActivityBridge.swift" \
-    "$PWD/StudyLifeAppShortcuts.swift" "$INTENTS/StudyStatsQueryIntents.swift" \
     "$PWD/WatchBridge.swift" "$PWD/HealthBridge.swift" "$PWD/TelemetryBridge.swift" "$PWD/UpcomingSessionActivity.swift"
 
 # The widget extension itself is NO LONGER built here: the swiftc hand-linked

@@ -4,10 +4,12 @@
 * every text of the Live Activity (the shared widget catalog), the watch app, the watch complications and the
   App Intents extension has a translation in each of the 26 languages, with the placeholders of its key, and
   the watch's counted text has the plural variants each language needs,
-* the app process's copy of the Siri answers (`<lang>.lproj/Localizable.strings`) says the same as the catalogs,
+* the app process's copy of the Live Activity button texts (`<lang>.lproj/Localizable.strings`) says the same as
+  the catalogs,
 * the extensions and the watch declare the same languages as the app (`CFBundleLocalizations`),
-* the spoken Siri trigger phrases (`<lang>.lproj/AppShortcuts.strings`) exist for the languages Siri supports for
-  App Shortcuts, name the app exactly once and cover every English phrase of the provider.
+* the spoken Siri trigger phrases (`native/ios-intents/<lang>.lproj/AppShortcuts.strings`, in the App Intents
+  extension that owns the App Shortcuts) exist for the languages Siri supports for App Shortcuts, name the app
+  exactly once and cover every English phrase of the provider.
 
 No Xcode is needed.
 """
@@ -38,7 +40,9 @@ CATALOGS = {
 UNTRANSLATED = wl.UNTRANSLATED | {"%@/%@ ECTS", "StudyAtrium"}
 # Counted texts of the watch and the plural categories each language needs (CLDR).
 WATCH_PLURAL_KEYS = {"%lld days in a row"}
-APP_SHORTCUTS = loc.NATIVE / "ios-liveactivity" / "StudyLifeAppShortcuts.swift"
+APP_SHORTCUTS = loc.SHORTCUTS_FILE
+# The phrase files live next to the provider, in the bundle that owns the App Shortcuts.
+PHRASES_DIR = loc.NATIVE / "ios-intents"
 
 # The languages Siri understands for App Shortcuts, within the app's 26 (Apple's Siri language list: Arabic,
 # Cantonese, Danish, Dutch, English, Finnish, French, German, Hebrew, Italian, Japanese, Korean, Malay, Mandarin,
@@ -211,13 +215,17 @@ class DeclaredLanguageTests(unittest.TestCase):
 
     def test_the_catalogs_are_compiled_into_their_targets(self):
         project = wl.PROJECT_YML.read_text(encoding="utf-8")
-        for catalog in ("ios-liveactivity/Widget", "ios-intents", "watchos-app", "watchos-app/Widgets"):
+        for catalog in ("ios-liveactivity/Widget", "watchos-app", "watchos-app/Widgets"):
             with self.subTest(catalog=catalog):
                 self.assertIn(f"- path: ../{catalog}/Localizable.xcstrings", project)
+        # The App Intents extension compiles its whole folder: catalog and phrase files included.
+        self.assertIn("      - path: ../ios-intents\n", project)
+        self.assertTrue(loc.INTENTS.exists())
 
 
 class AppProcessSiriStringsTests(unittest.TestCase):
-    """The App Intents that run in the app process read `Localizable.strings` of the main bundle."""
+    """The App Intents that run in the app process (the Live Activity buttons) read `Localizable.strings` of the
+    main bundle."""
 
     def test_every_language_has_the_same_answers_as_the_catalogs(self):
         catalog = {**loc.load_catalog(loc.WIDGETS), **loc.load_catalog(loc.INTENTS)}
@@ -252,7 +260,7 @@ class SiriPhraseLanguageTests(unittest.TestCase):
         return {intent: [p for p in phrases if ENGLISH_PHRASE.match(p)] for intent, phrases in found.items()}
 
     def phrases(self, language: str) -> dict[str, str]:
-        text = (IOS / f"{language}.lproj" / "AppShortcuts.strings").read_text(encoding="utf-8")
+        text = (PHRASES_DIR / f"{language}.lproj" / "AppShortcuts.strings").read_text(encoding="utf-8")
         return {loc.unescape(m.group(1)): loc.unescape(m.group(2)) for m in self.LINE.finditer(text)}
 
     def test_siri_languages_are_a_subset_of_the_app_languages(self):
@@ -262,10 +270,12 @@ class SiriPhraseLanguageTests(unittest.TestCase):
     def test_exactly_the_siri_languages_have_a_phrase_file(self):
         have = {
             folder.name.removesuffix(".lproj")
-            for folder in IOS.glob("*.lproj")
+            for folder in PHRASES_DIR.glob("*.lproj")
             if (folder / "AppShortcuts.strings").exists()
         }
         self.assertEqual(SIRI_FILE_LANGUAGES, have)
+        # And none left in the app bundle, where iOS does not look for the extension's phrases.
+        self.assertEqual([], list(IOS.glob("*.lproj/AppShortcuts.strings")))
 
     def test_the_provider_has_the_english_phrases_the_files_translate(self):
         provider = self.provider()
@@ -301,9 +311,17 @@ class SiriPhraseLanguageTests(unittest.TestCase):
                         self.assertNotIn(value, seen, f"also used by {seen.get(value)}")
                     seen[value] = intent
 
-    def test_the_phrase_files_are_bundled_into_the_app(self):
+    def test_the_phrase_files_are_bundled_into_the_extension_not_the_app(self):
+        # project.yml compiles the whole native/ios-intents folder into StudyLifeIntentsShell.
+        self.assertIn("      - path: ../ios-intents\n", wl.PROJECT_YML.read_text(encoding="utf-8"))
         project = (ROOT / "src" / "StudyLife.App" / "StudyLife.App.csproj").read_text(encoding="utf-8")
-        self.assertIn('<BundleResource Include="Platforms\\iOS\\**\\AppShortcuts.strings"', project)
+        self.assertNotRegex(project, r'<BundleResource [^>]*AppShortcuts\.strings')
+
+    def test_the_phrase_files_name_the_provider_they_translate(self):
+        for language in SIRI_FILE_LANGUAGES:
+            text = (PHRASES_DIR / f"{language}.lproj" / "AppShortcuts.strings").read_text(encoding="utf-8")
+            with self.subTest(language=language):
+                self.assertIn("native/ios-intents/StudyLifeAppShortcuts.swift", text)
 
     def test_the_german_and_english_phrases_stay_inline_in_the_provider(self):
         text = APP_SHORTCUTS.read_text(encoding="utf-8")

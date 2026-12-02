@@ -1,27 +1,9 @@
-/* Translations of the App Intents (Siri, Shortcuts) strings that run in the app process. English is the key and
-   the development language, so it needs no file. Keep in step with
-   native/ios-liveactivity/Widget/Localizable.xcstrings and native/ios-intents/Localizable.xcstrings
+/* Translations of the App Intents that run in the app process: the Live Activity buttons. The Siri shortcuts run in
+   the App Intents extension (native/ios-intents/Localizable.xcstrings). English is the key and the development
+   language, so it needs no file. Keep in step with native/ios-liveactivity/Widget/Localizable.xcstrings
    (scripts/apple/test_localization.py checks it). */
-"%lld hours and %lld minutes" = "%lld h %lld min";
-"%lld minutes" = "%lld min";
-"Ask for study streak" = "Staqsi dwar is-serje tal-istudju";
-"Ask for today's study time" = "Staqsi dwar il-ħin tal-istudju ta' llum";
-"Ask for weekly study time" = "Staqsi dwar il-ħin tal-istudju ta' kull ġimgħa";
-"I could not fetch your data right now. Open StudyAtrium once and it will be up to date." = "Ma stajtx nikseb id-data tiegħek issa. Iftaħ StudyAtrium darba u tiġi aġġornata.";
-"Open focus timer" = "Iftaħ it-timer tal-fokus";
-"Opens the focus page of StudyAtrium." = "Jiftaħ il-paġna tal-fokus ta' StudyAtrium.";
 "Pause or resume focus timer" = "Waqqaf jew kompli t-timer tal-fokus";
 "Reset focus timer" = "Irrisettja t-timer tal-fokus";
-"Tells you how much you have studied in StudyAtrium this week." = "Jgħidlek kemm studjajt f'StudyAtrium din il-ġimgħa.";
-"Tells you how much you have studied in StudyAtrium today." = "Jgħidlek kemm studjajt f'StudyAtrium llum.";
-"Tells you your current study streak in StudyAtrium." = "Jgħidlek is-serje attwali tal-istudju tiegħek f'StudyAtrium.";
-"You currently have no study streak in StudyAtrium." = "Bħalissa m'għandekx serje tal-istudju f'StudyAtrium.";
-"You have not studied in StudyAtrium this week yet." = "Għadek ma studjajtx f'StudyAtrium din il-ġimgħa.";
-"You have not studied in StudyAtrium today yet." = "Għadek ma studjajtx f'StudyAtrium llum.";
-"You studied %@ in StudyAtrium this week." = "Din il-ġimgħa studjajt %@ f'StudyAtrium.";
-"You studied %@ in StudyAtrium today." = "Llum studjajt %@ f'StudyAtrium.";
-"Your study streak in StudyAtrium is %lld days." = "Is-serje tal-istudju tiegħek f'StudyAtrium, f'jiem: %lld.";
-"Your study streak in StudyAtrium is 1 day." = "Is-serje tal-istudju tiegħek f'StudyAtrium hija ta' jum wieħed.";
 /* Fallback text of a push notification the app could not decrypt (see README, localisation). */
 "push.fallback.title" = "StudyAtrium";
 "push.fallback.body" = "Għandek notifika ġdida.";

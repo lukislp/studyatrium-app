@@ -1,0 +1,21 @@
+{
+  "day": "2026-12-02",
+  "language": "de",
+  "todayMinutes": 95,
+  "weekMinutes": 260,
+  "weeklyGoalMinutes": 600,
+  "streakDays": 12,
+  "ectsEarned": 90,
+  "ectsTotal": 180,
+  "weekMinutesPrevious": 310,
+  "allTimeHours": 412.5,
+  "nextTitle": "Analysis",
+  "nextStartsAt": 1764694800,
+  "modes": [],
+  "recentSessions": [],
+  "courses": [
+    { "name": "Analysis", "color": "#cc785c", "hours": 12.5 }
+  ],
+  "upcomingSessions": [],
+  "dailyMinutes": []
+}
