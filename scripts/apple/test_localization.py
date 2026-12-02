@@ -68,9 +68,12 @@ PUSH_KEYS = ("push.fallback.title", "push.fallback.body")
 PHASE_TITLE_KEYS = ("liveactivity.phase.focus.title", "liveactivity.phase.break.title")
 PHASE_BODY_KEYS = ("liveactivity.phase.focus.body", "liveactivity.phase.break.body")
 PHASE_KEYS = PHASE_TITLE_KEYS + PHASE_BODY_KEYS
+# The two symbolic keys of the Spotlight index (SpotlightIndexer.cs): a note without a title and the description
+# of a course. The app process looks them up in its own main bundle, so they are app-only keys as well.
+SPOTLIGHT_KEYS = ("spotlight.note.untitled", "spotlight.course.description")
 PHASE_SPECIFIERS = ("%1$@", "%2$@", "%3$@")
 # Everything that is a symbolic app-only key rather than an App Intents translation.
-APP_ONLY_KEYS = PUSH_KEYS + PHASE_KEYS
+APP_ONLY_KEYS = PUSH_KEYS + PHASE_KEYS + SPOTLIGHT_KEYS
 
 PLACEHOLDER = re.compile(r"%(?:\d+\$)?(?:lld|@|d|f)")
 BACKSLASH = chr(92)

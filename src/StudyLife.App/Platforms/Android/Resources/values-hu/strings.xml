@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- App shortcuts (xml/shortcuts.xml), the focus timer notification (AndroidTimerNotification.cs) and the
+     notification channels (NativeBridge.cs) for the language hu. {0} and {1} are string.Format placeholders
+     (the code fills them in), not Android format specifiers.
+     The same keys exist in all 26 app languages; scripts/apple/test_android_languages.py checks them.
+     The words the notification shares with the Live Activity (focus, break, paused, round) are the ones of
+     native/ios-liveactivity/Widget/Localizable.xcstrings, the test checks that too. -->
+<resources>
+    <string name="shortcut_focus_short">Fókusz</string>
+    <string name="shortcut_focus_long">Fókusz indítása</string>
+    <string name="shortcut_note_short">Jegyzet</string>
+    <string name="shortcut_note_long">Új jegyzet</string>
+    <string name="shortcut_calendar_short">Naptár</string>
+    <string name="shortcut_calendar_long">Naptár</string>
+    <string name="shortcut_stats_short">Statisztika</string>
+    <string name="shortcut_stats_long">Statisztika megnyitása</string>
+    <string name="shortcut_weekplan_short">Heti terv</string>
+    <string name="shortcut_weekplan_long">Heti terv megnyitása</string>
+    <string name="timer_phase_focus">Fókusz</string>
+    <string name="timer_phase_break">Szünet ☕</string>
+    <string name="timer_phase_paused">Szüneteltetve</string>
+    <string name="timer_round">{0}. kör / {1}</string>
+    <string name="timer_remaining">{0} van hátra</string>
+    <string name="timer_channel_name">Fókuszidőzítő</string>
+    <string name="timer_channel_description">Futó fókuszidőzítő a zárolt képernyőn</string>
+    <string name="notification_channel_description">Időzítő- és munkamenet-értesítések</string>
+</resources>

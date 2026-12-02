@@ -28,8 +28,11 @@ public static class AndroidTimerNotification
             var context = Android.App.Application.Context;
             EnsureChannel(context);
 
-            var phase = isPaused ? "Pausiert" : isBreak ? "Pause ☕" : "Fokus";
-            var text = $"{phase} · Runde {round} von {totalRounds}";
+            // The texts are Android string resources (Resources/values*/strings.xml, the app's 26 languages); the
+            // context resolves them in the app's language, like the widget does.
+            var phase = context.GetString(isPaused ? Resource.String.timer_phase_paused
+                : isBreak ? Resource.String.timer_phase_break : Resource.String.timer_phase_focus);
+            var text = $"{phase} · {string.Format(context.GetString(Resource.String.timer_round)!, round, totalRounds)}";
 
             var launchIntent = context.PackageManager?.GetLaunchIntentForPackage(context.PackageName!);
             PendingIntent? contentIntent = null;
@@ -56,7 +59,8 @@ public static class AndroidTimerNotification
             if (isPaused)
             {
                 // Static remainder instead of Chronometer while the timer is stopped.
-                builder.SetContentText($"{text} · noch {secondsLeft / 60}:{secondsLeft % 60:00}");
+                var left = string.Format(context.GetString(Resource.String.timer_remaining)!, $"{secondsLeft / 60}:{secondsLeft % 60:00}");
+                builder.SetContentText($"{text} · {left}");
                 builder.SetUsesChronometer(false);
             }
             else
@@ -86,11 +90,11 @@ public static class AndroidTimerNotification
     {
         if (!OperatingSystem.IsAndroidVersionAtLeast(26)) return;
         var manager = (NotificationManager?)context.GetSystemService(Context.NotificationService);
-        if (manager?.GetNotificationChannel(ChannelId) != null) return;
+        // Creating a channel that exists only updates its name and description, so a language change reaches it.
         manager?.CreateNotificationChannel(
-            new NotificationChannel(ChannelId, "Fokus-Timer", NotificationImportance.Low)
+            new NotificationChannel(ChannelId, context.GetString(Resource.String.timer_channel_name), NotificationImportance.Low)
             {
-                Description = "Laufender Fokus-Timer auf dem Sperrbildschirm",
+                Description = context.GetString(Resource.String.timer_channel_description),
             });
     }
 #endif

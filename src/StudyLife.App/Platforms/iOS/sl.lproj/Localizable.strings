@@ -12,3 +12,6 @@
 "liveactivity.phase.focus.body" = "Krog %1$@ od %2$@ – osredotočenost %3$@ min.";
 "liveactivity.phase.break.title" = "Čas za odmor";
 "liveactivity.phase.break.body" = "Krog %1$@ od %2$@ je opravljen – odmor %3$@ min.";
+/* Titles and descriptions in the Spotlight index (SpotlightIndexer.cs): a note without a title, a course. */
+"spotlight.note.untitled" = "Zapisek";
+"spotlight.course.description" = "Tečaj StudyAtrium";

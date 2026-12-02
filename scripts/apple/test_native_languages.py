@@ -1,4 +1,4 @@
-"""Tests that the Live Activity, the Apple Watch app and Siri speak all 26 app languages - run with
+"""Tests that the Live Activity, the Apple Watch app, Siri and the share extension speak all 26 app languages - run with
 `python3 -m unittest discover -s scripts/apple` (the home screen widgets are test_widget_languages.py).
 
 * every text of the Live Activity (the shared widget catalog), the watch app, the watch complications and the
@@ -32,6 +32,7 @@ LIVE_ACTIVITY_SOURCES = [
 ]
 CATALOGS = {
     "live activity": (loc.WIDGETS, LIVE_ACTIVITY_SOURCES),
+    "share extension": loc.TARGETS["share extension"],
     "watch app": loc.TARGETS["watch app"],
     "watch widgets": loc.TARGETS["watch widgets"],
     "siri queries": loc.TARGETS["intents extension"],
@@ -209,13 +210,14 @@ class DeclaredLanguageTests(unittest.TestCase):
         return [code.strip() for code in found.group(1).split(",")]
 
     def test_every_target_with_a_catalog_declares_the_apps_languages(self):
-        for target in ("StudyLifeWidgetsShell", "StudyLifeIntentsShell", "StudyLifeWatchShell", "StudyLifeWatchWidgetsShell"):
+        for target in ("StudyLifeWidgetsShell", "StudyLifeIntentsShell", "StudyLifeShareShell", "StudyLifeWatchShell",
+                       "StudyLifeWatchWidgetsShell"):
             with self.subTest(target=target):
                 self.assertEqual(LANGUAGES, self.declared(target))
 
     def test_the_catalogs_are_compiled_into_their_targets(self):
         project = wl.PROJECT_YML.read_text(encoding="utf-8")
-        for catalog in ("ios-liveactivity/Widget", "watchos-app", "watchos-app/Widgets"):
+        for catalog in ("ios-liveactivity/Widget", "ios-share", "watchos-app", "watchos-app/Widgets"):
             with self.subTest(catalog=catalog):
                 self.assertIn(f"- path: ../{catalog}/Localizable.xcstrings", project)
         # The App Intents extension compiles its whole folder: catalog and phrase files included.
@@ -243,6 +245,64 @@ class AppProcessSiriStringsTests(unittest.TestCase):
 
     def test_english_needs_no_intent_strings(self):
         self.assertEqual({}, loc.intent_strings(IOS / "en.lproj" / "Localizable.strings"))
+
+
+class ShareExtensionTests(unittest.TestCase):
+    """The share sheet alert: English keys in `native/ios-share/Localizable.xcstrings`, all 26 languages."""
+
+    def test_the_alert_has_exactly_the_three_texts_the_view_controller_uses(self):
+        self.assertEqual(
+            {"Save as note?", "Cancel", "Save"},
+            set(entries(loc.TARGETS["share extension"][0])),
+        )
+
+    def test_the_title_is_translated_and_stays_a_question(self):
+        # The question mark is the language's own (Greek writes ";"); the title never stays the English key.
+        catalog = entries(loc.TARGETS["share extension"][0])
+        for language in LANGUAGES:
+            if language == "en":
+                continue
+            with self.subTest(language=language):
+                title = catalog["Save as note?"]["localizations"][language]["stringUnit"]["value"]
+                self.assertRegex(title, r"[?;]$", "the title is a question")
+                self.assertNotEqual("Save as note?", title)
+
+
+class SpotlightStringsTests(unittest.TestCase):
+    """SpotlightIndexer.cs reads two texts of the app's own `Localizable.strings` (a note without a title, a
+    course): they exist in every language, English included, and the code keeps no text of its own."""
+
+    SOURCE = ROOT / "src" / "StudyLife.App" / "Services" / "SpotlightIndexer.cs"
+
+    def test_every_language_has_both_texts(self):
+        for language in LANGUAGES:
+            strings = loc.strings_file(IOS / f"{language}.lproj" / "Localizable.strings")
+            for key in loc.SPOTLIGHT_KEYS:
+                with self.subTest(language=language, key=key):
+                    self.assertTrue(strings.get(key, "").strip())
+
+    def test_the_other_languages_are_not_left_in_english(self):
+        # "Note" is the same word in French and Danish, so only the course text must differ everywhere.
+        english = loc.strings_file(IOS / "en.lproj" / "Localizable.strings")
+        key = "spotlight.course.description"
+        same = [
+            language for language in LANGUAGES
+            if language != "en" and loc.strings_file(IOS / f"{language}.lproj" / "Localizable.strings")[key] == english[key]
+        ]
+        self.assertEqual([], same)
+
+    def test_the_course_text_names_the_app(self):
+        for language in LANGUAGES:
+            strings = loc.strings_file(IOS / f"{language}.lproj" / "Localizable.strings")
+            with self.subTest(language=language):
+                self.assertIn("StudyAtrium", strings["spotlight.course.description"])
+
+    def test_the_indexer_reads_these_keys_and_types_no_text(self):
+        text = self.SOURCE.read_text(encoding="utf-8")
+        used = re.findall(r'Localized\("([^"]+)"\)', text)
+        self.assertEqual(sorted(loc.SPOTLIGHT_KEYS), sorted(used))
+        for literal in ('"Notiz"', '"StudyAtrium-Kurs"'):
+            self.assertNotIn(literal, text)
 
 
 class SiriPhraseLanguageTests(unittest.TestCase):

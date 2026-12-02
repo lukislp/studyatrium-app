@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- App shortcuts (xml/shortcuts.xml), the focus timer notification (AndroidTimerNotification.cs) and the
+     notification channels (NativeBridge.cs) for the language nl. {0} and {1} are string.Format placeholders
+     (the code fills them in), not Android format specifiers.
+     The same keys exist in all 26 app languages; scripts/apple/test_android_languages.py checks them.
+     The words the notification shares with the Live Activity (focus, break, paused, round) are the ones of
+     native/ios-liveactivity/Widget/Localizable.xcstrings, the test checks that too. -->
+<resources>
+    <string name="shortcut_focus_short">Focus</string>
+    <string name="shortcut_focus_long">Focus starten</string>
+    <string name="shortcut_note_short">Notitie</string>
+    <string name="shortcut_note_long">Nieuwe notitie</string>
+    <string name="shortcut_calendar_short">Agenda</string>
+    <string name="shortcut_calendar_long">Agenda</string>
+    <string name="shortcut_stats_short">Statistieken</string>
+    <string name="shortcut_stats_long">Statistieken openen</string>
+    <string name="shortcut_weekplan_short">Weekplanning</string>
+    <string name="shortcut_weekplan_long">Weekplanning openen</string>
+    <string name="timer_phase_focus">Focus</string>
+    <string name="timer_phase_break">Pauze ☕</string>
+    <string name="timer_phase_paused">Gepauzeerd</string>
+    <string name="timer_round">Ronde {0} van {1}</string>
+    <string name="timer_remaining">nog {0}</string>
+    <string name="timer_channel_name">Focustimer</string>
+    <string name="timer_channel_description">Lopende focustimer op het vergrendelscherm</string>
+    <string name="notification_channel_description">Meldingen van timer en sessies</string>
+</resources>

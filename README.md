@@ -806,7 +806,7 @@ the `case` in `scripts/store-screenshots/capture.sh` and the workflow's `languag
   text is cut after 20,000 characters, at most 20 wait for the app, and an opened `.ics` file
   larger than the calendar page's own 5 MB upload limit is ignored.
   On iOS the share extension (`native/ios-share`) asks the same question itself: an alert with the
-  beginning of the text ("Save as note?", Save / Cancel, English keys with German translations in its
+  beginning of the text ("Save as note?", Save / Cancel, English keys with all 26 languages in its
   own `Localizable.xcstrings`); only Save writes the inbox file.
 - `Services/HealthBridge.cs` — facade over the Swift Apple HealthKit bridge
   (`native/ios-liveactivity/HealthBridge.swift`); backs the studylife repo's
@@ -1497,7 +1497,14 @@ separately from the web UI:
   positional specifiers in the phase bodies.
   `scripts/apple/test_widget_languages.py` checks that every widget text exists in all 26 languages on
   both platforms (iOS catalog and Android resources), with the plural variants each language needs and
-  the same placeholders.
+  the same placeholders. `scripts/apple/test_native_languages.py` does the same for the share extension, the
+  watch, Siri and the Live Activity, and for the two Spotlight texts of the app's `Localizable.strings`
+  (`spotlight.note.untitled`, `spotlight.course.description`, read by `SpotlightIndexer.cs`).
+  `scripts/apple/test_android_languages.py` checks `Platforms/Android/Resources/values*/strings.xml`: the app
+  shortcuts (`xml/shortcuts.xml`), the focus timer notification (`AndroidTimerNotification.cs`) and the
+  notification channels (`NativeBridge.cs`) exist in all 26 languages with the same names and placeholders, the
+  shortcut labels fit a launcher, the C# code keeps no text of its own, and the notification uses the words of
+  the Live Activity catalog.
 
 The notifications the shell raises itself (stand-up nudge, streak milestone) use the
 `NativeNotificationText` table of the Client project. The Android home screen widget

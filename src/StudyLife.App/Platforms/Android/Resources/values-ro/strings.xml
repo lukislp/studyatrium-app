@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- App shortcuts (xml/shortcuts.xml), the focus timer notification (AndroidTimerNotification.cs) and the
+     notification channels (NativeBridge.cs) for the language ro. {0} and {1} are string.Format placeholders
+     (the code fills them in), not Android format specifiers.
+     The same keys exist in all 26 app languages; scripts/apple/test_android_languages.py checks them.
+     The words the notification shares with the Live Activity (focus, break, paused, round) are the ones of
+     native/ios-liveactivity/Widget/Localizable.xcstrings, the test checks that too. -->
+<resources>
+    <string name="shortcut_focus_short">Focus</string>
+    <string name="shortcut_focus_long">Pornește focusul</string>
+    <string name="shortcut_note_short">Notiță</string>
+    <string name="shortcut_note_long">Notiță nouă</string>
+    <string name="shortcut_calendar_short">Calendar</string>
+    <string name="shortcut_calendar_long">Calendar</string>
+    <string name="shortcut_stats_short">Statistici</string>
+    <string name="shortcut_stats_long">Deschide statisticile</string>
+    <string name="shortcut_weekplan_short">Săptămâna</string>
+    <string name="shortcut_weekplan_long">Deschide planul săptămânal</string>
+    <string name="timer_phase_focus">Focus</string>
+    <string name="timer_phase_break">Pauză ☕</string>
+    <string name="timer_phase_paused">Pauză</string>
+    <string name="timer_round">Runda {0} din {1}</string>
+    <string name="timer_remaining">{0} rămase</string>
+    <string name="timer_channel_name">Temporizator Focus</string>
+    <string name="timer_channel_description">Temporizator Focus în desfășurare pe ecranul de blocare</string>
+    <string name="notification_channel_description">Notificări pentru temporizator și sesiuni</string>
+</resources>

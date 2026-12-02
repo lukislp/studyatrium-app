@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- App shortcuts (xml/shortcuts.xml), the focus timer notification (AndroidTimerNotification.cs) and the
+     notification channels (NativeBridge.cs) for the language fr. {0} and {1} are string.Format placeholders
+     (the code fills them in), not Android format specifiers.
+     The same keys exist in all 26 app languages; scripts/apple/test_android_languages.py checks them.
+     The words the notification shares with the Live Activity (focus, break, paused, round) are the ones of
+     native/ios-liveactivity/Widget/Localizable.xcstrings, the test checks that too. -->
+<resources>
+    <string name="shortcut_focus_short">Focus</string>
+    <string name="shortcut_focus_long">Démarrer le focus</string>
+    <string name="shortcut_note_short">Note</string>
+    <string name="shortcut_note_long">Nouvelle note</string>
+    <string name="shortcut_calendar_short">Calendrier</string>
+    <string name="shortcut_calendar_long">Calendrier</string>
+    <string name="shortcut_stats_short">Statistiques</string>
+    <string name="shortcut_stats_long">Ouvrir les statistiques</string>
+    <string name="shortcut_weekplan_short">Semaine</string>
+    <string name="shortcut_weekplan_long">Ouvrir le plan de la semaine</string>
+    <string name="timer_phase_focus">Focus</string>
+    <string name="timer_phase_break">Pause ☕</string>
+    <string name="timer_phase_paused">En pause</string>
+    <string name="timer_round">Tour {0} sur {1}</string>
+    <string name="timer_remaining">{0} restantes</string>
+    <string name="timer_channel_name">Minuteur Focus</string>
+    <string name="timer_channel_description">Minuteur Focus en cours sur l\'écran de verrouillage</string>
+    <string name="notification_channel_description">Notifications du minuteur et des sessions</string>
+</resources>

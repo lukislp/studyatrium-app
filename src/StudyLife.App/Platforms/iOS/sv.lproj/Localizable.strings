@@ -12,3 +12,6 @@
 "liveactivity.phase.focus.body" = "Runda %1$@ av %2$@ – %3$@ min fokus.";
 "liveactivity.phase.break.title" = "Dags för en paus";
 "liveactivity.phase.break.body" = "Runda %1$@ av %2$@ klar – %3$@ min paus.";
+/* Titles and descriptions in the Spotlight index (SpotlightIndexer.cs): a note without a title, a course. */
+"spotlight.note.untitled" = "Anteckning";
+"spotlight.course.description" = "StudyAtrium-kurs";

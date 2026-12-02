@@ -12,3 +12,6 @@
 "liveactivity.phase.focus.body" = "Kolo %1$@ z %2$@ – soustředění %3$@ min.";
 "liveactivity.phase.break.title" = "Čas na pauzu";
 "liveactivity.phase.break.body" = "Kolo %1$@ z %2$@ hotovo – pauza %3$@ min.";
+/* Titles and descriptions in the Spotlight index (SpotlightIndexer.cs): a note without a title, a course. */
+"spotlight.note.untitled" = "Poznámka";
+"spotlight.course.description" = "Kurz StudyAtrium";
