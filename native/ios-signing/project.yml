@@ -131,8 +131,8 @@ targets:
     deploymentTarget: "16.2"
     sources:
       # The whole folder: entry point, provider, intents, Localizable.xcstrings (English keys, all 26
-      # languages) and <lang>.lproj/AppShortcuts.strings (the Siri phrases besides German and English,
-      # which are inline in the provider). See scripts/apple/test_intents_extension.py.
+      # languages) and <lang>.lproj/AppShortcuts.strings (the Siri phrases of every language besides
+      # English, which is inline in the provider). See scripts/apple/test_intents_extension.py.
       - path: ../ios-intents
       # The one reader of the study snapshot, shared with the widgets.
       - path: ../shared/Sources/StudySnapshot/StudySnapshotStore.swift

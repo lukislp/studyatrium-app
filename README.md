@@ -841,14 +841,13 @@ directly, and no push brings the card back. Pause/resume does nothing in that st
 
 ### Siri and Shortcuts
 
-Four App Shortcuts, registered without any setup in the Shortcuts app (German and English
-phrases, plus nine more Siri languages): open the focus timer, and ask for the study streak, today's
+Four App Shortcuts, registered without any setup in the Shortcuts app (phrases in eleven Siri languages: English written inline, the other ten in phrase files): open the focus timer, and ask for the study streak, today's
 and this week's study time. All four belong to the App Intents extension `app.studylife.mobile.intents`
 (`native/ios-intents`), which runs them with the app closed.
 
 | Shortcut | Intent (`native/ios-intents`) | What it needs | iOS |
 | --- | --- | --- | --- |
-| Open focus timer | `StudyLifeOpenFocusShortcutIntent` (`OpenFocusShortcutIntent.swift`) | opens `studylife://shortcut/focus` through `OpenURLIntent`; `AppDelegate.OpenUrl` routes it to `/focus` like the widget's focus link | 18 and later |
+| Open focus timer | `StudyLifeOpenFocusShortcutIntent` (`OpenFocusShortcutIntent.swift`) | iOS 18 and later: opens `studylife://shortcut/focus` through `OpenURLIntent`; `AppDelegate.OpenUrl` routes it to `/focus` like the widget's focus link. Before iOS 18: Siri only says to open the app | 16.2 and later (the page itself from 18) |
 | Streak, today, this week | `StudyLifeStreakQueryIntent`, `StudyLifeTodayQueryIntent`, `StudyLifeWeekQueryIntent` (`StudyStatsQueryIntents.swift`) | read-only answers from the study snapshot in the App Group; no .NET | 16.2 and later |
 
 - **Why the extension owns them.** When Siri runs an App Shortcut while the app is not running, iOS
@@ -871,11 +870,29 @@ and this week's study time. All four belong to the App Intents extension `app.st
   file list in `scripts/build-ios-ipa.sh` hold only the Live Activity buttons (`TimerControlIntent.swift`,
   which run in the app). The app's former `StudyLifeOpenFocusIntent` (`openAppWhenRun`, which an
   extension may not use) and its .NET hand-over are gone; Siri was its only caller.
-- **Open focus timer on older systems.** `OpenURLIntent` exists from iOS 18 on. The provider list stays
-  static (an `if #available` in it does not build with this SDK and is reported to crash or lose
-  phrases), so the shortcut is registered everywhere and the intent checks the version itself: on
-  iOS 18 and later it opens the focus page, on iOS 16.2 and 17 Siri answers "Open StudyAtrium to start
-  the focus timer." The app and the extension keep their minimum versions.
+- **Open focus timer: why `perform()` declares `OpensIntent`.** `perform()` returns
+  `some IntentResult & ProvidesDialog & OpensIntent`. With `ProvidesDialog` alone the system speaks the
+  dialog and silently ignores the intent passed to `.result(opensIntent:dialog:)`: "Open focus"
+  answered and the app stayed closed (device test 2026-12-02, iOS 27).
+- **Open focus timer on older systems.** `OpenURLIntent` exists from iOS 18 on, and the SDK has no
+  `.result(opensIntent:dialog:)` below iOS 18.2 (`.result(opensIntent:)` without a dialog exists, but
+  its result is no `ProvidesDialog`; CI 2026-12-02: "only available in iOS 18.2 or newer"). The provider
+  list stays static (an `if #available` in it does not build with this SDK and is reported to crash or
+  lose phrases), so the shortcut is registered everywhere and the intent checks the version itself
+  (SE-0360, both branches conform to all three protocols): on iOS 18 and later it opens the focus page;
+  on iOS 16.2 and 17 it returns a dialog-only result (`FocusHintResult`) and Siri answers "Open
+  StudyAtrium to start the focus timer." without opening the app. That branch cannot be device-tested.
+  The app and the extension keep their minimum versions.
+- **Phrases and languages.** The phrases written in `StudyLifeAppShortcuts.swift` are the English ones
+  (the development language of the bundle). Every other language, German included, is
+  `<language>.lproj/AppShortcuts.strings` whose keys are exactly those English phrases
+  (`\(.applicationName)` is `${applicationName}` there). A key that is no inline phrase matches nothing;
+  the provider used to carry German phrases inline as well, which no file translated, so a device set to
+  French still listed those German phrases next to the French ones.
+  `scripts/apple/test_native_languages.py` fails on a key that is no inline phrase and on an inline phrase
+  that a language file lacks. Which language the phrases are shown and understood in is
+  chosen by the system for App Shortcuts, expected to follow the Siri language (Settings > Siri >
+  Language) rather than the device language; to be confirmed on a device.
 - **Data.** The queries read `widget-snapshot.json` from `group.app.studylife.mobile` with the one
   snapshot reader the widgets use too (`native/shared/Sources/StudySnapshot/StudySnapshotStore.swift`,
   day and week rollover included). The app writes it on every app contact (`Services/HomeWidgetSnapshot.cs`;
@@ -1470,10 +1487,10 @@ separately from the web UI:
   The Live Activity buttons are in the widget catalog and, for the app process that runs them, in
   `src/StudyLife.App/Platforms/iOS/<language>.lproj/Localizable.strings` (every language except English,
   which is the key). The spoken durations use the widgets' unit abbreviations and the streak answer puts
-  the number last ("..., in days: 5"). Siri's spoken trigger phrases: German and English
-  are written inline in `StudyLifeAppShortcuts` (`native/ios-intents/StudyLifeAppShortcuts.swift`) with
+  the number last ("..., in days: 5"). Siri's spoken trigger phrases: English
+  is written inline in `StudyLifeAppShortcuts` (`native/ios-intents/StudyLifeAppShortcuts.swift`) with
   several wordings per shortcut (open focus, streak, today, this week); the other languages Siri supports
-  (French, Spanish, Italian, Portuguese, Dutch, Danish, Swedish, Finnish, Russian) have
+  (German, French, Spanish, Italian, Portuguese, Dutch, Danish, Swedish, Finnish, Russian) have
   `native/ios-intents/<language>.lproj/AppShortcuts.strings` next to the provider, in the same bundle,
   keyed by the English phrase. Every phrase contains
   the app name (`${applicationName}`) exactly once. The other 15 languages are not on Siri's language list, so

@@ -13,22 +13,16 @@ import AppIntents
 /// Shortcuts in an App Intents extension." and (App Shortcuts documentation) "Define your shortcuts
 /// in the same place you define the app intents that those shortcuts use."
 ///
-/// The phrases of the Siri languages besides German and English are <lang>.lproj/AppShortcuts.strings
-/// next to this file, in the same bundle. The list is static on purpose, with no `if #available`:
-/// "Open focus timer" is registered on every system and decides inside its intent what it can do
-/// (OpenFocusShortcutIntent.swift).
+/// The phrases written here are the English ones, the development language of the bundle. Every other
+/// Siri language, German included, is <lang>.lproj/AppShortcuts.strings next to this file, in the same
+/// bundle: its keys are exactly these phrases (`\(.applicationName)` is `${applicationName}` there), its
+/// values the phrases to say. A key that is not written here exactly matches nothing, and iOS then
+/// falls back to the English phrase whatever the Siri language is (scripts/apple/test_native_languages.py
+/// checks it). The list is static on purpose, with no `if #available`: "Open focus timer" is registered
+/// on every system and decides inside its intent what it can do (OpenFocusShortcutIntent.swift).
 public struct StudyLifeAppShortcuts: AppShortcutsProvider {
     public static var appShortcuts: [AppShortcut] {
         AppShortcut(intent: StudyLifeOpenFocusShortcutIntent(), phrases: [
-            "Starte Fokus-Timer in \(.applicationName)",
-            "Fokus in \(.applicationName) starten",
-            "Öffne den Fokus-Timer in \(.applicationName)",
-            "Starte Fokus in \(.applicationName)",
-            "Starte die Lernzeit in \(.applicationName)",
-            "Lernzeit in \(.applicationName) starten",
-            "Starte einen Timer in \(.applicationName)",
-            "Öffne Fokus in \(.applicationName)",
-            "Öffne die Lernzeit in \(.applicationName)",
             "Start focus timer in \(.applicationName)",
             "Start focus in \(.applicationName)",
             "Begin focus in \(.applicationName)",
@@ -37,16 +31,9 @@ public struct StudyLifeAppShortcuts: AppShortcutsProvider {
             "Open focus timer in \(.applicationName)",
             "Start a focus session in \(.applicationName)",
             "Start studying in \(.applicationName)",
+            "Open study time in \(.applicationName)",
         ])
         AppShortcut(intent: StudyLifeStreakQueryIntent(), phrases: [
-            "Wie ist meine Lernserie in \(.applicationName)",
-            "Wie lang ist meine Serie in \(.applicationName)",
-            "Wie lang ist meine Lernserie in \(.applicationName)",
-            "Wie lange ist meine Serie in \(.applicationName)",
-            "Wie lange ist meine Lernserie in \(.applicationName)",
-            "Was ist meine Serie in \(.applicationName)",
-            "Meine Lernserie in \(.applicationName)",
-            "Zeig mir meine Lernserie in \(.applicationName)",
             "What's my streak in \(.applicationName)",
             "What is my streak in \(.applicationName)",
             "What's my study streak in \(.applicationName)",
@@ -54,32 +41,19 @@ public struct StudyLifeAppShortcuts: AppShortcutsProvider {
             "Check my streak in \(.applicationName)",
             "Show my streak in \(.applicationName)",
             "My streak in \(.applicationName)",
+            "How long is my study streak in \(.applicationName)",
         ])
         AppShortcut(intent: StudyLifeTodayQueryIntent(), phrases: [
-            "Wie viel habe ich heute in \(.applicationName) gelernt",
-            "Meine heutige Lernzeit in \(.applicationName)",
-            "Wie viel habe ich heute gelernt in \(.applicationName)",
-            "Wie lange habe ich heute in \(.applicationName) gelernt",
-            "Wie lange habe ich heute gelernt in \(.applicationName)",
-            "Was ist meine Lernzeit heute in \(.applicationName)",
-            "Lernzeit heute in \(.applicationName)",
-            "Heutige Lernzeit in \(.applicationName)",
             "How much did I study today in \(.applicationName)",
             "How long did I study today in \(.applicationName)",
             "How much have I studied today in \(.applicationName)",
             "What's my study time today in \(.applicationName)",
             "Today's study time in \(.applicationName)",
             "Study time today in \(.applicationName)",
+            "My study time today in \(.applicationName)",
+            "How long have I studied today in \(.applicationName)",
         ])
         AppShortcut(intent: StudyLifeWeekQueryIntent(), phrases: [
-            "Wie viel habe ich diese Woche in \(.applicationName) gelernt",
-            "Meine wöchentliche Lernzeit in \(.applicationName)",
-            "Wie viel habe ich diese Woche gelernt in \(.applicationName)",
-            "Wie lange habe ich diese Woche in \(.applicationName) gelernt",
-            "Wie lange habe ich diese Woche gelernt in \(.applicationName)",
-            "Was ist meine Lernzeit diese Woche in \(.applicationName)",
-            "Lernzeit diese Woche in \(.applicationName)",
-            "Wöchentliche Lernzeit in \(.applicationName)",
             "How much did I study this week in \(.applicationName)",
             "How long did I study this week in \(.applicationName)",
             "How much have I studied this week in \(.applicationName)",
@@ -87,6 +61,7 @@ public struct StudyLifeAppShortcuts: AppShortcutsProvider {
             "This week's study time in \(.applicationName)",
             "Study time this week in \(.applicationName)",
             "My weekly study time in \(.applicationName)",
+            "How long have I studied this week in \(.applicationName)",
         ])
     }
 }
