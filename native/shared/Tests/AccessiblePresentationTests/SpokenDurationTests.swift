@@ -23,7 +23,7 @@ final class SpokenDurationTests: XCTestCase {
     }
 
     func testTheWordsFollowTheLocale() {
-        XCTAssertEqual(SpokenDuration.string(minutes: 125, locale: german), "2 Stunden, 5 Minuten")
+        XCTAssertEqual(SpokenDuration.string(minutes: 125, locale: german), "2 Stunden und 5 Minuten")
         XCTAssertEqual(SpokenDuration.string(minutes: 45, locale: german), "45 Minuten")
     }
 
