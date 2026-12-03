@@ -4,7 +4,8 @@ import WidgetKit
 // Watch complication - reads the local snapshot WatchSnapshot.swift's saveWatchSnapshot()
 // wrote (fed by the phone via WCSession, see StudyLifeWatchApp.swift's WatchSessionDelegate).
 // Makes no network calls itself, same "extension only reads a local file" rule as the iOS
-// widget (StudyTodayWidget.swift) - this file mirrors its accessory-family rendering.
+// widget (StudyTodayWidget.swift) - this file mirrors its accessory-family rendering. Scaled type, the
+// glyph handling and the spoken forms come from native/shared/AccessiblePresentation.swift.
 
 struct StudyLifeWatchComplicationEntry: TimelineEntry {
     let date: Date
@@ -65,7 +66,11 @@ struct StudyLifeWatchComplicationView: View {
             if let snapshot = entry.snapshot {
                 content(snapshot)
             } else {
-                Text("✦").font(.caption2)
+                // Never opened: just the mark, named for VoiceOver.
+                GlyphLabel("✦") { EmptyView() }
+                    .font(.caption2)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(Text(verbatim: "StudyAtrium"))
             }
         }
     }
@@ -79,43 +84,78 @@ struct StudyLifeWatchComplicationView: View {
                 if let ends = snapshot.activeTimerEnd {
                     VStack(spacing: 0) {
                         Text(timerInterval: Date.now...ends, countsDown: true)
-                            .font(.system(size: 13, weight: .semibold).monospacedDigit())
-                            .minimumScaleFactor(0.6)
-                        Text(snapshot.timerIsBreak == true ? String(localized: "Break") : String(localized: "Focus")).font(.system(size: 9))
+                            .scaledFont(13, weight: .semibold, relativeTo: .footnote, monospacedDigit: true, minimumScaleFactor: 0.6)
+                        Text(snapshot.timerIsBreak == true ? String(localized: "Break") : String(localized: "Focus"))
+                            .scaledFont(9, relativeTo: .caption2, minimumScaleFactor: 0.6)
                     }
+                    .statRowAccessibility()
                 } else {
                     VStack(spacing: 0) {
                         Text(formatWatchMinutes(snapshot.todayMinutes))
-                            .font(.system(size: 13, weight: .semibold).monospacedDigit())
-                            .minimumScaleFactor(0.7)
-                        Text("today").font(.system(size: 9))
+                            .scaledFont(13, weight: .semibold, relativeTo: .footnote, monospacedDigit: true, minimumScaleFactor: 0.7)
+                        Text("today").scaledFont(9, relativeTo: .caption2, minimumScaleFactor: 0.6)
                     }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(spokenToday(snapshot))
                 }
             }
         case .accessoryRectangular:
             VStack(alignment: .leading, spacing: 1) {
                 if let ends = snapshot.activeTimerEnd {
-                    Text(snapshot.timerIsBreak == true ? String(localized: "✦ Break") : String(localized: "✦ Focus running")).font(.caption2.weight(.semibold))
+                    GlyphLabel("✦") {
+                        Text(snapshot.timerIsBreak == true ? String(localized: "Break") : String(localized: "Focus running"))
+                    }
+                    .font(.caption2.weight(.semibold))
+                    .studyAccentable()
                     (Text("ends in ") + Text(timerInterval: Date.now...ends, countsDown: true)).font(.caption2.monospacedDigit())
                 } else {
-                    Text("✦ StudyAtrium").font(.caption2.weight(.semibold))
+                    GlyphLabel("✦") { Text(verbatim: "StudyAtrium") }
+                        .font(.caption2.weight(.semibold))
+                        .studyAccentable()
                     Text("Today \(formatWatchMinutes(snapshot.todayMinutes))").font(.caption2)
+                        .accessibilityLabel(spokenToday(snapshot))
                 }
                 if snapshot.streakDays > 0 {
                     Label("\(snapshot.streakDays)", systemImage: "flame.fill").font(.caption2)
+                        .accessibilityLabel(spokenStreak(snapshot))
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         case .accessoryInline:
             if let ends = snapshot.activeTimerEnd {
-                Text("✦ \(snapshot.timerIsBreak == true ? String(localized: "Break") : String(localized: "Focus")) ") + Text(timerInterval: Date.now...ends, countsDown: true)
+                Label {
+                    Text(snapshot.timerIsBreak == true ? String(localized: "Break") : String(localized: "Focus"))
+                        + Text(" ")
+                        + Text(timerInterval: Date.now...ends, countsDown: true)
+                } icon: {
+                    Image(systemName: "sparkle").decorativeGlyph()
+                }
             } else {
-                Text("✦ \(formatWatchMinutes(snapshot.todayMinutes))"
-                     + (snapshot.streakDays > 0 ? " · \(snapshot.streakDays)🔥" : ""))
+                Label {
+                    Text(formatWatchMinutes(snapshot.todayMinutes))
+                        + (snapshot.streakDays > 0
+                           ? Text(" · \(snapshot.streakDays) ") + Text(Image(systemName: "flame.fill"))
+                           : Text(""))
+                } icon: {
+                    Image(systemName: "sparkle").decorativeGlyph()
+                }
+                .accessibilityLabel(snapshot.streakDays > 0
+                                    ? "\(spokenToday(snapshot)), \(spokenStreak(snapshot))"
+                                    : spokenToday(snapshot))
             }
         default:
             Text(formatWatchMinutes(snapshot.todayMinutes))
+                .spokenDuration(minutes: snapshot.todayMinutes)
         }
+    }
+
+    /// "Today 2 hours, 5 minutes": the visible text with the duration in words.
+    private func spokenToday(_ snapshot: WatchSnapshot) -> String {
+        String(localized: "Today \(SpokenDuration.string(minutes: snapshot.todayMinutes))")
+    }
+
+    private func spokenStreak(_ snapshot: WatchSnapshot) -> String {
+        String(localized: "\(snapshot.streakDays) days in a row")
     }
 }
 

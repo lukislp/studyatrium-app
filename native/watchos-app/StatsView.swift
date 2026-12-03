@@ -6,9 +6,8 @@ import SwiftUI
 // Same data the phone's course-progress widget already gets (relayed verbatim via
 // WatchBridge.PushSnapshot), just a Watch-sized presentation.
 
-private let wAccent = Color(red: 204 / 255, green: 120 / 255, blue: 92 / 255)
-
 struct StatsSection: View {
+    @Environment(\.studyPalette) private var palette
     let snapshot: WatchSnapshot
 
     var body: some View {
@@ -27,11 +26,13 @@ struct StatsSection: View {
             }
             if let allTime = snapshot.allTimeHours, allTime > 0 {
                 HStack(spacing: 4) {
-                    Image(systemName: "sum").foregroundStyle(.secondary)
+                    Image(systemName: "sum").foregroundStyle(.secondary).decorativeGlyph()
                     Text("Total studied").font(.caption2).foregroundStyle(.secondary)
                     Spacer(minLength: 4)
                     Text(String(format: "%.1f h", allTime)).font(.caption2.weight(.semibold))
+                        .accessibilityLabel(SpokenDuration.string(hours: allTime))
                 }
+                .statRowAccessibility()
             }
         }
     }
@@ -44,14 +45,16 @@ struct StatsSection: View {
                 HStack(spacing: 6) {
                     Text(planDayLabel(entry.startsAt))
                         .font(.caption2.weight(.semibold))
-                        .foregroundStyle(wAccent)
+                        .foregroundStyle(palette.accent)
                         .frame(width: 50, alignment: .leading)
                     Text(entry.title).font(.caption2).lineLimit(1)
                     Spacer(minLength: 2)
                     Text(formatWatchMinutes(entry.minutes))
                         .font(.caption2)
                         .foregroundStyle(.secondary)
+                        .spokenDuration(minutes: entry.minutes)
                 }
+                .statRowAccessibility()
             }
         }
     }
@@ -69,13 +72,13 @@ struct StatsSection: View {
                     x: .value("Day", dayLabel(entry.day)),
                     y: .value("Minutes", entry.minutes)
                 )
-                .foregroundStyle(wAccent)
+                .foregroundStyle(palette.accent)
                 .cornerRadius(2)
             }
             .chartYAxis(.hidden)
             .chartXAxis {
                 AxisMarks { _ in
-                    AxisValueLabel().font(.system(size: 8))
+                    AxisValueLabel().font(.caption2)
                 }
             }
             .frame(height: 70)
@@ -108,8 +111,10 @@ struct StatsSection: View {
                 Text("\(ectsLabel(earned))/\(ectsLabel(total)) ECTS")
                     .font(.caption2.weight(.semibold))
             }
+            .statRowAccessibility()
             ProgressView(value: min(earned, total), total: total)
-                .tint(wAccent)
+                .tint(palette.accent)
+                .labeledProgress(String(localized: "Course progress"))
         }
     }
 
@@ -119,13 +124,15 @@ struct StatsSection: View {
             Text("Most studied").font(.caption2).foregroundStyle(.secondary)
             ForEach(courses.prefix(4)) { course in
                 HStack(spacing: 6) {
-                    Circle().fill(courseColor(course.color)).frame(width: 6, height: 6)
+                    Circle().fill(StudyPalette.courseColor(course.color)).frame(width: 6, height: 6).decorativeGlyph()
                     Text(course.name).font(.caption2).lineLimit(1)
                     Spacer(minLength: 2)
                     Text(String(format: "%.1fh", course.hours))
                         .font(.caption2)
                         .foregroundStyle(.secondary)
+                        .accessibilityLabel(SpokenDuration.string(hours: course.hours))
                 }
+                .statRowAccessibility()
             }
         }
     }
@@ -150,16 +157,5 @@ struct StatsSection: View {
 
     private func ectsLabel(_ value: Double) -> String {
         value.rounded() == value ? String(format: "%.0f", value) : String(format: "%.1f", value)
-    }
-
-    /// "#rrggbb" (CourseCatalog's format) → SwiftUI Color - same parse as the iOS widget's
-    /// courseColor(_:) in StudyTodayWidget.swift.
-    private func courseColor(_ hex: String) -> Color {
-        var value: UInt64 = 0
-        Scanner(string: hex.trimmingCharacters(in: CharacterSet(charactersIn: "#"))).scanHexInt64(&value)
-        return Color(
-            red: Double((value >> 16) & 0xFF) / 255,
-            green: Double((value >> 8) & 0xFF) / 255,
-            blue: Double(value & 0xFF) / 255)
     }
 }

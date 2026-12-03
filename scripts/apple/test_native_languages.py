@@ -150,22 +150,18 @@ class CatalogLanguageTests(unittest.TestCase):
             if language in ("en", "de"):
                 continue
             with self.subTest(language=language):
-                for key in ("Break", "Focus", "Course progress", "Today", "until %@", "✦ Focus running"):
+                for key in ("Break", "Focus", "Course progress", "Today", "until %@", "Focus running"):
                     self.assertEqual(
                         loc.variant_values(widgets[key]["localizations"][language]),
                         loc.variant_values(watch[key]["localizations"][language]),
                         key,
                     )
-                for key in ("Break", "Focus", "ends in ", "today", "✦ Focus running"):
+                for key in ("Break", "Focus", "ends in ", "today", "Focus running"):
                     self.assertEqual(
                         loc.variant_values(widgets[key]["localizations"][language]),
                         loc.variant_values(complications[key]["localizations"][language]),
                         key,
                     )
-                self.assertEqual(
-                    watch["✦ Today"]["localizations"][language]["stringUnit"]["value"],
-                    "✦ " + widgets["Today"]["localizations"][language]["stringUnit"]["value"],
-                )
                 self.assertEqual(
                     watch["%lld days in a row"]["localizations"][language],
                     widgets["%lld days in a row"]["localizations"][language],

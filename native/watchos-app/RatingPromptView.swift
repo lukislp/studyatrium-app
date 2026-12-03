@@ -10,22 +10,33 @@ struct RatingPromptView: View {
     var body: some View {
         VStack(spacing: 12) {
             Text("How did the session go?").font(.headline).multilineTextAlignment(.center)
-            HStack(spacing: 16) {
-                ratingButton("👎", rating: 0)
-                ratingButton("😐", rating: 1)
-                ratingButton("👍", rating: 2)
+            // Three targets of 44 pt side by side where the watch is wide enough, stacked where it is not
+            // (small watch, large text).
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 4) { ratingButtons }
+                VStack(spacing: 0) { ratingButtons }
             }
         }
         .padding()
     }
 
-    private func ratingButton(_ emoji: String, rating: Int) -> some View {
+    @ViewBuilder
+    private var ratingButtons: some View {
+        ratingButton(rating: 0, name: String(localized: "Not good")) { Text(verbatim: "👎").decorativeGlyph() }
+        ratingButton(rating: 1, name: String(localized: "Okay")) { Text(verbatim: "😐").decorativeGlyph() }
+        ratingButton(rating: 2, name: String(localized: "Good")) { Text(verbatim: "👍").decorativeGlyph() }
+    }
+
+    /// The emoji is the picture; the spoken name (and what Voice Control and Switch Control offer) is `name`.
+    private func ratingButton<Glyph: View>(rating: Int, name: String, @ViewBuilder glyph: () -> Glyph) -> some View {
         Button {
             sendSessionRating(rating)
             dismiss()
         } label: {
-            Text(emoji).font(.title2)
+            glyph().font(.title2).minimumTapTarget()
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(name)
+        .accessibilityInputLabels([name])
     }
 }
