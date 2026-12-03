@@ -523,3 +523,76 @@ function encodeWavPcm16(samples, sampleRate) {
     }
     return new Uint8Array(buffer);
 }
+
+// Browser side of Shared/ModalDialog.razor, the one modal dialog of the app. showModal() gives the
+// top layer, the inert background and Escape ("cancel", handled in .NET). This adds focus on open,
+// focus back to the opener on close and the scroll lock, for a stack of dialogs (one opened from
+// another). Entries are keyed by the dialog's id: on close the element is usually already gone
+// (Blazor removed it), the opener is not.
+window.studylifeModal = (function () {
+    var stack = []; // { id, opener, fallbackId }, top-most last
+    var FOCUSABLE = 'a[href], area[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), ' +
+        'select:not([disabled]), textarea:not([disabled]), iframe, [contenteditable="true"], [tabindex]:not([tabindex="-1"])';
+
+    function isShown(el) { return el.getClientRects().length > 0; }
+
+    function focusInside(dialog, preferred) {
+        var target = preferred && dialog.contains(preferred) ? preferred : dialog.querySelector('[autofocus]');
+        if (!target) {
+            var candidates = dialog.querySelectorAll(FOCUSABLE);
+            for (var i = 0; i < candidates.length && !target; i++) {
+                if (isShown(candidates[i])) target = candidates[i];
+            }
+        }
+        (target || dialog).focus({ preventScroll: true });
+    }
+
+    function syncScrollLock() {
+        document.documentElement.classList.toggle('sl-modal-open', stack.length > 0);
+    }
+
+    function indexOf(id) {
+        for (var i = 0; i < stack.length; i++) if (stack[i].id === id) return i;
+        return -1;
+    }
+
+    return {
+        // Also called again for a dialog that is already on the stack, when the browser closed it
+        // on its own: it is shown again without losing its opener.
+        open: function (id, initialFocus, fallbackId) {
+            var dialog = document.getElementById(id);
+            if (!dialog) return;
+            if (indexOf(id) < 0) stack.push({ id: id, opener: document.activeElement, fallbackId: fallbackId || null });
+            if (!dialog.open) {
+                if (typeof dialog.showModal === 'function') dialog.showModal();
+                else dialog.setAttribute('open', '');
+            }
+            focusInside(dialog, initialFocus);
+            syncScrollLock();
+        },
+        close: function (id) {
+            var index = indexOf(id);
+            if (index < 0) return;
+            var entry = stack.splice(index, 1)[0];
+            var dialog = document.getElementById(id);
+            if (dialog && dialog.open) dialog.close();
+            syncScrollLock();
+            if (index !== stack.length) return; // a dialog below the top closed: focus stays where it is
+            var opener = entry.opener;
+            if (opener && opener.isConnected && opener !== document.body) {
+                opener.focus({ preventScroll: true });
+                return;
+            }
+            // The opener is gone (a list row that was removed): into the dialog below, else to the
+            // element the caller named as its fallback (ModalDialog ReturnFocusFallback), else to the
+            // page's main region. A caller whose natural opener will be gone before the dialog opens
+            // puts focus on a stable element first (MainLayout does that for the speed dial).
+            var below = stack.length > 0 ? document.getElementById(stack[stack.length - 1].id) : null;
+            if (below) { focusInside(below, null); return; }
+            var fallback = entry.fallbackId ? document.getElementById(entry.fallbackId) : null;
+            if (fallback && fallback.isConnected) { fallback.focus({ preventScroll: true }); return; }
+            var main = document.getElementById('main-scroll');
+            if (main) main.focus({ preventScroll: true });
+        },
+    };
+})();

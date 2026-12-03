@@ -81,6 +81,31 @@ if [ -n "$MISSING_JS" ]; then
     echo "::error::Function(s) defined in $CLIENT_INTEROP but missing from the app's hand-copied scripts ($APP_SCRIPTS) - calling one of these from a native page throws a JS ReferenceError, normally surfacing as the page's <ErrorBoundary> fallback ('etwas ist schiefgelaufen') instead of the intended behavior. Copy the function into src/StudyLife.App/wwwroot/js/native-interop.js (see the existing ones there for the pattern), or if it's genuinely native-irrelevant, add it to ALLOWLIST in scripts/check-native-parity.sh with a one-line reason.Missing:$MISSING_JS"
 fi
 
+# ── Check 2b: interop.js's window.<name> = ... objects must exist in the app's scripts ────────
+# Check 2 only sees `function name` declarations. interop.js also publishes objects on window
+# (window.studylifeModal, window.studylifeConnectivity) that components call by their dotted name
+# (JS.InvokeVoidAsync("studylifeModal.open", ...)); a missing copy throws the same ReferenceError.
+# Deliberately NOT mirrored:
+#   studylifeConnectivity       - the browser online/offline signal of the web IConnectivitySignal; the
+#                                 app registers its own (AppConnectivitySignal, native reachability) and
+#                                 nothing on a native page calls this object.
+INTEROP_OBJECTS=$(grep -oP '^window\.\K\w+(?=\s*=)' "$CLIENT_INTEROP" | sort -u)
+# shellcheck disable=SC2086 # APP_SCRIPTS is a list of paths without spaces
+APP_OBJECTS=$(cat $APP_SCRIPTS | grep -oP '^window\.\K\w+(?=\s*=)' | sort -u)
+OBJECT_ALLOWLIST="studylifeConnectivity"
+MISSING_OBJECTS=""
+while IFS= read -r obj; do
+    [ -n "$obj" ] || continue
+    if ! grep -qx "$obj" <<<"$APP_OBJECTS" && ! grep -qw "$obj" <<<"$OBJECT_ALLOWLIST"; then
+        MISSING_OBJECTS="$MISSING_OBJECTS $obj"
+    fi
+done <<<"$INTEROP_OBJECTS"
+
+if [ -n "$MISSING_OBJECTS" ]; then
+    FAILED=1
+    echo "::error::Object(s) published on window in $CLIENT_INTEROP but missing from the app's hand-copied scripts ($APP_SCRIPTS) - a component calling one throws a JS ReferenceError on native. Copy the object into src/StudyLife.App/wwwroot/js/native-interop.js, or if it is genuinely native-irrelevant, add it to OBJECT_ALLOWLIST in scripts/check-native-parity.sh with a one-line reason. Missing:$MISSING_OBJECTS"
+fi
+
 # ── Check 3: index.html keeps its Content-Security-Policy and runs no inline script ─────────
 # The bundled page has no server in front of it, so its meta CSP is the only thing between an
 # injected markup string (for example a crafted Markdown note) and script execution (audit

@@ -162,6 +162,9 @@ public static class MauiProgram
         builder.Services.AddScoped<IServerLinks, HttpServerLinks>();
         builder.Services.AddScoped<AppStateService>();
         builder.Services.AddScoped<TimerService>();
+        // Spoken status changes for screen readers (WCAG 4.1.3); the shared layout's live regions listen to it.
+        // Registered by StudyLife.Client/Program.cs since v4.15.0 (pin bump), the parity check caught the gap.
+        builder.Services.AddScoped<LiveAnnouncer>();
         builder.Services.AddScoped<NotificationService>();
         // Telemetry phase 2 (studylife repo docs/ARCHITECTURE.md "Telemetry") - MainLayout.razor
         // (shared Client project) @injects this directly by concrete type and calls
