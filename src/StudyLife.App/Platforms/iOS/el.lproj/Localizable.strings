@@ -12,3 +12,6 @@
 "liveactivity.phase.focus.body" = "Γύρος %1$@ από %2$@ – συγκέντρωση %3$@ λ.";
 "liveactivity.phase.break.title" = "Ώρα για διάλειμμα";
 "liveactivity.phase.break.body" = "Ο γύρος %1$@ από %2$@ ολοκληρώθηκε – διάλειμμα %3$@ λ.";
+/* Titles and descriptions in the Spotlight index (SpotlightIndexer.cs): a note without a title, a course. */
+"spotlight.note.untitled" = "Σημείωση";
+"spotlight.course.description" = "Μάθημα StudyAtrium";

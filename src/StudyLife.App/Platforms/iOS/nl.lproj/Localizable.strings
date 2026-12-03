@@ -12,3 +12,6 @@
 "liveactivity.phase.focus.body" = "Ronde %1$@ van %2$@ – %3$@ min focus.";
 "liveactivity.phase.break.title" = "Tijd voor een pauze";
 "liveactivity.phase.break.body" = "Ronde %1$@ van %2$@ klaar – %3$@ min pauze.";
+/* Titles and descriptions in the Spotlight index (SpotlightIndexer.cs): a note without a title, a course. */
+"spotlight.note.untitled" = "Notitie";
+"spotlight.course.description" = "StudyAtrium-cursus";

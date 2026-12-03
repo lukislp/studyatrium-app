@@ -12,3 +12,6 @@
 "liveactivity.phase.focus.body" = "Раунд %1$@ з %2$@ – фокус %3$@ хв.";
 "liveactivity.phase.break.title" = "Час для перерви";
 "liveactivity.phase.break.body" = "Раунд %1$@ з %2$@ завершено – перерва %3$@ хв.";
+/* Titles and descriptions in the Spotlight index (SpotlightIndexer.cs): a note without a title, a course. */
+"spotlight.note.untitled" = "Нотатка";
+"spotlight.course.description" = "Курс StudyAtrium";

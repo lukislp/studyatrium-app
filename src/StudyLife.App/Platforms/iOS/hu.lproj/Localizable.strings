@@ -12,3 +12,6 @@
 "liveactivity.phase.focus.body" = "Kör %1$@/%2$@ – %3$@ perc fókusz.";
 "liveactivity.phase.break.title" = "Ideje szünetet tartani";
 "liveactivity.phase.break.body" = "Kör %1$@/%2$@ kész – %3$@ perc szünet.";
+/* Titles and descriptions in the Spotlight index (SpotlightIndexer.cs): a note without a title, a course. */
+"spotlight.note.untitled" = "Jegyzet";
+"spotlight.course.description" = "StudyAtrium-kurzus";

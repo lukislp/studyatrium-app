@@ -68,9 +68,12 @@ PUSH_KEYS = ("push.fallback.title", "push.fallback.body")
 PHASE_TITLE_KEYS = ("liveactivity.phase.focus.title", "liveactivity.phase.break.title")
 PHASE_BODY_KEYS = ("liveactivity.phase.focus.body", "liveactivity.phase.break.body")
 PHASE_KEYS = PHASE_TITLE_KEYS + PHASE_BODY_KEYS
+# The two symbolic keys of the Spotlight index (SpotlightIndexer.cs): a note without a title and the description
+# of a course. The app process looks them up in its own main bundle, so they are app-only keys as well.
+SPOTLIGHT_KEYS = ("spotlight.note.untitled", "spotlight.course.description")
 PHASE_SPECIFIERS = ("%1$@", "%2$@", "%3$@")
 # Everything that is a symbolic app-only key rather than an App Intents translation.
-APP_ONLY_KEYS = PUSH_KEYS + PHASE_KEYS
+APP_ONLY_KEYS = PUSH_KEYS + PHASE_KEYS + SPOTLIGHT_KEYS
 
 PLACEHOLDER = re.compile(r"%(?:\d+\$)?(?:lld|@|d|f)")
 BACKSLASH = chr(92)
@@ -341,7 +344,8 @@ class AppLanguageTests(unittest.TestCase):
 
 
 class SiriPhraseTests(unittest.TestCase):
-    """The spoken trigger phrases of the App Shortcuts (German and English, inline in the provider)."""
+    """The spoken trigger phrases of the App Shortcuts (English, inline in the provider; the other languages are
+    `<lang>.lproj/AppShortcuts.strings`)."""
 
     SHORTCUT = re.compile(r"AppShortcut\(intent: (\w+)\(\), phrases: \[(.*?)\]\)", re.S)
     APP_NAME = BACKSLASH + "(.applicationName)"
@@ -368,13 +372,13 @@ class SiriPhraseTests(unittest.TestCase):
                     self.assertNotIn(phrase.lower(), seen, f"also used by {seen.get(phrase.lower())}")
                 seen[phrase.lower()] = intent
 
-    def test_every_shortcut_has_german_and_english_variants(self):
+    def test_every_shortcut_has_several_english_variants_and_no_german_inline(self):
         english = re.compile(r"^(start|begin|launch|open|what|how|check|show|my|today|this|study)\b", re.I)
         for intent, phrases in self.shortcuts().items():
             with self.subTest(intent=intent):
-                en = [p for p in phrases if english.match(p)]
-                self.assertGreaterEqual(len(en), 4)
-                self.assertGreaterEqual(len(phrases) - len(en), 4)
+                self.assertGreaterEqual(len(phrases), 8)
+                self.assertEqual([], [p for p in phrases if not english.match(p)])
+
 
 class LiveActivityFormatTests(unittest.TestCase):
     """A paused timer shows the frozen remainder in the shape Text(timerInterval:) uses while it runs."""

@@ -134,8 +134,8 @@ targets:
     deploymentTarget: "16.2"
     sources:
       # The whole folder: entry point, provider, intents, Localizable.xcstrings (English keys, all 26
-      # languages) and <lang>.lproj/AppShortcuts.strings (the Siri phrases besides German and English,
-      # which are inline in the provider). See scripts/apple/test_intents_extension.py.
+      # languages) and <lang>.lproj/AppShortcuts.strings (the Siri phrases of every language besides
+      # English, which is inline in the provider). See scripts/apple/test_intents_extension.py.
       - path: ../ios-intents
       # The one reader of the study snapshot, shared with the widgets.
       - path: ../shared/Sources/StudySnapshot/StudySnapshotStore.swift
@@ -179,7 +179,7 @@ targets:
     # (native/ios-share/ShareViewController.swift), the app turns them into notes.
     sources:
       - path: ../ios-share/ShareViewController.swift
-      # English keys, German translations (see scripts/apple/test_localization.py)
+      # English keys, all 26 app languages (scripts/apple/test_localization.py, test_native_languages.py)
       - path: ../ios-share/Localizable.xcstrings
     info:
       path: ShareShell/Info.plist
@@ -189,6 +189,9 @@ targets:
         # build number (xcodebuild warns, App Store Connect rejects a mismatch).
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleShortVersionString: $(MARKETING_VERSION)
+        # The app's 26 languages (same list as CFBundleLocalizations in Platforms/iOS/Info.plist), so iOS
+        # shows the share alert in the app's language instead of the development language.
+        CFBundleLocalizations: [en, de, fr, es, it, pt, nl, da, sv, fi, el, pl, cs, sk, hu, ro, bg, hr, sl, et, lv, lt, mt, ga, uk, ru]
         NSExtension:
           NSExtensionPointIdentifier: com.apple.share-services
           NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ShareViewController

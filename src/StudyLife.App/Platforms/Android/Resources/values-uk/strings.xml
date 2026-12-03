@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- App shortcuts (xml/shortcuts.xml), the focus timer notification (AndroidTimerNotification.cs) and the
+     notification channels (NativeBridge.cs) for the language uk. {0} and {1} are string.Format placeholders
+     (the code fills them in), not Android format specifiers.
+     The same keys exist in all 26 app languages; scripts/apple/test_android_languages.py checks them.
+     The words the notification shares with the Live Activity (focus, break, paused, round) are the ones of
+     native/ios-liveactivity/Widget/Localizable.xcstrings, the test checks that too. -->
+<resources>
+    <string name="shortcut_focus_short">Фокус</string>
+    <string name="shortcut_focus_long">Почати фокус</string>
+    <string name="shortcut_note_short">Нотатка</string>
+    <string name="shortcut_note_long">Нова нотатка</string>
+    <string name="shortcut_calendar_short">Календар</string>
+    <string name="shortcut_calendar_long">Календар</string>
+    <string name="shortcut_stats_short">Статистика</string>
+    <string name="shortcut_stats_long">Відкрити статистику</string>
+    <string name="shortcut_weekplan_short">Тижневий план</string>
+    <string name="shortcut_weekplan_long">Відкрити тижневий план</string>
+    <string name="timer_phase_focus">Фокус</string>
+    <string name="timer_phase_break">Перерва ☕</string>
+    <string name="timer_phase_paused">Призупинено</string>
+    <string name="timer_round">Раунд {0} з {1}</string>
+    <string name="timer_remaining">залишилось {0}</string>
+    <string name="timer_channel_name">Таймер фокусу</string>
+    <string name="timer_channel_description">Запущений таймер фокусу на екрані блокування</string>
+    <string name="notification_channel_description">Сповіщення таймера та сесій</string>
+</resources>

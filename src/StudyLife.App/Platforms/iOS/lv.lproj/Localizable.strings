@@ -12,3 +12,6 @@
 "liveactivity.phase.focus.body" = "Aplis %1$@/%2$@ – fokuss %3$@ min.";
 "liveactivity.phase.break.title" = "Laiks pārtraukumam";
 "liveactivity.phase.break.body" = "Aplis %1$@/%2$@ pabeigts – pārtraukums %3$@ min.";
+/* Titles and descriptions in the Spotlight index (SpotlightIndexer.cs): a note without a title, a course. */
+"spotlight.note.untitled" = "Piezīme";
+"spotlight.course.description" = "StudyAtrium kurss";
