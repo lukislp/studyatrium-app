@@ -9,6 +9,7 @@
 "Open focus timer in ${applicationName}" = "Avaa fokusajastin sovelluksessa ${applicationName}";
 "Start a focus session in ${applicationName}" = "Aloita fokussessio sovelluksessa ${applicationName}";
 "Start studying in ${applicationName}" = "Aloita opiskelu sovelluksessa ${applicationName}";
+"Open study time in ${applicationName}" = "Avaa opiskeluaika sovelluksessa ${applicationName}";
 "What's my streak in ${applicationName}" = "Mikä on putkeni sovelluksessa ${applicationName}";
 "What is my streak in ${applicationName}" = "Kerro putkeni sovelluksessa ${applicationName}";
 "What's my study streak in ${applicationName}" = "Mikä on opiskeluputkeni sovelluksessa ${applicationName}";
@@ -16,12 +17,15 @@
 "Check my streak in ${applicationName}" = "Tarkista putkeni sovelluksessa ${applicationName}";
 "Show my streak in ${applicationName}" = "Näytä putkeni sovelluksessa ${applicationName}";
 "My streak in ${applicationName}" = "Putkeni sovelluksessa ${applicationName}";
+"How long is my study streak in ${applicationName}" = "Kuinka pitkä opiskeluputkeni on sovelluksessa ${applicationName}";
 "How much did I study today in ${applicationName}" = "Kuinka paljon opiskelin tänään sovelluksessa ${applicationName}";
 "How long did I study today in ${applicationName}" = "Kuinka kauan opiskelin tänään sovelluksessa ${applicationName}";
 "How much have I studied today in ${applicationName}" = "Kuinka paljon olen jo opiskellut tänään sovelluksessa ${applicationName}";
 "What's my study time today in ${applicationName}" = "Mikä on opiskeluaikani tänään sovelluksessa ${applicationName}";
 "Today's study time in ${applicationName}" = "Tämän päivän opiskeluaika sovelluksessa ${applicationName}";
 "Study time today in ${applicationName}" = "Opiskeluaika tänään sovelluksessa ${applicationName}";
+"My study time today in ${applicationName}" = "Opiskeluaikani tänään sovelluksessa ${applicationName}";
+"How long have I studied today in ${applicationName}" = "Kuinka kauan olen jo opiskellut tänään sovelluksessa ${applicationName}";
 "How much did I study this week in ${applicationName}" = "Kuinka paljon opiskelin tällä viikolla sovelluksessa ${applicationName}";
 "How long did I study this week in ${applicationName}" = "Kuinka kauan opiskelin tällä viikolla sovelluksessa ${applicationName}";
 "How much have I studied this week in ${applicationName}" = "Kuinka paljon olen jo opiskellut tällä viikolla sovelluksessa ${applicationName}";
@@ -29,3 +33,4 @@
 "This week's study time in ${applicationName}" = "Tämän viikon opiskeluaika sovelluksessa ${applicationName}";
 "Study time this week in ${applicationName}" = "Opiskeluaika tällä viikolla sovelluksessa ${applicationName}";
 "My weekly study time in ${applicationName}" = "Viikoittainen opiskeluaikani sovelluksessa ${applicationName}";
+"How long have I studied this week in ${applicationName}" = "Kuinka kauan olen jo opiskellut tällä viikolla sovelluksessa ${applicationName}";

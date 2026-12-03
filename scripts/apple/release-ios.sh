@@ -72,9 +72,9 @@ INTENTS_APPEX="$SHELL_APP/Extensions/StudyLifeIntentsShell.appex"
   || fail "the App Intents extension has no Metadata.appintents - Siri could not run its intents"
 [ "$(plutil -extract EXAppExtensionAttributes.EXExtensionPointIdentifier raw -o - "$INTENTS_APPEX/Info.plist")" \
   = com.apple.appintents-extension ] || fail "StudyLifeIntentsShell.appex is not an App Intents extension"
-# The Siri phrases of the languages besides German and English (native/ios-intents/<lang>.lproj): they
+# The Siri phrases of every language besides English, which is inline in the provider (native/ios-intents/<lang>.lproj): they
 # must sit in the bundle that owns the App Shortcuts.
-for lang in da es fi fr it nl pt ru sv; do
+for lang in da de es fi fr it nl pt ru sv; do
   [ -f "$INTENTS_APPEX/$lang.lproj/AppShortcuts.strings" ] \
     || fail "StudyLifeIntentsShell.appex has no $lang.lproj/AppShortcuts.strings - Siri would not know its phrases"
 done
