@@ -251,9 +251,15 @@ class AppProcessSiriStringsTests(unittest.TestCase):
 class ShareExtensionTests(unittest.TestCase):
     """The share sheet alert: English keys in `native/ios-share/Localizable.xcstrings`, all 26 languages."""
 
-    def test_the_alert_has_exactly_the_three_texts_the_view_controller_uses(self):
+    def test_the_alerts_have_exactly_the_texts_the_view_controller_uses(self):
+        # The confirmation (title, Cancel, Save) and the full-inbox error (title, message, OK).
         self.assertEqual(
-            {"Save as note?", "Cancel", "Save"},
+            {
+                "Save as note?", "Cancel", "Save",
+                "Inbox full",
+                "StudyAtrium has not picked up your earlier shares yet. Open the app first, then share again.",
+                "OK",
+            },
             set(entries(loc.TARGETS["share extension"][0])),
         )
 
