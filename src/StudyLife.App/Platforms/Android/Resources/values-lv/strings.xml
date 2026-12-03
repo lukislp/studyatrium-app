@@ -17,7 +17,7 @@
     <string name="shortcut_weekplan_short">Nedēļas plāns</string>
     <string name="shortcut_weekplan_long">Atvērt nedēļas plānu</string>
     <string name="timer_phase_focus">Fokuss</string>
-    <string name="timer_phase_break">Pārtraukums ☕</string>
+    <string name="timer_phase_break">Pārtraukums</string>
     <string name="timer_phase_paused">Apturēts</string>
     <string name="timer_round">{0}. aplis no {1}</string>
     <string name="timer_remaining">atlicis {0}</string>

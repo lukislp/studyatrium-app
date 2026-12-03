@@ -45,7 +45,7 @@ PLURALS = {
 PLURAL_KEYS = {"%lld days", "%lld days in a row"}
 
 # Texts of the views that are not translated on purpose: the product name and the ECTS unit.
-UNTRANSLATED = {"✦ StudyAtrium", "%@ / %@ ECTS"}
+UNTRANSLATED = {"StudyAtrium", "%@ / %@ ECTS"}
 VIEW_LITERAL = re.compile(
     r"(?:\bText\(|String\(localized: |configurationDisplayName\(|\.description\()" + loc.SWIFT_LITERAL
 )

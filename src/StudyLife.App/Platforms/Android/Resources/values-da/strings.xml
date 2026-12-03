@@ -17,7 +17,7 @@
     <string name="shortcut_weekplan_short">Ugeplan</string>
     <string name="shortcut_weekplan_long">Åbn ugeplan</string>
     <string name="timer_phase_focus">Fokus</string>
-    <string name="timer_phase_break">Pause ☕</string>
+    <string name="timer_phase_break">Pause</string>
     <string name="timer_phase_paused">På pause</string>
     <string name="timer_round">Runde {0} af {1}</string>
     <string name="timer_remaining">{0} tilbage</string>

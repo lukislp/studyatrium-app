@@ -8,21 +8,8 @@ import WidgetKit
 // StudySnapshot, CourseHours and the reader (StudySnapshotStore, day/week rollover included) are
 // native/shared/Sources/StudySnapshot/StudySnapshotStore.swift, which the Siri queries use as well.
 
-// Same color scheme as the live activity card (StudyLifeWidgets.swift).
-private let wAccent = Color(red: 204 / 255, green: 120 / 255, blue: 92 / 255)
-private let wBg = Color(red: 14 / 255, green: 14 / 255, blue: 15 / 255)
-private let wFg = Color(red: 232 / 255, green: 230 / 255, blue: 224 / 255)
-private let wFgMuted = Color(red: 107 / 255, green: 105 / 255, blue: 101 / 255)
-
-/// "#rrggbb" (as written by CourseCatalog/the settings UI) → SwiftUI Color.
-private func courseColor(_ hex: String) -> Color {
-    var value: UInt64 = 0
-    Scanner(string: hex.trimmingCharacters(in: CharacterSet(charactersIn: "#"))).scanHexInt64(&value)
-    return Color(
-        red: Double((value >> 16) & 0xFF) / 255,
-        green: Double((value >> 8) & 0xFF) / 255,
-        blue: Double(value & 0xFF) / 255)
-}
+// Colours (also for Increase Contrast and the tinted/clear modes), scaled type, glyph handling and the
+// spoken forms come from native/shared/AccessiblePresentation.swift, the same as in the live activity card.
 
 // MARK: - App language
 
@@ -65,6 +52,11 @@ func widgetDuration(_ minutes: Int, bundle: Bundle) -> String {
         return String(localized: "\(time) h", bundle: bundle)
     }
     return String(localized: "\(minutes) min", bundle: bundle)
+}
+
+/// The same duration in words for VoiceOver ("2 hours, 5 minutes"), in the app language.
+func widgetSpokenDuration(_ minutes: Int, _ snapshot: StudySnapshot?) -> String {
+    SpokenDuration.string(minutes: minutes, locale: widgetLocale(snapshot))
 }
 
 /// "1 day" / "5 days": the catalog's plural variants, with the plural rules of the app language.
@@ -185,6 +177,7 @@ struct StudyTodayWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "StudyLifeToday", provider: StudyTodayProvider()) { entry in
             StudyTodayView(entry: entry)
+                .studyPalette()
         }
         .configurationDisplayName("Study progress")
         .description("Today's study time, streak and next session.")
@@ -197,6 +190,8 @@ struct StudyTodayWidget: Widget {
 
 private struct StudyTodayView: View {
     @Environment(\.widgetFamily) private var family
+    @Environment(\.studyPalette) private var palette
+    @Environment(\.dynamicTypeSize) private var typeSize
     let entry: StudyTodayEntry
 
     private var bundle: Bundle { widgetBundle(entry.snapshot) }
@@ -205,26 +200,29 @@ private struct StudyTodayView: View {
         family == .accessoryCircular || family == .accessoryRectangular || family == .accessoryInline
     }
 
+    /// The accessibility sizes of Dynamic Type: a home screen card has no room for its secondary rows then.
+    private var isLargeText: Bool { typeSize.isAccessibilitySize }
+
     var body: some View {
         Group {
             if let snapshot = entry.snapshot {
                 content(snapshot)
             } else if isAccessory {
-                Text("✦ StudyAtrium").font(.caption2)
+                GlyphLabel("✦") { Text(verbatim: "StudyAtrium") }.font(.caption2)
             } else {
                 VStack(spacing: 6) {
-                    Text("✦").font(.title2).foregroundStyle(wAccent)
+                    Text(verbatim: "✦").font(.title2).foregroundStyle(palette.accent).decorativeGlyph()
                     Text("Open StudyAtrium\nto load data")
                         .font(.caption)
                         .multilineTextAlignment(.center)
-                        .foregroundStyle(wFgMuted)
+                        .foregroundStyle(palette.muted)
                 }
             }
         }
         .environment(\.locale, widgetLocale(entry.snapshot))
         // Lock screen families stay transparent (iOS applies the vibrant look on
         // top itself), only the home screen cards get the app background.
-        .widgetBackground(isAccessory ? Color.clear : wBg)
+        .widgetBackground(isAccessory ? Color.clear : palette.background)
         // Small + lock screen: the whole tap goes straight to the focus page.
         // Medium keeps the standard tap (app launch) and has the explicit focus button.
         .widgetURL(family == .systemMedium ? nil : Self.focusURL)
@@ -244,19 +242,20 @@ private struct StudyTodayView: View {
                 if let ends = snapshot.activeTimerEnd {
                     VStack(spacing: 0) {
                         Text(timerInterval: Date.now...ends, countsDown: true)
-                            .font(.system(size: 13, weight: .semibold).monospacedDigit())
+                            .scaledFont(13, weight: .semibold, relativeTo: .footnote, monospacedDigit: true, minimumScaleFactor: 0.6)
                             .multilineTextAlignment(.center)
-                            .minimumScaleFactor(0.6)
                         Text(snapshot.timerIsBreak == true ? String(localized: "Break", bundle: bundle) : String(localized: "Focus", bundle: bundle))
-                            .font(.system(size: 9))
+                            .scaledFont(9, relativeTo: .caption2, minimumScaleFactor: 0.6)
                     }
+                    .statRowAccessibility()
                 } else {
                     VStack(spacing: 0) {
                         Text(formatMinutes(snapshot.todayMinutes))
-                            .font(.system(size: 13, weight: .semibold).monospacedDigit())
-                            .minimumScaleFactor(0.7)
-                        Text("today").font(.system(size: 9))
+                            .scaledFont(13, weight: .semibold, relativeTo: .footnote, monospacedDigit: true, minimumScaleFactor: 0.7)
+                        Text("today").scaledFont(9, relativeTo: .caption2, minimumScaleFactor: 0.6)
                     }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(spokenStudiedToday(snapshot))
                 }
             }
         case .accessoryRectangular:
@@ -265,30 +264,39 @@ private struct StudyTodayView: View {
                     .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                 VStack(alignment: .leading, spacing: 1) {
                     if let ends = snapshot.activeTimerEnd {
-                        Text(snapshot.timerIsBreak == true ? String(localized: "✦ Break ☕", bundle: bundle) : String(localized: "✦ Focus running", bundle: bundle))
-                            .font(.caption2.weight(.semibold))
+                        GlyphLabel("✦", trailing: snapshot.timerIsBreak == true ? "☕" : nil) {
+                            Text(snapshot.timerIsBreak == true ? String(localized: "Break", bundle: bundle) : String(localized: "Focus running", bundle: bundle))
+                        }
+                        .font(.caption2.weight(.semibold))
                         (Text("ends in ") + Text(timerInterval: Date.now...ends, countsDown: true))
                             .font(.caption2.monospacedDigit())
                         Text("\(formatMinutes(snapshot.todayMinutes)) studied today")
                             .font(.caption2)
+                            .accessibilityLabel(spokenStudiedToday(snapshot))
                     } else if let title = snapshot.currentTitle, let ends = snapshot.currentEndsAt {
                         // Planned study time is running right now (without a focus timer).
-                        Text("▶ \(title)").font(.caption2.weight(.semibold)).lineLimit(1)
-                            .privacySensitive() // course/session name: redacted on the lock screen
+                        GlyphLabel("▶") { Text(title).lineLimit(1).privacySensitive() } // course/session name: redacted on the lock screen
+                            .font(.caption2.weight(.semibold))
                         Text("Study time until \(clockLabel(ends))").font(.caption2)
                         Text("\(formatMinutes(snapshot.todayMinutes)) studied today")
                             .font(.caption2)
+                            .accessibilityLabel(spokenStudiedToday(snapshot))
                     } else {
-                        Text("✦ StudyAtrium").font(.caption2.weight(.semibold))
+                        GlyphLabel("✦") { Text(verbatim: "StudyAtrium") }
+                            .font(.caption2.weight(.semibold))
                         Text("\(formatMinutes(snapshot.todayMinutes)) studied today")
                             .font(.caption2)
+                            .accessibilityLabel(spokenStudiedToday(snapshot))
                         HStack(spacing: 6) {
                             if snapshot.streakDays > 0 {
                                 Label("\(snapshot.streakDays)", systemImage: "flame.fill")
                                     .font(.caption2)
+                                    .accessibilityLabel(widgetStreak(snapshot.streakDays, entry.snapshot))
                             }
                             if snapshot.nextTitle != nil {
-                                Text("→ \(nextTimeLabel(snapshot))").font(.caption2)
+                                GlyphLabel("→") { Text(nextTimeLabel(snapshot)) }
+                                    .font(.caption2)
+                                    .statRowAccessibility(label: String(localized: "Next session", bundle: bundle), value: nextTimeLabel(snapshot))
                             }
                         }
                     }
@@ -298,40 +306,57 @@ private struct StudyTodayView: View {
             }
         case .accessoryInline:
             if let ends = snapshot.activeTimerEnd {
-                Text("✦ \(snapshot.timerIsBreak == true ? String(localized: "Break", bundle: bundle) : String(localized: "Focus", bundle: bundle)) ")
-                    + Text(timerInterval: Date.now...ends, countsDown: true)
+                Label {
+                    Text(snapshot.timerIsBreak == true ? String(localized: "Break", bundle: bundle) : String(localized: "Focus", bundle: bundle))
+                        + Text(" ")
+                        + Text(timerInterval: Date.now...ends, countsDown: true)
+                } icon: {
+                    Image(systemName: "sparkle").decorativeGlyph()
+                }
             } else {
-                Text("✦ \(formatMinutes(snapshot.todayMinutes))"
-                     + (snapshot.streakDays > 0 ? " · \(snapshot.streakDays)🔥" : ""))
+                Label {
+                    Text(formatMinutes(snapshot.todayMinutes))
+                        + (snapshot.streakDays > 0
+                           ? Text(" · \(snapshot.streakDays) ") + Text(Image(systemName: "flame.fill"))
+                           : Text(""))
+                } icon: {
+                    Image(systemName: "sparkle").decorativeGlyph()
+                }
+                .accessibilityLabel(spokenInline(snapshot))
             }
         case .systemMedium:
             HStack(spacing: 16) {
                 todayColumn(snapshot)
-                Divider().overlay(wFgMuted.opacity(0.4))
-                VStack(alignment: .leading, spacing: 8) {
+                Divider().overlay(palette.muted.opacity(0.4))
+                VStack(alignment: .leading, spacing: 4) {
                     // "Fokus starten" button: deliberately only opens the focus page
                     // (same semantics as the Siri shortcut), starting happens there.
                     Link(destination: Self.focusURL) {
                         HStack(spacing: 6) {
-                            Image(systemName: "play.circle.fill").foregroundStyle(wAccent)
-                            Text("Start focus").font(.caption.weight(.semibold)).foregroundStyle(wAccent)
+                            Image(systemName: "play.circle.fill").foregroundStyle(palette.accent).decorativeGlyph()
+                            Text("Start focus").font(.caption.weight(.semibold)).foregroundStyle(palette.accent)
                         }
-                        .padding(.vertical, 4).padding(.horizontal, 10)
-                        .background(wAccent.opacity(0.15), in: Capsule())
+                        .padding(.horizontal, 10)
+                        .frame(minHeight: AccessibleMetrics.minimumTarget)
+                        .background(palette.accent.opacity(0.15), in: Capsule())
+                        .contentShape(Capsule())
                     }
-                    statRow(icon: "calendar", tint: wAccent,
-                            value: formatMinutes(snapshot.weekMinutes), label: String(localized: "this week", bundle: bundle))
-                    statRow(icon: "flame.fill", tint: .orange,
-                            value: widgetStreak(snapshot.streakDays, snapshot))
-                    if let title = snapshot.currentTitle, let ends = snapshot.currentEndsAt {
-                        // Planned study time is running RIGHT NOW - takes precedence over "next session".
-                        statRow(icon: "play.circle.fill", tint: wAccent,
-                                value: String(localized: "until \(clockLabel(ends))", bundle: bundle), label: title)
-                                .privacySensitive()
-                    } else if let title = snapshot.nextTitle {
-                        statRow(icon: "arrow.right.circle", tint: wFg,
-                                value: nextTimeLabel(snapshot), label: title)
-                                .privacySensitive()
+                    statRow(icon: "calendar", tint: palette.accent, value: formatMinutes(snapshot.weekMinutes),
+                            spokenValue: widgetSpokenDuration(snapshot.weekMinutes, entry.snapshot),
+                            label: String(localized: "this week", bundle: bundle))
+                    if !isLargeText {
+                        statRow(icon: "flame.fill", tint: .orange,
+                                value: widgetStreak(snapshot.streakDays, snapshot))
+                        if let title = snapshot.currentTitle, let ends = snapshot.currentEndsAt {
+                            // Planned study time is running RIGHT NOW - takes precedence over "next session".
+                            statRow(icon: "play.circle.fill", tint: palette.accent,
+                                    value: String(localized: "until \(clockLabel(ends))", bundle: bundle), label: title)
+                                    .privacySensitive()
+                        } else if let title = snapshot.nextTitle {
+                            statRow(icon: "arrow.right.circle", tint: palette.foreground,
+                                    value: nextTimeLabel(snapshot), label: title)
+                                    .privacySensitive()
+                        }
                     }
                 }
                 Spacer(minLength: 0)
@@ -357,66 +382,95 @@ private struct StudyTodayView: View {
 
     private func todayColumn(_ snapshot: StudySnapshot) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            if let ends = snapshot.activeTimerEnd {
-                HStack(spacing: 4) {
-                    Text("✦").foregroundStyle(wAccent)
-                    Text(snapshot.timerIsBreak == true ? String(localized: "Break ☕", bundle: bundle) : String(localized: "Focus running", bundle: bundle))
-                        .font(.caption).foregroundStyle(wFgMuted)
+            VStack(alignment: .leading, spacing: 4) {
+                if let ends = snapshot.activeTimerEnd {
+                    GlyphLabel("✦", trailing: snapshot.timerIsBreak == true ? "☕" : nil, tint: palette.accent) {
+                        Text(snapshot.timerIsBreak == true ? String(localized: "Break", bundle: bundle) : String(localized: "Focus running", bundle: bundle))
+                            .foregroundStyle(palette.muted)
+                    }
+                    .font(.caption)
+                    Text(timerInterval: Date.now...ends, countsDown: true)
+                        .scaledFont(30, weight: .light, relativeTo: .title, monospacedDigit: true)
+                        .foregroundStyle(palette.accent)
+                        .studyAccentable()
+                    Text("\(formatMinutes(snapshot.todayMinutes)) so far today")
+                        .font(.caption2).foregroundStyle(palette.muted)
+                        .accessibilityLabel(spokenSoFarToday(snapshot))
+                } else {
+                    GlyphLabel("✦", tint: palette.accent) {
+                        Text("Today").foregroundStyle(palette.muted)
+                    }
+                    .font(.caption)
+                    Text(formatMinutes(snapshot.todayMinutes))
+                        .scaledFont(30, weight: .light, relativeTo: .title, monospacedDigit: true, minimumScaleFactor: 0.6)
+                        .foregroundStyle(snapshot.todayMinutes > 0 ? palette.accent : palette.muted)
+                        .studyAccentable()
+                        .spokenDuration(minutes: snapshot.todayMinutes, locale: widgetLocale(entry.snapshot))
+                    Text("studied").font(.caption2).foregroundStyle(palette.muted)
                 }
-                Text(timerInterval: Date.now...ends, countsDown: true)
-                    .font(.system(size: 30, weight: .light).monospacedDigit())
-                    .foregroundStyle(wAccent)
-                    .minimumScaleFactor(0.5)
-                Text("\(formatMinutes(snapshot.todayMinutes)) so far today")
-                    .font(.caption2).foregroundStyle(wFgMuted)
-            } else {
-                HStack(spacing: 4) {
-                    Text("✦").foregroundStyle(wAccent)
-                    Text("Today").font(.caption).foregroundStyle(wFgMuted)
-                }
-                Text(formatMinutes(snapshot.todayMinutes))
-                    .font(.system(size: 30, weight: .light).monospacedDigit())
-                    .foregroundStyle(snapshot.todayMinutes > 0 ? wAccent : wFgMuted)
-                    .minimumScaleFactor(0.6)
-                Text("studied").font(.caption2).foregroundStyle(wFgMuted)
             }
-            if family == .systemSmall {
+            .statRowAccessibility()
+            if family == .systemSmall && !isLargeText {
                 Spacer(minLength: 2)
                 if snapshot.activeTimerEnd == nil,
                    let title = snapshot.currentTitle, let ends = snapshot.currentEndsAt {
                     // Planned study time is running right now - displaces the streak row in the small widget.
                     HStack(spacing: 4) {
-                        Image(systemName: "play.circle.fill").font(.caption).foregroundStyle(wAccent)
+                        Image(systemName: "play.circle.fill").font(.caption).foregroundStyle(palette.accent).decorativeGlyph()
                         Text("\(title) · until \(clockLabel(ends))")
-                            .font(.caption).foregroundStyle(wFg).lineLimit(1)
+                            .font(.caption).foregroundStyle(palette.foreground).lineLimit(1)
                             .privacySensitive()
                     }
+                    .statRowAccessibility()
                 } else {
                     HStack(spacing: 4) {
                         Image(systemName: "flame.fill")
                             .font(.caption)
-                            .foregroundStyle(snapshot.streakDays > 0 ? .orange : wFgMuted)
+                            .foregroundStyle(snapshot.streakDays > 0 ? .orange : palette.muted)
+                            .decorativeGlyph()
                         Text(streakLabel(snapshot.streakDays))
                             .font(.caption)
-                            .foregroundStyle(wFg)
+                            .foregroundStyle(palette.foreground)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
                     }
+                    .statRowAccessibility()
                 }
             }
         }
     }
 
-    private func statRow(icon: String, tint: Color, value: String, label: String? = nil) -> some View {
+    /// One row of the medium card: the icon is decoration, the rest is read as one element; a duration is
+    /// spoken in words (`spokenValue`) instead of as "2:05 h".
+    private func statRow(icon: String, tint: Color, value: String, spokenValue: String? = nil, label: String? = nil) -> some View {
         HStack(spacing: 6) {
-            Image(systemName: icon).font(.caption).foregroundStyle(tint).frame(width: 16)
-            Text(value).font(.caption.weight(.semibold).monospacedDigit()).foregroundStyle(wFg)
+            Image(systemName: icon).font(.caption).foregroundStyle(tint).frame(width: 16).decorativeGlyph()
+            Text(value).font(.caption.weight(.semibold).monospacedDigit()).foregroundStyle(palette.foreground)
+                .accessibilityLabel(spokenValue ?? value)
             if let label {
-                Text(label).font(.caption).foregroundStyle(wFgMuted).lineLimit(1)
+                Text(label).font(.caption).foregroundStyle(palette.muted).lineLimit(1)
             }
         }
+        .statRowAccessibility()
     }
 
     private func formatMinutes(_ minutes: Int) -> String {
         widgetDuration(minutes, bundle: bundle)
+    }
+
+    /// "2 hours, 5 minutes studied today": the visible text with the duration in words.
+    private func spokenStudiedToday(_ snapshot: StudySnapshot) -> String {
+        String(localized: "\(widgetSpokenDuration(snapshot.todayMinutes, entry.snapshot)) studied today", bundle: bundle)
+    }
+
+    private func spokenSoFarToday(_ snapshot: StudySnapshot) -> String {
+        String(localized: "\(widgetSpokenDuration(snapshot.todayMinutes, entry.snapshot)) so far today", bundle: bundle)
+    }
+
+    /// The inline lock screen widget, spoken: the study time of today and the streak.
+    private func spokenInline(_ snapshot: StudySnapshot) -> String {
+        let studied = spokenStudiedToday(snapshot)
+        return snapshot.streakDays > 0 ? "\(studied), \(widgetStreak(snapshot.streakDays, entry.snapshot))" : studied
     }
 
     private func streakLabel(_ days: Int) -> String {
@@ -463,9 +517,12 @@ private extension View {
 @available(iOS 17.0, *)
 private struct StandByAwareTodayColumn: View {
     @Environment(\.showsWidgetContainerBackground) private var showsBackground
+    @Environment(\.studyPalette) private var palette
+    @Environment(\.dynamicTypeSize) private var typeSize
     let snapshot: StudySnapshot
 
     private var bundle: Bundle { widgetBundle(snapshot) }
+    private var locale: Locale { widgetLocale(snapshot) }
 
     var body: some View {
         if showsBackground {
@@ -477,22 +534,32 @@ private struct StandByAwareTodayColumn: View {
 
     private var homeScreenContent: some View {
         VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 4) {
-                Text("✦").foregroundStyle(wAccent)
-                Text("Today").font(.caption).foregroundStyle(wFgMuted)
+            VStack(alignment: .leading, spacing: 4) {
+                GlyphLabel("✦", tint: palette.accent) {
+                    Text("Today").foregroundStyle(palette.muted)
+                }
+                .font(.caption)
+                Text(formatMinutesStatic(snapshot.todayMinutes))
+                    .scaledFont(30, weight: .light, relativeTo: .title, monospacedDigit: true, minimumScaleFactor: 0.6)
+                    .foregroundStyle(snapshot.todayMinutes > 0 ? palette.accent : palette.muted)
+                    .studyAccentable()
+                    .spokenDuration(minutes: snapshot.todayMinutes, locale: locale)
+                Text("studied").font(.caption2).foregroundStyle(palette.muted)
             }
-            Text(formatMinutesStatic(snapshot.todayMinutes))
-                .font(.system(size: 30, weight: .light).monospacedDigit())
-                .foregroundStyle(snapshot.todayMinutes > 0 ? wAccent : wFgMuted)
-                .minimumScaleFactor(0.6)
-            Text("studied").font(.caption2).foregroundStyle(wFgMuted)
-            Spacer(minLength: 2)
-            HStack(spacing: 4) {
-                Image(systemName: "flame.fill")
-                    .font(.caption)
-                    .foregroundStyle(snapshot.streakDays > 0 ? .orange : wFgMuted)
-                Text(widgetDays(snapshot.streakDays, snapshot))
-                    .font(.caption).foregroundStyle(wFg)
+            .statRowAccessibility()
+            if !typeSize.isAccessibilitySize {
+                Spacer(minLength: 2)
+                HStack(spacing: 4) {
+                    Image(systemName: "flame.fill")
+                        .font(.caption)
+                        .foregroundStyle(snapshot.streakDays > 0 ? .orange : palette.muted)
+                        .decorativeGlyph()
+                    Text(widgetDays(snapshot.streakDays, snapshot))
+                        .font(.caption).foregroundStyle(palette.foreground)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                }
+                .statRowAccessibility()
             }
         }
         .padding(14)
@@ -502,14 +569,15 @@ private struct StandByAwareTodayColumn: View {
     private var standByContent: some View {
         VStack(spacing: 6) {
             Text(formatMinutesStatic(snapshot.todayMinutes))
-                .font(.system(size: 56, weight: .light).monospacedDigit())
-                .foregroundStyle(.white)
-                .minimumScaleFactor(0.5)
+                .scaledFont(56, weight: .light, relativeTo: .largeTitle, monospacedDigit: true)
+                .foregroundStyle(palette.foreground)
+                .spokenDuration(minutes: snapshot.todayMinutes, locale: locale)
             HStack(spacing: 8) {
-                Text("studied today").font(.callout).foregroundStyle(.white.opacity(0.6))
+                Text("studied today").font(.callout).foregroundStyle(palette.muted)
                 if snapshot.streakDays > 0 {
                     Label("\(snapshot.streakDays)", systemImage: "flame.fill")
                         .font(.callout).foregroundStyle(.orange)
+                        .accessibilityLabel(widgetStreak(snapshot.streakDays, snapshot))
                 }
             }
         }
@@ -559,6 +627,7 @@ struct CourseProgressWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "StudyLifeCourses", provider: CourseProgressProvider()) { entry in
             CourseProgressView(entry: entry)
+                .studyPalette()
         }
         .configurationDisplayName("Course progress")
         .description("ECTS progress and most-studied courses.")
@@ -568,6 +637,8 @@ struct CourseProgressWidget: Widget {
 
 private struct CourseProgressView: View {
     @Environment(\.widgetFamily) private var family
+    @Environment(\.studyPalette) private var palette
+    @Environment(\.dynamicTypeSize) private var typeSize
     let entry: StudyTodayEntry
 
     private var locale: Locale { widgetLocale(entry.snapshot) }
@@ -579,33 +650,39 @@ private struct CourseProgressView: View {
                 content(snapshot, total: total)
             } else {
                 VStack(spacing: 6) {
-                    Text("✦").font(.title2).foregroundStyle(wAccent)
+                    Text(verbatim: "✦").font(.title2).foregroundStyle(palette.accent).decorativeGlyph()
                     Text("Open StudyAtrium\nto load data")
                         .font(.caption)
                         .multilineTextAlignment(.center)
-                        .foregroundStyle(wFgMuted)
+                        .foregroundStyle(palette.muted)
                 }
             }
         }
         .environment(\.locale, locale)
-        .widgetBackground(wBg)
+        .widgetBackground(palette.background)
     }
 
     @ViewBuilder
     private func content(_ snapshot: StudySnapshot, total: Double) -> some View {
         let earned = snapshot.ectsEarned ?? 0
-        let maxCourses = family == .systemLarge ? 4 : 2
+        // Fewer rows when the text is at an accessibility size: the card keeps its height.
+        let maxCourses = typeSize.isAccessibilitySize ? 1 : (family == .systemLarge ? 4 : 2)
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline) {
-                Text("Course progress").font(.caption.weight(.semibold)).foregroundStyle(wFgMuted)
+                Text("Course progress").font(.caption.weight(.semibold)).foregroundStyle(palette.muted)
                 Spacer()
                 Text("\(ectsLabel(earned)) / \(ectsLabel(total)) ECTS")
                     .font(.caption.weight(.semibold).monospacedDigit())
-                    .foregroundStyle(wFg)
+                    .foregroundStyle(palette.foreground)
+                    .minimumScaleFactor(0.7)
+                    .lineLimit(1)
             }
+            .statRowAccessibility()
             ProgressView(value: earned, total: total)
                 .progressViewStyle(.linear)
-                .tint(wAccent)
+                .tint(palette.accent)
+                .studyAccentable()
+                .labeledProgress(String(localized: "Course progress", bundle: bundle))
             if let courses = snapshot.courses, !courses.isEmpty {
                 VStack(alignment: .leading, spacing: 6) {
                     ForEach(courses.prefix(maxCourses), id: \.name) { course in
@@ -615,7 +692,7 @@ private struct CourseProgressView: View {
             } else {
                 Spacer(minLength: 0)
                 Text("No active courses with study time yet")
-                    .font(.caption2).foregroundStyle(wFgMuted)
+                    .font(.caption2).foregroundStyle(palette.muted)
             }
             Spacer(minLength: 0)
         }
@@ -625,25 +702,28 @@ private struct CourseProgressView: View {
 
     private func courseRow(_ course: CourseHours, maxHours: Double) -> some View {
         HStack(spacing: 8) {
-            Circle().fill(courseColor(course.color)).frame(width: 8, height: 8)
-            Text(course.name).font(.caption2).foregroundStyle(wFg).lineLimit(1)
+            Circle().fill(StudyPalette.courseColor(course.color)).frame(width: 8, height: 8).decorativeGlyph()
+            Text(course.name).font(.caption2).foregroundStyle(palette.foreground).lineLimit(1)
                 .privacySensitive()
             Spacer(minLength: 4)
             GeometryReader { geo in
                 RoundedRectangle(cornerRadius: 2)
-                    .fill(courseColor(course.color).opacity(0.9))
+                    .fill(StudyPalette.courseColor(course.color).opacity(0.9))
                     .frame(width: geo.size.width * max(0.06, course.hours / max(maxHours, 1)))
                     .frame(maxHeight: .infinity)
             }
             .frame(width: 60, height: 6)
+            .decorativeGlyph()
             // Own width, never wrapped or cut: "243.4 h" is wider than the 38 pt this used to reserve.
             // The course name (lineLimit 1) gives way instead.
             Text(hoursLabel(course.hours))
                 .font(.caption2.monospacedDigit())
-                .foregroundStyle(wFgMuted)
+                .foregroundStyle(palette.muted)
                 .lineLimit(1)
                 .fixedSize(horizontal: true, vertical: false)
+                .accessibilityLabel(SpokenDuration.string(hours: course.hours, locale: locale))
         }
+        .statRowAccessibility()
     }
 
     private func ectsLabel(_ value: Double) -> String {

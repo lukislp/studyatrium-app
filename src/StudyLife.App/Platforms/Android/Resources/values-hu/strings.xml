@@ -17,7 +17,7 @@
     <string name="shortcut_weekplan_short">Heti terv</string>
     <string name="shortcut_weekplan_long">Heti terv megnyitása</string>
     <string name="timer_phase_focus">Fókusz</string>
-    <string name="timer_phase_break">Szünet ☕</string>
+    <string name="timer_phase_break">Szünet</string>
     <string name="timer_phase_paused">Szüneteltetve</string>
     <string name="timer_round">{0}. kör / {1}</string>
     <string name="timer_remaining">{0} van hátra</string>

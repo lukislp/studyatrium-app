@@ -68,15 +68,18 @@ final class WatchSessionDelegate: NSObject, WCSessionDelegate, ObservableObject 
     /// No dedicated "phase changed" push exists (see docs/plan) - every new context IS a
     /// phase-change signal often enough to detect the transition by diffing the two
     /// snapshots client-side: focus started, break started, or the timer stopped running
-    /// entirely (paused/stopped/completed - ambiguous, hence no wording here, just a haptic).
+    /// entirely (paused/stopped/completed - ambiguous, hence a neutral "Timer stopped", not a claim of completion).
+    /// A haptic is felt, not heard: VoiceOver users also get the new phase spoken.
     private static func playTransitionHaptic(from previous: WatchSnapshot?, to current: WatchSnapshot?) {
         let wasRunning = previous?.timerRunning ?? false
         let isRunning = current?.timerRunning ?? false
         guard wasRunning != isRunning || previous?.timerIsBreak != current?.timerIsBreak else { return }
         if isRunning {
             WKInterfaceDevice.current().play(current?.timerIsBreak == true ? .stop : .start)
+            postAccessibilityAnnouncement(current?.timerIsBreak == true ? String(localized: "Break") : String(localized: "Focus"))
         } else if wasRunning {
             WKInterfaceDevice.current().play(.success)
+            postAccessibilityAnnouncement(String(localized: "Timer stopped"))
         }
     }
 
@@ -118,7 +121,7 @@ struct StudyLifeWatchApp: App {
 
     var body: some Scene {
         WindowGroup {
-            ContentView().environmentObject(session)
+            ContentView().environmentObject(session).studyPalette()
         }
     }
 }

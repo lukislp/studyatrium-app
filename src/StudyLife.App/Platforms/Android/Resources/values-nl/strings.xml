@@ -17,7 +17,7 @@
     <string name="shortcut_weekplan_short">Weekplanning</string>
     <string name="shortcut_weekplan_long">Weekplanning openen</string>
     <string name="timer_phase_focus">Focus</string>
-    <string name="timer_phase_break">Pauze ☕</string>
+    <string name="timer_phase_break">Pauze</string>
     <string name="timer_phase_paused">Gepauzeerd</string>
     <string name="timer_round">Ronde {0} van {1}</string>
     <string name="timer_remaining">nog {0}</string>

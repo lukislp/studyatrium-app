@@ -839,6 +839,30 @@ buffered until .NET has registered the handler, exactly like the pause button. T
 app process, so no timer is loaded then: Reset ends the card and deletes the server-side push token
 directly, and no push brings the card back. Pause/resume does nothing in that state.
 
+### Accessibility of the Live Activity, widgets and watch
+
+`native/shared/AccessiblePresentation.swift` is the one file for how the Live Activity, the home and lock
+screen widgets, the watch app and the complications present themselves to assistive technology; it is
+compiled into those targets (`native/ios-signing/project.yml`) and its pure parts run in `swift test
+--package-path native/shared`. The views only call it:
+
+- `StudyPalette`: muted text at 5.7:1 on the dark background, an Increase Contrast variant (9:1) and one
+  for the tinted, clear and vibrant widget modes (`widgetRenderingMode`, `studyAccentable()`).
+- `GlyphLabel` / `decorativeGlyph()`: glyphs and emoji (the star, the cup, the play and arrow marks) live in
+  the views and are hidden from VoiceOver; the localised strings carry words only.
+- `labeledIconButton`: icon-only controls (pause/resume, reset, the watch mode list) are a
+  `Label(title, systemImage:)` shown as its icon, spoken as "Pause timer" / "Resume timer", 44 pt to hit.
+  The watch's emoji rating has names and input labels.
+- `scaledFont`: Dynamic Type for the large numerals; they shrink before they clip, and the home screen
+  cards drop their secondary rows at the accessibility sizes.
+- `statRowAccessibility` (one spoken element per row), `labeledProgress` (every progress indicator has a
+  name; the week ring is no longer an unlabelled gauge) and `SpokenDuration` ("2 hours, 5 minutes", from
+  `DateComponentsFormatter`, in the app language) instead of "2:05 h".
+- The watch announces a phase change through `postAccessibilityAnnouncement` next to the haptic.
+
+`scripts/apple/test_accessible_presentation.py` pins all of it: the file is in the three targets, no fixed
+font size, colour value or unhidden glyph in a view, no glyph in a catalog, the buttons are labelled.
+
 ### Siri and Shortcuts
 
 Four App Shortcuts, registered without any setup in the Shortcuts app (phrases in eleven Siri languages: English written inline, the other ten in phrase files): open the focus timer, and ask for the study streak, today's

@@ -13,7 +13,11 @@ struct ModePickerView: View {
                 sendTimerCommand(.loadModeAndStart, modeId: mode.id)
                 dismiss()
             } label: {
-                Text("\(mode.emoji) \(mode.name)")
+                // The mode's emoji is decoration; its name is what the row says.
+                HStack(spacing: 6) {
+                    Text(verbatim: mode.emoji).decorativeGlyph()
+                    Text(mode.name)
+                }
             }
         }
         .navigationTitle("Mode")

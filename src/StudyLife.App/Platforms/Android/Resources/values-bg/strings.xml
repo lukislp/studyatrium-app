@@ -17,7 +17,7 @@
     <string name="shortcut_weekplan_short">Седмичен план</string>
     <string name="shortcut_weekplan_long">Отвори седмичния план</string>
     <string name="timer_phase_focus">Фокус</string>
-    <string name="timer_phase_break">Почивка ☕</string>
+    <string name="timer_phase_break">Почивка</string>
     <string name="timer_phase_paused">На пауза</string>
     <string name="timer_round">Рунд {0} от {1}</string>
     <string name="timer_remaining">остават {0}</string>
