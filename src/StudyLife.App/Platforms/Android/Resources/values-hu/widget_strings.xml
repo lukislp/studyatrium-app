@@ -4,9 +4,9 @@
      The same keys exist in all 26 app languages; scripts/apple/test_widget_languages.py checks them. -->
 <resources>
     <string name="widget_label">Tanulási előrehaladás</string>
-    <string name="widget_header_today">✦ Ma</string>
-    <string name="widget_header_break">✦ Szünet ☕</string>
-    <string name="widget_header_focus">✦ Fókusz fut</string>
+    <string name="widget_header_today">Ma</string>
+    <string name="widget_header_break">Szünet</string>
+    <string name="widget_header_focus">Fókusz fut</string>
     <string name="widget_open_app">Nyisd meg a StudyAtriumot az adatok betöltéséhez</string>
     <string name="widget_studied">tanulás</string>
     <string name="widget_studied_today">{0} tanulás ma</string>

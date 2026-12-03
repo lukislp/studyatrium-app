@@ -4,9 +4,9 @@
      The same keys exist in all 26 app languages; scripts/apple/test_widget_languages.py checks them. -->
 <resources>
     <string name="widget_label">Õpingute edenemine</string>
-    <string name="widget_header_today">✦ Täna</string>
-    <string name="widget_header_break">✦ Paus ☕</string>
-    <string name="widget_header_focus">✦ Fookus käib</string>
+    <string name="widget_header_today">Täna</string>
+    <string name="widget_header_break">Paus</string>
+    <string name="widget_header_focus">Fookus käib</string>
     <string name="widget_open_app">Ava StudyAtrium, et andmed laadida</string>
     <string name="widget_studied">õpitud</string>
     <string name="widget_studied_today">Täna õpitud: {0}</string>

@@ -70,7 +70,7 @@ public class StudyTodayWidgetProvider : AppWidgetProvider
             views.SetViewVisibility(Resource.Id.widget_chrono, global::Android.Views.ViewStates.Gone);
             views.SetViewVisibility(Resource.Id.widget_value, global::Android.Views.ViewStates.Gone);
             var openApp = context.GetString(Resource.String.widget_open_app);
-            views.SetTextViewText(Resource.Id.widget_header, "✦ StudyAtrium");
+            views.SetTextViewText(Resource.Id.widget_header, "StudyAtrium");
             views.SetTextViewText(Resource.Id.widget_subtitle, openApp);
             views.SetTextViewText(Resource.Id.widget_footer, "");
             views.SetContentDescription(Resource.Id.widget_root, WidgetDescription.Compose("StudyAtrium", openApp));
