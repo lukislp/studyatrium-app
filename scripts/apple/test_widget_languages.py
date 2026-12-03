@@ -212,7 +212,7 @@ class AndroidWidgetStringsTests(unittest.TestCase):
             with self.subTest(language=language):
                 if language != "en":
                     today = ios("Today", language)["stringUnit"]["value"]
-                    self.assertEqual("✦ " + today, strings["widget_header_today"])
+                    self.assertEqual(today, strings["widget_header_today"])
                     self.assertEqual(
                         ios("%@ studied today", language)["stringUnit"]["value"].replace("%@", "{0}"),
                         strings["widget_studied_today"],

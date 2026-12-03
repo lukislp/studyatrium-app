@@ -117,6 +117,23 @@ class WidgetContrastTests(unittest.TestCase):
         self.assertEqual("#0e0e0f", colours()["widget_background"].lower())
 
 
+class NoGlyphsInStringsTests(unittest.TestCase):
+    """A symbol inside a translated string is read aloud by name; it belongs in a view TalkBack ignores."""
+
+    GLYPHS = re.compile("[\u2726\u2615\u25b6\u2192\u2713\U0001F525\U0001F44D]")
+
+    def test_no_android_string_resource_carries_a_glyph(self):
+        files = sorted(RES.glob("values*/*.xml"))
+        self.assertGreater(len(files), 26)
+        for source in files:
+            with self.subTest(source=f"{source.parent.name}/{source.name}"):
+                text = re.sub(r"<!--.*?-->", "", source.read_text(encoding="utf-8"), flags=re.S)
+                self.assertEqual([], self.GLYPHS.findall(text))
+
+    def test_the_product_name_header_of_the_empty_widget_has_no_glyph(self):
+        self.assertIn('SetTextViewText(Resource.Id.widget_header, "StudyAtrium")', PROVIDER.read_text(encoding="utf-8"))
+
+
 class WidgetProviderTests(unittest.TestCase):
     def setUp(self):
         self.source = PROVIDER.read_text(encoding="utf-8")
