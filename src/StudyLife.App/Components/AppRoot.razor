@@ -61,17 +61,25 @@ else if (_needsServerUrl)
             <p class="ss-desc">@T.Intro</p>
             <p class="ss-desc"><a href="@ProjectLinks.SelfHostingGuide" target="_blank" rel="noopener noreferrer">@T.SetupGuideLink</a></p>
             <div style="display:flex; flex-direction:column; gap:0.75rem; margin-top:1.25rem;">
-                <label class="ss-label" for="server-url">@T.Description</label>
+                <p id="server-url-hint" class="ss-desc" style="margin:0">@T.Description</p>
+                <label class="ss-label" for="server-url">@T.ServerUrlLabel</label>
                 <input id="server-url" class="input" type="url" inputmode="url" autocapitalize="off"
                        spellcheck="false" placeholder="https://studyatrium.example.com"
-                       aria-label="@T.ServerUrlLabel" aria-invalid="@(_urlError != null ? "true" : null)"
-                       aria-describedby="@(_urlError != null ? "server-url-error" : null)"
+                       aria-invalid="@(_urlError != null ? "true" : null)"
+                       aria-describedby="@(_urlError != null ? "server-url-hint server-url-error" : "server-url-hint")"
                        value="@_urlInput" @oninput="OnUrlInput"
                        @onkeyup="@(e => { if (e.Key == "Enter") _ = SaveServerUrlAsync(); })" />
                 @if (_urlError != null)
                 {
                     <p id="server-url-error" class="ss-desc" role="alert" style="color:var(--danger, #e74c3c); margin-bottom:0">@_urlError</p>
                 }
+                @* The visible label ("Server URL") is the field's accessible name, with no aria-label that
+                   could differ from it, so Voice Control's "Tap Server URL" matches (WCAG 2.5.3); the
+                   question above it is the description. The status line is a live region that exists before
+                   its text does, so the busy state is announced when the check starts (WCAG 4.1.3); it is
+                   empty otherwise. Its text is the button's own (AppFirstRunText.CheckingConnection, already
+                   in all 26 languages), so no new strings are needed. *@
+                <p class="ss-desc" role="status" style="margin:0">@(_checking ? T.CheckingConnection : null)</p>
                 <button type="button" class="btn-primary" @onclick="SaveServerUrlAsync" disabled="@_checking">
                     @(_checking ? T.CheckingConnection : _canUseAnyway ? T.UseAnyway : T.Connect)
                 </button>
