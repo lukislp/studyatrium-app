@@ -41,11 +41,16 @@ public sealed class StudyAtriumApplication : UIApplication
             presses.Add(new KeyPress(KeyOf(key.KeyCode), ModifiersOf(key.ModifierFlags), PhaseOf(press.Phase)));
         }
 
-        var decision = NativeBridge.ArrowKeys.Decide(presses);
+        var decision = NativeBridge.ArrowKeys.Decide(presses, AssistiveTechActive);
         if (decision.Forward is { } arrow)
             NativeBridge.ForwardArrowKey(arrow);
         return decision.Swallow;
     }
+
+    // VoiceOver and Switch Control navigate with the arrow keys themselves: the app must not take them
+    // (HardwareArrowKeys.Decide, WCAG 2.1.1). Full Keyboard Access cannot be detected through public API.
+    private static bool AssistiveTechActive =>
+        UIAccessibility.IsVoiceOverRunning || UIAccessibility.IsSwitchControlRunning;
 
     private static HardwareKey KeyOf(UIKeyboardHidUsage code) => code switch
     {
