@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- App shortcuts (xml/shortcuts.xml), the focus timer notification (AndroidTimerNotification.cs) and the
+     notification channels (NativeBridge.cs) for the language mt. {0} and {1} are string.Format placeholders
+     (the code fills them in), not Android format specifiers.
+     The same keys exist in all 26 app languages; scripts/apple/test_android_languages.py checks them.
+     The words the notification shares with the Live Activity (focus, break, paused, round) are the ones of
+     native/ios-liveactivity/Widget/Localizable.xcstrings, the test checks that too. -->
+<resources>
+    <string name="shortcut_focus_short">Fokus</string>
+    <string name="shortcut_focus_long">Ibda l-fokus</string>
+    <string name="shortcut_note_short">Nota</string>
+    <string name="shortcut_note_long">Nota ġdida</string>
+    <string name="shortcut_calendar_short">Kalendarju</string>
+    <string name="shortcut_calendar_long">Kalendarju</string>
+    <string name="shortcut_stats_short">Statistika</string>
+    <string name="shortcut_stats_long">Iftaħ l-istatistika</string>
+    <string name="shortcut_weekplan_short">Pjan ġimgħa</string>
+    <string name="shortcut_weekplan_long">Iftaħ il-pjan ta\' kull ġimgħa</string>
+    <string name="timer_phase_focus">Fokus</string>
+    <string name="timer_phase_break">Pawża ☕</string>
+    <string name="timer_phase_paused">Fi pawża</string>
+    <string name="timer_round">Round {0} minn {1}</string>
+    <string name="timer_remaining">baqa\' {0}</string>
+    <string name="timer_channel_name">Timer tal-Fokus</string>
+    <string name="timer_channel_description">Timer tal-Fokus li qed jaħdem fuq l-iskrin imsakkar</string>
+    <string name="notification_channel_description">Notifiki tat-timer u tas-sessjonijiet</string>
+</resources>

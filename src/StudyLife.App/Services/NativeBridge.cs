@@ -311,11 +311,12 @@ public static class NativeBridge
     {
         if (!OperatingSystem.IsAndroidVersionAtLeast(26)) return;
         var manager = (NotificationManager?)context.GetSystemService(Context.NotificationService);
-        if (manager?.GetNotificationChannel(ChannelId) != null) return;
+        // Creating a channel that exists only updates its name and description, so a language change reaches it.
+        // The description is an Android string resource (Resources/values*/strings.xml, the app's 26 languages).
         manager?.CreateNotificationChannel(
             new NotificationChannel(ChannelId, "StudyAtrium", NotificationImportance.High)
             {
-                Description = "Timer- und Session-Benachrichtigungen",
+                Description = context.GetString(Resource.String.notification_channel_description),
             });
     }
 #endif

@@ -12,3 +12,6 @@
 "liveactivity.phase.focus.body" = "Rawnd %1$@ minn %2$@ – fokus ta' %3$@ min.";
 "liveactivity.phase.break.title" = "Ħin għal waqfa";
 "liveactivity.phase.break.body" = "Rawnd %1$@ minn %2$@ lest – waqfa ta' %3$@ min.";
+/* Titles and descriptions in the Spotlight index (SpotlightIndexer.cs): a note without a title, a course. */
+"spotlight.note.untitled" = "Nota";
+"spotlight.course.description" = "Kors ta' StudyAtrium";

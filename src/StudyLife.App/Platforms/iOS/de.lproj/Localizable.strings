@@ -12,3 +12,6 @@
 "liveactivity.phase.focus.body" = "Runde %1$@ von %2$@ - %3$@ Minuten Fokus.";
 "liveactivity.phase.break.title" = "Zeit für eine Pause";
 "liveactivity.phase.break.body" = "Runde %1$@ von %2$@ geschafft - %3$@ Minuten Pause.";
+/* Titles and descriptions in the Spotlight index (SpotlightIndexer.cs): a note without a title, a course. */
+"spotlight.note.untitled" = "Notiz";
+"spotlight.course.description" = "StudyAtrium-Kurs";

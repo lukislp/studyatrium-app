@@ -12,3 +12,6 @@
 "liveactivity.phase.focus.body" = "Kierros %1$@/%2$@ – %3$@ min keskittymistä.";
 "liveactivity.phase.break.title" = "Aika tauolle";
 "liveactivity.phase.break.body" = "Kierros %1$@/%2$@ valmis – %3$@ min tauko.";
+/* Titles and descriptions in the Spotlight index (SpotlightIndexer.cs): a note without a title, a course. */
+"spotlight.note.untitled" = "Muistiinpano";
+"spotlight.course.description" = "StudyAtrium-kurssi";

@@ -12,3 +12,6 @@
 "liveactivity.phase.focus.body" = "Ring %1$@/%2$@ – keskendumine %3$@ min.";
 "liveactivity.phase.break.title" = "Aeg pausiks";
 "liveactivity.phase.break.body" = "Ring %1$@/%2$@ tehtud – paus %3$@ min.";
+/* Titles and descriptions in the Spotlight index (SpotlightIndexer.cs): a note without a title, a course. */
+"spotlight.note.untitled" = "Märge";
+"spotlight.course.description" = "StudyAtriumi kursus";

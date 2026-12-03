@@ -12,3 +12,6 @@
 "liveactivity.phase.focus.body" = "Babhta %1$@ as %2$@ – fócas %3$@ nóim.";
 "liveactivity.phase.break.title" = "Am le sos";
 "liveactivity.phase.break.body" = "Babhta %1$@ as %2$@ déanta – sos %3$@ nóim.";
+/* Titles and descriptions in the Spotlight index (SpotlightIndexer.cs): a note without a title, a course. */
+"spotlight.note.untitled" = "Nóta";
+"spotlight.course.description" = "Cúrsa StudyAtrium";

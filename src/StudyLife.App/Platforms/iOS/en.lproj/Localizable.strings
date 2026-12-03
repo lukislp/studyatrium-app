@@ -6,3 +6,6 @@
 "liveactivity.phase.focus.body" = "Round %1$@ of %2$@ – %3$@ min focus.";
 "liveactivity.phase.break.title" = "Time for a break";
 "liveactivity.phase.break.body" = "Round %1$@ of %2$@ done – %3$@ min break.";
+/* Titles and descriptions in the Spotlight index (SpotlightIndexer.cs): a note without a title, a course. */
+"spotlight.note.untitled" = "Note";
+"spotlight.course.description" = "StudyAtrium course";

@@ -39,6 +39,9 @@ public static class SpotlightIndexer
         index.DeleteWithDomain(Domains, _ => done.TrySetResult());
         await Task.WhenAny(done.Task, Task.Delay(TimeSpan.FromSeconds(5)));
     }
+
+    /// <summary>A text of the app's own Localizable.strings (the main bundle, 26 languages), in the app's language.</summary>
+    private static string Localized(string key) => NSBundle.MainBundle.GetLocalizedString(key, key);
 #endif
 
     /// <summary>Removes every note and course from the system search index after the account was
@@ -71,7 +74,7 @@ public static class SpotlightIndexer
             {
                 var attributes = new CSSearchableItemAttributeSet(UniformTypeIdentifiers.UTTypes.Text)
                 {
-                    Title = string.IsNullOrWhiteSpace(note.Title) ? "Notiz" : note.Title,
+                    Title = string.IsNullOrWhiteSpace(note.Title) ? Localized("spotlight.note.untitled") : note.Title,
                     ContentDescription = note.Content.Length > 200 ? note.Content[..200] : note.Content,
                 };
                 items.Add(new CSSearchableItem($"{NotePrefix}{note.Id}", "studylife.notes", attributes));
@@ -81,7 +84,7 @@ public static class SpotlightIndexer
                 var attributes = new CSSearchableItemAttributeSet(UniformTypeIdentifiers.UTTypes.Item)
                 {
                     Title = course.Name,
-                    ContentDescription = "StudyAtrium-Kurs",
+                    ContentDescription = Localized("spotlight.course.description"),
                 };
                 items.Add(new CSSearchableItem($"{CoursePrefix}{course.Id}", "studylife.courses", attributes));
             }
