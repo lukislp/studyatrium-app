@@ -12,3 +12,6 @@
 "liveactivity.phase.focus.body" = "Ratas %1$@/%2$@ – susikaupimas %3$@ min.";
 "liveactivity.phase.break.title" = "Metas pertraukai";
 "liveactivity.phase.break.body" = "Ratas %1$@/%2$@ baigtas – pertrauka %3$@ min.";
+/* Titles and descriptions in the Spotlight index (SpotlightIndexer.cs): a note without a title, a course. */
+"spotlight.note.untitled" = "Pastaba";
+"spotlight.course.description" = "StudyAtrium kursas";
