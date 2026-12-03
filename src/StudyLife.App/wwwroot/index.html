@@ -61,6 +61,8 @@
     <link rel="stylesheet" href="css/responsive.css" />
     <link rel="stylesheet" href="css/print.css" />
     <link rel="stylesheet" href="css/progressshare.css" />
+    <!-- The shell's own styles (error bar focus ring, boot screen); loads last, after the client's sheets. -->
+    <link rel="stylesheet" href="css/native-shell.css" />
     <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
     <meta name="theme-color" content="#0e0e0f" />
     <meta name="color-scheme" content="dark light" />
@@ -75,10 +77,15 @@
         </div>
     </div>
 
-    <div id="blazor-error-ui">
+    <!-- The banner for an app that cannot start or hit an unhandled error (shown by Blazor's own script
+         and by js/native-interop.js). role="alert": announced the moment it is unhidden. Reload is a link
+         with an href and Dismiss a real button, so both are reachable and operable by keyboard, switch
+         and screen reader; the button has a name (aria-label) and js/native-bridge.js hides the bar on
+         activation. Same markup as the web client (studylife PR 1). Visible focus: css/native-shell.css. -->
+    <div id="blazor-error-ui" role="alert">
         An unhandled error has occurred.
         <a href="" class="reload">Reload</a>
-        <a class="dismiss">🗙</a>
+        <button type="button" class="dismiss" aria-label="Dismiss">🗙</button>
     </div>
 
     <script src="_framework/blazor.webview.js" autostart="false"></script>

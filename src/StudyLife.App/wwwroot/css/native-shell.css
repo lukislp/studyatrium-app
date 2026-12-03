@@ -1,0 +1,12 @@
+/* Styles of the app shell itself (wwwroot/index.html), not of the shared client. A file because the
+   page's CSP allows no <style> element. Loaded after the client's sheets. */
+
+/* The error bar's two controls (Reload link, Dismiss button) show where keyboard focus is (WCAG 2.4.7).
+   The bar's own colours (base.css) are a light yellow with dark text in every theme, so one dark ring
+   has the contrast it needs on it. */
+#blazor-error-ui a:focus-visible,
+#blazor-error-ui .dismiss:focus-visible {
+    outline: 2px solid #3b3a39;
+    outline-offset: 2px;
+    border-radius: 2px;
+}
