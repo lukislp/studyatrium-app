@@ -17,7 +17,7 @@
     <string name="shortcut_weekplan_short">Týdenní plán</string>
     <string name="shortcut_weekplan_long">Otevřít týdenní plán</string>
     <string name="timer_phase_focus">Soustředění</string>
-    <string name="timer_phase_break">Přestávka ☕</string>
+    <string name="timer_phase_break">Přestávka</string>
     <string name="timer_phase_paused">Pozastaveno</string>
     <string name="timer_round">Kolo {0} z {1}</string>
     <string name="timer_remaining">zbývá {0}</string>

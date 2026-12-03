@@ -17,7 +17,7 @@
     <string name="shortcut_weekplan_short">Wochenplan</string>
     <string name="shortcut_weekplan_long">Wochenplan öffnen</string>
     <string name="timer_phase_focus">Fokus</string>
-    <string name="timer_phase_break">Pause ☕</string>
+    <string name="timer_phase_break">Pause</string>
     <string name="timer_phase_paused">Pausiert</string>
     <string name="timer_round">Runde {0} von {1}</string>
     <string name="timer_remaining">noch {0}</string>

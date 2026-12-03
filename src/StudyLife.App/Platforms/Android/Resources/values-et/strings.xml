@@ -17,7 +17,7 @@
     <string name="shortcut_weekplan_short">Nädalaplaan</string>
     <string name="shortcut_weekplan_long">Ava nädalaplaan</string>
     <string name="timer_phase_focus">Fookus</string>
-    <string name="timer_phase_break">Paus ☕</string>
+    <string name="timer_phase_break">Paus</string>
     <string name="timer_phase_paused">Peatatud</string>
     <string name="timer_round">Ring {0}/{1}</string>
     <string name="timer_remaining">jäänud {0}</string>

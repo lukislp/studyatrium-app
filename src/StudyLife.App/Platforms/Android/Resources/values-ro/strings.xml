@@ -17,7 +17,7 @@
     <string name="shortcut_weekplan_short">Săptămâna</string>
     <string name="shortcut_weekplan_long">Deschide planul săptămânal</string>
     <string name="timer_phase_focus">Focus</string>
-    <string name="timer_phase_break">Pauză ☕</string>
+    <string name="timer_phase_break">Pauză</string>
     <string name="timer_phase_paused">Pauză</string>
     <string name="timer_round">Runda {0} din {1}</string>
     <string name="timer_remaining">{0} rămase</string>

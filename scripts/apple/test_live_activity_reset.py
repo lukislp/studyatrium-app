@@ -104,7 +104,8 @@ class ViewTests(unittest.TestCase):
                 reset = part.index("Button(intent: StudyLifeTimerResetIntent())")
                 self.assertLess(reset, part.index("Button(intent: StudyLifeTimerToggleIntent())"))
                 self.assertEqual(part.count("StudyLifeTimerResetIntent()"), 1)
-                self.assertIn('.accessibilityLabel(String(localized: "Reset focus timer"))', part)
+                # An icon-only control: the Label's title is the spoken name (see test_accessible_presentation.py).
+                self.assertIn('Label(String(localized: "Reset focus timer"), systemImage: "arrow.counterclockwise")', part)
 
     def test_the_button_is_not_in_the_compact_or_minimal_island(self):
         # The timer's activity is the last dynamicIsland in the file's first half; its compact and minimal

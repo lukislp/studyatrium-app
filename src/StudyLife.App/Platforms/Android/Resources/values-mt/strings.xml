@@ -17,7 +17,7 @@
     <string name="shortcut_weekplan_short">Pjan ġimgħa</string>
     <string name="shortcut_weekplan_long">Iftaħ il-pjan ta\' kull ġimgħa</string>
     <string name="timer_phase_focus">Fokus</string>
-    <string name="timer_phase_break">Pawża ☕</string>
+    <string name="timer_phase_break">Pawża</string>
     <string name="timer_phase_paused">Fi pawża</string>
     <string name="timer_round">Round {0} minn {1}</string>
     <string name="timer_remaining">baqa\' {0}</string>
