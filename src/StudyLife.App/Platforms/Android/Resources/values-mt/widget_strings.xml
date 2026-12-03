@@ -4,9 +4,9 @@
      The same keys exist in all 26 app languages; scripts/apple/test_widget_languages.py checks them. -->
 <resources>
     <string name="widget_label">Progress tal-istudju</string>
-    <string name="widget_header_today">✦ Illum</string>
-    <string name="widget_header_break">✦ Pawża ☕</string>
-    <string name="widget_header_focus">✦ Fokus għaddej</string>
+    <string name="widget_header_today">Illum</string>
+    <string name="widget_header_break">Pawża</string>
+    <string name="widget_header_focus">Fokus għaddej</string>
     <string name="widget_open_app">Iftaħ StudyAtrium biex jitgħabbew id-dejta</string>
     <string name="widget_studied">studjat</string>
     <string name="widget_studied_today">Illum studjat: {0}</string>

@@ -12,7 +12,8 @@ import UniformTypeIdentifiers
 // Bounded like the app side (IntakeLimits and SharedText in src/StudyLife.App.Core): one shared text
 // is cut after maxTextLength characters (UTF-16 units, as .NET counts them), the preview shows the
 // first previewLength of them (SharedText.PreviewChars), and the inbox holds at most
-// maxPendingEntries texts until the app took them; further shares are dropped.
+// maxPendingEntries texts until the app took them; a share that finds the inbox full is not dropped
+// silently: the user gets an error alert instead of the confirmation (the text is not saved).
 final class ShareViewController: UIViewController {
     private let appGroupId = "group.app.studylife.mobile"
     private let inboxFileName = "shared-note-inbox.json"
@@ -36,8 +37,13 @@ final class ShareViewController: UIViewController {
         }
     }
 
-    /// Shows the beginning of the text; only "Save" queues it, "Cancel" drops it.
+    /// Shows the beginning of the text; only "Save" queues it, "Cancel" drops it. A full inbox cannot take
+    /// the text, so the user is told that instead of being asked (and never sees a false "saved").
     private func confirm(_ text: String) {
+        guard hasRoomInInbox() else {
+            showInboxFull()
+            return
+        }
         let alert = UIAlertController(
             title: String(localized: "Save as note?"),
             message: preview(of: text),
@@ -46,9 +52,27 @@ final class ShareViewController: UIViewController {
             self?.finish()
         })
         alert.addAction(UIAlertAction(title: String(localized: "Save"), style: .default) { [weak self] _ in
-            self?.appendToInbox(text)
+            guard let self else { return }
+            // The inbox can fill up (or the file fail to write) while the alert is open.
+            if self.appendToInbox(text) {
+                self.finish()
+            } else {
+                self.showInboxFull()
+            }
+        })
+        present(alert, animated: true)
+    }
+
+    /// The error alert for a share that could not be queued; "OK" closes the extension.
+    private func showInboxFull() {
+        let alert = UIAlertController(
+            title: String(localized: "Inbox full"),
+            message: String(localized: "StudyAtrium has not picked up your earlier shares yet. Open the app first, then share again."),
+            preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: String(localized: "OK"), style: .default) { [weak self] _ in
             self?.finish()
         })
+        // The confirmation alert is already gone when Save was tapped, so this is always the only one on screen.
         present(alert, animated: true)
     }
 
@@ -91,9 +115,10 @@ final class ShareViewController: UIViewController {
         }
     }
 
-    private func appendToInbox(_ text: String) {
+    /// The texts waiting in the inbox, or nil when the App Group container is not available.
+    private func pendingEntries() -> (url: URL, entries: [String])? {
         guard let container = FileManager.default
-            .containerURL(forSecurityApplicationGroupIdentifier: appGroupId) else { return }
+            .containerURL(forSecurityApplicationGroupIdentifier: appGroupId) else { return nil }
         let url = container.appendingPathComponent(inboxFileName)
         var entries: [String] = []
         // A file larger than a full inbox was not written by this extension: start over instead of reading it.
@@ -104,10 +129,26 @@ final class ShareViewController: UIViewController {
            let existing = try? JSONDecoder().decode([String].self, from: data) {
             entries = existing
         }
-        guard entries.count < maxPendingEntries else { return }
-        entries.append(text)
-        if let data = try? JSONEncoder().encode(entries) {
-            try? data.write(to: url, options: .atomic)
+        return (url, entries)
+    }
+
+    /// Whether one more text fits (the group container must be there and the inbox not full).
+    private func hasRoomInInbox() -> Bool {
+        guard let inbox = pendingEntries() else { return false }
+        return inbox.entries.count < maxPendingEntries
+    }
+
+    /// Queues the text; false when it could not be stored (full inbox, no container, write failed).
+    @discardableResult
+    private func appendToInbox(_ text: String) -> Bool {
+        guard var inbox = pendingEntries(), inbox.entries.count < maxPendingEntries else { return false }
+        inbox.entries.append(text)
+        guard let data = try? JSONEncoder().encode(inbox.entries) else { return false }
+        do {
+            try data.write(to: inbox.url, options: .atomic)
+            return true
+        } catch {
+            return false
         }
     }
 

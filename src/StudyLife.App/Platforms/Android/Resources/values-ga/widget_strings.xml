@@ -4,9 +4,9 @@
      The same keys exist in all 26 app languages; scripts/apple/test_widget_languages.py checks them. -->
 <resources>
     <string name="widget_label">Dul chun cinn staidéir</string>
-    <string name="widget_header_today">✦ Inniu</string>
-    <string name="widget_header_break">✦ Sos ☕</string>
-    <string name="widget_header_focus">✦ Fócas ar siúl</string>
+    <string name="widget_header_today">Inniu</string>
+    <string name="widget_header_break">Sos</string>
+    <string name="widget_header_focus">Fócas ar siúl</string>
     <string name="widget_open_app">Oscail StudyAtrium chun sonraí a luchtú</string>
     <string name="widget_studied">staidéarta</string>
     <string name="widget_studied_today">{0} staidéarta inniu</string>

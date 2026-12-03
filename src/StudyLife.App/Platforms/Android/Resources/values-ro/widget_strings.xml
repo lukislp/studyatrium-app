@@ -4,9 +4,9 @@
      The same keys exist in all 26 app languages; scripts/apple/test_widget_languages.py checks them. -->
 <resources>
     <string name="widget_label">Progres de studiu</string>
-    <string name="widget_header_today">✦ Astăzi</string>
-    <string name="widget_header_break">✦ Pauză ☕</string>
-    <string name="widget_header_focus">✦ Focus în desfășurare</string>
+    <string name="widget_header_today">Astăzi</string>
+    <string name="widget_header_break">Pauză</string>
+    <string name="widget_header_focus">Focus în desfășurare</string>
     <string name="widget_open_app">Deschide StudyAtrium pentru a încărca datele</string>
     <string name="widget_studied">studiat</string>
     <string name="widget_studied_today">Astăzi studiat: {0}</string>

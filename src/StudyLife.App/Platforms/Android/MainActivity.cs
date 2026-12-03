@@ -14,7 +14,7 @@ namespace StudyLife.App;
           MainLauncher = true,
           LaunchMode = LaunchMode.SingleTop,
           Exported = true,
-          ConfigurationChanges = ConfigChanges.ScreenSize | ConfigChanges.Orientation | ConfigChanges.UiMode | ConfigChanges.ScreenLayout | ConfigChanges.SmallestScreenSize | ConfigChanges.Density)]
+          ConfigurationChanges = ConfigChanges.ScreenSize | ConfigChanges.Orientation | ConfigChanges.UiMode | ConfigChanges.ScreenLayout | ConfigChanges.SmallestScreenSize | ConfigChanges.Density | ConfigChanges.FontScale)]
 [MetaData("android.app.shortcuts", Resource = "@xml/shortcuts")]
 // Share-to-StudyLife: shared text/links end up as a note once the user confirmed it
 // (SharedTextConfirmation → SharedNoteIntake → AppRoot).
@@ -23,6 +23,15 @@ namespace StudyLife.App;
               DataMimeType = "text/plain")]
 public class MainActivity : MauiAppCompatActivity
 {
+    /// <summary>A change of the system font size (ConfigChanges.FontScale above) is handled here instead of
+    /// recreating the activity - that would restart Blazor and lose the page state. The WebView's text zoom
+    /// follows the new font scale (WebViewTextZoom).</summary>
+    public override void OnConfigurationChanged(global::Android.Content.Res.Configuration newConfig)
+    {
+        base.OnConfigurationChanged(newConfig);
+        NativeBridge.ApplyTextZoom(newConfig.FontScale);
+    }
+
     protected override void OnCreate(Bundle? savedInstanceState)
     {
         base.OnCreate(savedInstanceState);
