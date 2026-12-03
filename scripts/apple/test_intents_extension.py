@@ -130,6 +130,12 @@ class IntentPlacementTests(unittest.TestCase):
         code = swift_without_comments(EXTENSION_MAIN)
         self.assertRegex(code, r"@main\s+struct \w+: AppIntentsExtension \{\}")
 
+    def test_open_focus_declares_that_it_opens_an_intent(self):
+        # Without OpensIntent in the declared type the system speaks the dialog and ignores the intent
+        # passed to .result(opensIntent:dialog:) (device test 2026-12-02, iOS 27: the app stayed closed).
+        code = swift_without_comments(FOCUS_FILE)
+        self.assertIn("func perform() async throws -> some IntentResult & ProvidesDialog & OpensIntent {", code)
+
     def test_open_focus_opens_the_app_through_its_url_on_ios_18(self):
         code = swift_without_comments(FOCUS_FILE)
         # Registered on every system: the intent itself is not limited to iOS 18.
@@ -144,8 +150,17 @@ class IntentPlacementTests(unittest.TestCase):
         self.assertNotIn("StudyLifeTimerIntentHub", code)
 
     def test_open_focus_answers_with_a_hint_before_ios_18(self):
+        # `.result(opensIntent:dialog:)` is only available from iOS 18.2 (CI 2026-12-02), so the old systems
+        # get a dialog-only result that still fits the one declared type.
         code = swift_without_comments(FOCUS_FILE)
-        self.assertRegex(code, r'\} else \{\s*return \.result\(dialog: "Open StudyAtrium to start the focus timer\."\)')
+        self.assertRegex(code, r"\} else \{\s*return FocusHintResult\(\)\s*\}")
+        self.assertRegex(
+            code,
+            r"private struct FocusHintResult: IntentResult, ProvidesDialog, OpensIntent \{[\s\S]*?"
+            r'var dialog: IntentDialog \{ "Open StudyAtrium to start the focus timer\." \}',
+        )
+        # The only `.result(opensIntent:dialog:)` call is the iOS 18 one.
+        self.assertEqual(1, code.count(".result("))
 
     def test_the_app_routes_the_focus_url(self):
         delegate = read(ROOT / "src" / "StudyLife.App" / "Platforms" / "iOS" / "AppDelegate.cs")
@@ -244,7 +259,7 @@ class ReleaseWiringTests(unittest.TestCase):
         for intent in SHORTCUT_INTENTS:
             self.assertIn(f"--shortcut {intent}", script)
         self.assertIn('"$INTENTS_APPEX/$lang.lproj/AppShortcuts.strings"', script)
-        self.assertIn("for lang in da es fi fr it nl pt ru sv; do", script)
+        self.assertIn("for lang in da de es fi fr it nl pt ru sv; do", script)
         self.assertIn('find "$APP/Extensions" -maxdepth 1 -name "*.appex" -type d', script)
         self.assertRegex(script, r'"\$APP_ID\.intents"[^)]*\)\s*\n\s*echo "\$ROOT/scripts/apple/entitlements/ios-extension\.plist"')
 
