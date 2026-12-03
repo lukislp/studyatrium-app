@@ -3,4 +3,12 @@
     <color name="colorPrimary">#512BD4</color>
     <color name="colorPrimaryDark">#2B0B98</color>
     <color name="colorAccent">#2B0B98</color>
+
+    <!-- Home screen widget (layout/widget_study_today.xml, drawable/widget_background.xml). The dark card is the
+         app's #0e0e0f. The muted text is the same #8f8c86 as the iOS widgets (5.6:1 on the card, the old
+         #6b6965 was 3.5:1); scripts/apple/test_android_widget_accessibility.py checks the ratios. -->
+    <color name="widget_background">#0e0e0f</color>
+    <color name="widget_text_muted">#8f8c86</color>
+    <color name="widget_text_accent">#cc785c</color>
+    <color name="widget_text_primary">#e8e6e0</color>
 </resources>

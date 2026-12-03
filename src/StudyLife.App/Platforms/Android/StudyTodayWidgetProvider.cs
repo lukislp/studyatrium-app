@@ -5,6 +5,7 @@ using Android.Appwidget;
 using Android.Content;
 using Android.OS;
 using Android.Widget;
+using StudyLife.App.Core;
 
 namespace StudyLife.App;
 
@@ -59,11 +60,8 @@ public class StudyTodayWidgetProvider : AppWidgetProvider
             launchIntent.SetFlags(ActivityFlags.NewTask | ActivityFlags.ClearTop);
             var pending = PendingIntent.GetActivity(context, 4712, launchIntent,
                 PendingIntentFlags.Immutable | PendingIntentFlags.UpdateCurrent);
-            views.SetOnClickPendingIntent(Resource.Id.widget_header, pending);
-            views.SetOnClickPendingIntent(Resource.Id.widget_value, pending);
-            views.SetOnClickPendingIntent(Resource.Id.widget_chrono, pending);
-            views.SetOnClickPendingIntent(Resource.Id.widget_subtitle, pending);
-            views.SetOnClickPendingIntent(Resource.Id.widget_footer, pending);
+            // One tap target for the whole card (TalkBack: one stop), not one per text.
+            views.SetOnClickPendingIntent(Resource.Id.widget_root, pending);
         }
 
         var snapshot = LoadBakedSnapshot();
@@ -71,9 +69,11 @@ public class StudyTodayWidgetProvider : AppWidgetProvider
         {
             views.SetViewVisibility(Resource.Id.widget_chrono, global::Android.Views.ViewStates.Gone);
             views.SetViewVisibility(Resource.Id.widget_value, global::Android.Views.ViewStates.Gone);
+            var openApp = context.GetString(Resource.String.widget_open_app);
             views.SetTextViewText(Resource.Id.widget_header, "✦ StudyAtrium");
-            views.SetTextViewText(Resource.Id.widget_subtitle, context.GetString(Resource.String.widget_open_app));
+            views.SetTextViewText(Resource.Id.widget_subtitle, openApp);
             views.SetTextViewText(Resource.Id.widget_footer, "");
+            views.SetContentDescription(Resource.Id.widget_root, WidgetDescription.Compose("StudyAtrium", openApp));
             return views;
         }
 
@@ -85,45 +85,56 @@ public class StudyTodayWidgetProvider : AppWidgetProvider
             ? $"🔥 {Days(texts, s.StreakDays)} · {week}"
             : week;
 
+        // What TalkBack reads for the whole card (set once at the end): the texts the branch shows, in order.
+        // The ticking Chronometer is left out - a value that changes every second would only be noise.
+        string? spokenHeader, spokenValue = null, spokenSubtitle;
+
         if (s.TimerEndsAt is { } timerEnd && timerEnd > now && s.TimerRunning)
         {
             // Focus timer is running: the system Chronometer counts down the phase itself
             // (SetChronometerCountDown from API 24 - our minimum is above that).
-            views.SetTextViewText(Resource.Id.widget_header,
-                texts.GetString(s.TimerIsBreak ? Resource.String.widget_header_break : Resource.String.widget_header_focus));
+            spokenHeader = texts.GetString(s.TimerIsBreak ? Resource.String.widget_header_break : Resource.String.widget_header_focus);
+            views.SetTextViewText(Resource.Id.widget_header, spokenHeader);
             views.SetViewVisibility(Resource.Id.widget_value, global::Android.Views.ViewStates.Gone);
             views.SetViewVisibility(Resource.Id.widget_chrono, global::Android.Views.ViewStates.Visible);
             views.SetChronometerCountDown(Resource.Id.widget_chrono, true);
             views.SetChronometer(Resource.Id.widget_chrono,
                 SystemClock.ElapsedRealtime() + (long)(timerEnd - now).TotalMilliseconds, null, true);
-            views.SetTextViewText(Resource.Id.widget_subtitle, StudiedToday(texts, s.TodayMinutes));
+            spokenSubtitle = StudiedToday(texts, s.TodayMinutes);
+            views.SetTextViewText(Resource.Id.widget_subtitle, spokenSubtitle);
         }
         else if (s.CurrentTitle is not null && s.CurrentEndsAt is { } currentEnd && currentEnd > now)
         {
             // Planned study session is running: the day's study time counts up live (the
             // Chronometer base is shifted into the past by the time already studied). Keeps
             // counting after the session ends until the next update - an accepted Android limitation.
-            views.SetTextViewText(Resource.Id.widget_header, $"▶ {s.CurrentTitle}");
+            spokenHeader = $"▶ {s.CurrentTitle}";
+            views.SetTextViewText(Resource.Id.widget_header, spokenHeader);
             views.SetViewVisibility(Resource.Id.widget_value, global::Android.Views.ViewStates.Gone);
             views.SetViewVisibility(Resource.Id.widget_chrono, global::Android.Views.ViewStates.Visible);
             views.SetChronometerCountDown(Resource.Id.widget_chrono, false);
             views.SetChronometer(Resource.Id.widget_chrono,
                 SystemClock.ElapsedRealtime() - (long)TimeSpan.FromMinutes(s.TodayMinutes).TotalMilliseconds,
                 null, true);
-            views.SetTextViewText(Resource.Id.widget_subtitle,
-                string.Format(texts.GetString(Resource.String.widget_study_until)!, currentEnd.ToLocalTime().ToString("HH:mm")));
+            spokenSubtitle = string.Format(texts.GetString(Resource.String.widget_study_until)!, currentEnd.ToLocalTime().ToString("HH:mm"));
+            views.SetTextViewText(Resource.Id.widget_subtitle, spokenSubtitle);
         }
         else
         {
-            views.SetTextViewText(Resource.Id.widget_header, texts.GetString(Resource.String.widget_header_today));
+            spokenHeader = texts.GetString(Resource.String.widget_header_today);
+            spokenValue = FormatMinutes(texts, s.TodayMinutes);
+            spokenSubtitle = texts.GetString(Resource.String.widget_studied);
+            views.SetTextViewText(Resource.Id.widget_header, spokenHeader);
             views.SetViewVisibility(Resource.Id.widget_chrono, global::Android.Views.ViewStates.Gone);
             views.SetViewVisibility(Resource.Id.widget_value, global::Android.Views.ViewStates.Visible);
-            views.SetTextViewText(Resource.Id.widget_value, FormatMinutes(texts, s.TodayMinutes));
-            views.SetTextViewText(Resource.Id.widget_subtitle, texts.GetString(Resource.String.widget_studied));
+            views.SetTextViewText(Resource.Id.widget_value, spokenValue);
+            views.SetTextViewText(Resource.Id.widget_subtitle, spokenSubtitle);
             if (s.NextTitle is not null && s.NextStartsAt is { } nextStart && nextStart > now)
                 footer += $" · → {FormatNext(nextStart, s.Language)} {s.NextTitle}";
         }
         views.SetTextViewText(Resource.Id.widget_footer, footer);
+        views.SetContentDescription(Resource.Id.widget_root,
+            WidgetDescription.Compose(spokenHeader, spokenValue, spokenSubtitle, footer));
         return views;
     }
 
