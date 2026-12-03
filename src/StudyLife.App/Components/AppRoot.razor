@@ -166,6 +166,11 @@ else if (_needsServerUrl)
 
     protected override async Task OnInitializedAsync()
     {
+        // Dynamic Type (iOS): the page learns the system text size now, before anything is drawn from it, and
+        // again after every reload (this component starts again then). Later changes arrive from the platform
+        // (Platforms/iOS/WebViewTextScale). Android follows the system font size through WebView.TextZoom instead.
+        await ApplySystemTextScaleAsync();
+
         // The UI language is decided BEFORE the first-run dialog's texts are loaded, so the dialog
         // already shows the device language (before, it used the library's detection while the
         // rest of the app was forced to German). Same rule as the browser client (UiLanguage).
@@ -193,6 +198,18 @@ else if (_needsServerUrl)
             return;
         }
         await BootAsync();
+    }
+
+    /// <summary>Reports the system text size to the client's js/text-size.js (setSystemTextScale). A page
+    /// without that script, or any other failure, leaves the text at its normal size.</summary>
+    private async Task ApplySystemTextScaleAsync()
+    {
+#if IOS
+        try { await JS.InvokeVoidAsync("setSystemTextScale", WebViewTextScale.Current); }
+        catch { /* no text-size.js in this page: the text stays at normal size */ }
+#else
+        await Task.CompletedTask;
+#endif
     }
 
     private TimerLiveActivityCoordinator? _liveActivity;

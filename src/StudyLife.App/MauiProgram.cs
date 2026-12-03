@@ -62,6 +62,8 @@ public static class MauiProgram
                 // and MacCatalyst's WebKit permission model differs (desktop mic prompt, not
                 // this WKUIDelegate callback) - not covered here.
                 MicPermissionUIDelegate.Install(handler.PlatformView);
+                // Dynamic Type: the page follows the system text size (see WebViewTextScale), live.
+                WebViewTextScale.Install(handler.PlatformView);
 #endif
             });
 #endif
