@@ -17,7 +17,7 @@
     <string name="shortcut_weekplan_short">Seachtain</string>
     <string name="shortcut_weekplan_long">Oscail an plean seachtainiúil</string>
     <string name="timer_phase_focus">Fócas</string>
-    <string name="timer_phase_break">Sos ☕</string>
+    <string name="timer_phase_break">Sos</string>
     <string name="timer_phase_paused">Ar sos</string>
     <string name="timer_round">Babhta {0} as {1}</string>
     <string name="timer_remaining">{0} fágtha</string>

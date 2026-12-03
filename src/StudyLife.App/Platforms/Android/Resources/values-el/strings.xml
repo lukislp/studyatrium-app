@@ -17,7 +17,7 @@
     <string name="shortcut_weekplan_short">Εβδομάδα</string>
     <string name="shortcut_weekplan_long">Άνοιγμα εβδομαδιαίου προγράμματος</string>
     <string name="timer_phase_focus">Συγκέντρωση</string>
-    <string name="timer_phase_break">Διάλειμμα ☕</string>
+    <string name="timer_phase_break">Διάλειμμα</string>
     <string name="timer_phase_paused">Σε παύση</string>
     <string name="timer_round">Γύρος {0} από {1}</string>
     <string name="timer_remaining">απομένουν {0}</string>

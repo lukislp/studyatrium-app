@@ -178,7 +178,7 @@ class AndroidCodeTests(unittest.TestCase):
             strings = parse(language)
             with self.subTest(language=language):
                 self.assertEqual(widget_catalog_text("Focus", language), strings["timer_phase_focus"].replace("\\'", "'"))
-                self.assertEqual(widget_catalog_text("Break ☕", language), strings["timer_phase_break"].replace("\\'", "'"))
+                self.assertEqual(widget_catalog_text("Break", language), strings["timer_phase_break"].replace("\\'", "'"))
                 self.assertEqual(widget_catalog_text("Paused", language), strings["timer_phase_paused"].replace("\\'", "'"))
                 round_text = widget_catalog_text("Round %lld of %lld", language).replace("%lld", "{#}")
                 numbered = iter(range(2))

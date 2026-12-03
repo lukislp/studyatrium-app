@@ -17,7 +17,7 @@
     <string name="shortcut_weekplan_short">Savaitės planas</string>
     <string name="shortcut_weekplan_long">Atidaryti savaitės planą</string>
     <string name="timer_phase_focus">Fokusas</string>
-    <string name="timer_phase_break">Pertrauka ☕</string>
+    <string name="timer_phase_break">Pertrauka</string>
     <string name="timer_phase_paused">Pristabdyta</string>
     <string name="timer_round">{0} raundas iš {1}</string>
     <string name="timer_remaining">liko {0}</string>

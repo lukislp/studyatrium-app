@@ -17,7 +17,7 @@
     <string name="shortcut_weekplan_short">Tedenski načrt</string>
     <string name="shortcut_weekplan_long">Odpri tedenski načrt</string>
     <string name="timer_phase_focus">Fokus</string>
-    <string name="timer_phase_break">Odmor ☕</string>
+    <string name="timer_phase_break">Odmor</string>
     <string name="timer_phase_paused">Začasno ustavljeno</string>
     <string name="timer_round">Krog {0} od {1}</string>
     <string name="timer_remaining">še {0}</string>
