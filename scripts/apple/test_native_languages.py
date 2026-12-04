@@ -23,7 +23,8 @@ import test_widget_languages as wl
 
 ROOT = loc.ROOT
 IOS = loc.IOS_PLATFORM
-LANGUAGES = wl.app_languages()
+# The languages whose native texts are translated (a declared language with pending texts shows English).
+LANGUAGES = wl.native_text_languages()
 
 # The Live Activity views and the intents of the Live Activity (the shared widget catalog), the watch app and
 # the watch complications, the Siri queries: catalog and the sources whose texts it must hold.
@@ -77,7 +78,7 @@ def entries(catalog) -> dict:
 
 
 class CatalogLanguageTests(unittest.TestCase):
-    def test_the_app_has_26_languages(self):
+    def test_the_app_has_26_languages_with_native_texts(self):
         self.assertEqual(26, len(LANGUAGES))
 
     def test_every_text_the_views_use_is_in_the_catalog(self):
@@ -210,7 +211,7 @@ class DeclaredLanguageTests(unittest.TestCase):
         for target in ("StudyLifeWidgetsShell", "StudyLifeIntentsShell", "StudyLifeShareShell", "StudyLifeWatchShell",
                        "StudyLifeWatchWidgetsShell"):
             with self.subTest(target=target):
-                self.assertEqual(LANGUAGES, self.declared(target))
+                self.assertEqual(wl.app_languages(), self.declared(target))
 
     def test_the_catalogs_are_compiled_into_their_targets(self):
         project = wl.PROJECT_YML.read_text(encoding="utf-8")

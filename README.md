@@ -1486,13 +1486,18 @@ sign-out.
 
 ## Language
 
-The Blazor UI (via the referenced Client project) is fully localized into 26 languages, same
+The Blazor UI (via the referenced Client project) is fully localized into 27 languages, same
 as the web app. **The app has no language picker: its language is the operating system's
 language setting for the app.**
 
 - **iPhone, iPad, Mac:** Settings, StudyAtrium, Language (the list comes from
   `CFBundleLocalizations` in `Platforms/iOS/Info.plist` and `Platforms/MacCatalyst/Info.plist`).
-  Without a choice there, the app follows the device language.
+  Without a choice there, the app follows the device language. A language the shared client has
+  but the app does not declare cannot be chosen at all, so `tests/StudyLife.App.Parity.Tests/LanguageParityTests.cs`
+  checks every declaration (both Info.plists, the five targets in `project.yml`, `locales_config.xml`)
+  against `SupportedLanguages.Codes` of the pinned studylife release. Simplified Chinese is declared
+  as `zh-Hans` (Apple's and Android's code for the written form of the client's `zh` tables; the
+  shared matcher maps `zh-Hans`, `zh-Hans-CN` and `zh-CN` to `zh`, Traditional Chinese to none).
 - **Android 13 and later:** Settings, Apps, StudyAtrium, Language (declared in
   `Platforms/Android/Resources/xml/locales_config.xml`); older Android versions follow the system
   language.
@@ -1501,7 +1506,7 @@ language setting for the app.**
 Where the web app shows its language picker, the app shows a short hint with a button that
 opens that setting (`IClientPlatform.LanguageFromSystem`, the one switch for it, implemented in
 `AppClientPlatform`). `SystemAppLanguage` reads the setting; the shared rule `UiLanguage.FromSystem`
-in the `studylife` repository maps it to one of the 26 languages (English when none matches). On
+in the `studylife` repository maps it to one of the 27 languages (English when none matches). On
 every start, and when the app returns to the foreground after the setting changed, the app applies
 it and, signed in, reports it to the server (the same `ReportLanguageAsync` the web picker uses),
 so the server's own texts (push notifications, reports, reminders) follow it. The sign-in, sign-up
@@ -1523,7 +1528,10 @@ separately from the web UI:
   declare the 26 languages in `CFBundleLocalizations` in `project.yml`. The shared words (Focus, Break,
   Today, the streak and the minute and hour abbreviations) are the widgets' wording, so the app, the widgets,
   the Live Activity, the Watch and Siri say the same. The translations are machine-made and not reviewed by
-  native speakers. `scripts/apple/test_native_languages.py` checks all of it.
+  native speakers. `scripts/apple/test_native_languages.py` checks all of it. Simplified Chinese
+  (`zh-Hans`) is declared everywhere, but its native texts are not translated yet: it is listed in
+  `NATIVE_TEXTS_PENDING` (`scripts/apple/test_localization.py`), the native surfaces show English for
+  it, and the tests ask for its texts once it is removed from that list.
 - **Siri and Shortcuts answers** (App Intents): the Siri shortcuts' titles and answers are in
   `native/ios-intents/Localizable.xcstrings` (the App Intents extension, which owns all four shortcuts).
   The Live Activity buttons are in the widget catalog and, for the app process that runs them, in

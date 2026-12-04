@@ -53,8 +53,14 @@ BRACES = re.compile(r"\{\d(?::\d+)?\}")
 
 
 def app_languages() -> list[str]:
+    """Every language the app declares (CFBundleLocalizations), translated native texts or not."""
     with APP_PLIST.open("rb") as handle:
         return plistlib.load(handle)["CFBundleLocalizations"]
+
+
+def native_text_languages() -> list[str]:
+    """The declared languages whose native texts are translated (all except loc.NATIVE_TEXTS_PENDING)."""
+    return [language for language in app_languages() if language not in loc.NATIVE_TEXTS_PENDING]
 
 
 def swift_keys() -> set[str]:
@@ -83,9 +89,10 @@ def catalog_key(catalog: dict, key: str) -> str:
 class IosWidgetCatalogTests(unittest.TestCase):
     catalog = loc.load_catalog(loc.WIDGETS)
 
-    def test_the_app_has_26_languages(self):
-        self.assertEqual(26, len(app_languages()))
-        self.assertEqual(set(PLURALS), set(app_languages()))
+    def test_the_app_has_27_languages_26_with_native_texts(self):
+        self.assertEqual(27, len(app_languages()))
+        self.assertEqual(26, len(native_text_languages()))
+        self.assertEqual(set(PLURALS), set(native_text_languages()))
 
     def test_the_widget_uses_texts_from_the_catalog(self):
         keys = swift_keys()
@@ -95,7 +102,7 @@ class IosWidgetCatalogTests(unittest.TestCase):
     def test_every_widget_text_is_translated_into_every_language(self):
         for key in widget_keys():
             entry = self.catalog[catalog_key(self.catalog, key)]
-            for language in app_languages():
+            for language in native_text_languages():
                 if language == "en" and key not in PLURAL_KEYS:
                     continue  # English is the key itself
                 with self.subTest(key=key, language=language):
@@ -117,7 +124,7 @@ class IosWidgetCatalogTests(unittest.TestCase):
         self.assertLessEqual(PLURAL_KEYS, widget_keys())
         for key in PLURAL_KEYS:
             entry = self.catalog[key]
-            for language in app_languages():
+            for language in native_text_languages():
                 with self.subTest(key=key, language=language):
                     variants = entry["localizations"][language]["variations"]["plural"]
                     self.assertLessEqual(PLURALS[language], set(variants))
@@ -136,7 +143,7 @@ class IosWidgetCatalogTests(unittest.TestCase):
         entries = {key: self.catalog[catalog_key(self.catalog, key)] for key in widget_keys()}
         for key in ("Start focus", "Course progress", "No active courses with study time yet"):
             same = [
-                language for language in app_languages()
+                language for language in native_text_languages()
                 if language != "en" and loc.variant_values(entries[key]["localizations"][language]) == [key]
             ]
             with self.subTest(key=key):
@@ -151,7 +158,8 @@ class IosWidgetCatalogTests(unittest.TestCase):
     def test_the_widget_code_knows_the_same_languages(self):
         text = WIDGET_SOURCE.read_text(encoding="utf-8")
         block = re.search(r"widgetLanguages: Set<String> = \[(.*?)\]", text, re.S).group(1)
-        self.assertEqual(set(app_languages()), set(re.findall(r'"([a-z]{2})"', block)))
+        # A language with pending native texts is not in the set: the widget shows English for it.
+        self.assertEqual(set(native_text_languages()), set(re.findall(r'"([a-z]{2})"', block)))
 
 
 class AndroidWidgetStringsTests(unittest.TestCase):
@@ -164,13 +172,13 @@ class AndroidWidgetStringsTests(unittest.TestCase):
         return strings, plurals
 
     def folders(self):
-        return {"en": "values", **{code: f"values-{code}" for code in app_languages() if code != "en"}}
+        return {"en": "values", **{code: f"values-{code}" for code in native_text_languages() if code != "en"}}
 
     def test_there_is_one_resource_folder_per_app_language(self):
         for language, folder in self.folders().items():
             with self.subTest(language=language):
                 self.assertTrue((ANDROID_RES / folder / "widget_strings.xml").is_file())
-        locales = set(re.findall(r'android:name="([a-z]{2})"', LOCALES_CONFIG.read_text(encoding="utf-8")))
+        locales = set(re.findall(r'android:name="([A-Za-z-]+)"', LOCALES_CONFIG.read_text(encoding="utf-8")))
         self.assertEqual(set(app_languages()), locales)
 
     def test_every_language_has_every_string_and_plural(self):

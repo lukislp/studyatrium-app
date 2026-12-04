@@ -3,7 +3,7 @@ namespace StudyLife.App.Core;
 /// <summary>
 /// The imprint shown next to the privacy policy on the first-run screen. The client's own link component
 /// (LegalLinkAnchors, which also honours an operator's address) only exists in newer client releases;
-/// until the pin has it this carries the publisher's imprint and the label for the 26 UI languages
+/// until the pin has it this carries the publisher's imprint and the label for the 27 UI languages
 /// (the same wording as the client's AboutText "Imprint").
 /// </summary>
 public static class ImprintLink
@@ -38,6 +38,7 @@ public static class ImprintLink
         ["sl"] = "Pravno obvestilo",
         ["sv"] = "Juridisk information",
         ["uk"] = "Правова інформація",
+        ["zh"] = "法律声明",
     };
 
     /// <summary>The label for a UI language tag such as "de" or "pt-BR"; English for anything else.</summary>
