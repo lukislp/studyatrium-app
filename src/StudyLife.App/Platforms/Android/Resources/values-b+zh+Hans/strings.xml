@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- App shortcuts (xml/shortcuts.xml), the focus timer notification (AndroidTimerNotification.cs) and the
+     notification channels (NativeBridge.cs) for the language zh-Hans (Simplified Chinese). {0} and {1} are string.Format placeholders
+     (the code fills them in), not Android format specifiers.
+     The same keys exist in all 26 app languages; scripts/apple/test_android_languages.py checks them.
+     The words the notification shares with the Live Activity (focus, break, paused, round) are the ones of
+     native/ios-liveactivity/Widget/Localizable.xcstrings, the test checks that too. -->
+<resources>
+    <string name="shortcut_focus_short">专注</string>
+    <string name="shortcut_focus_long">开始专注</string>
+    <string name="shortcut_note_short">笔记</string>
+    <string name="shortcut_note_long">新建笔记</string>
+    <string name="shortcut_calendar_short">日历</string>
+    <string name="shortcut_calendar_long">日历</string>
+    <string name="shortcut_stats_short">统计</string>
+    <string name="shortcut_stats_long">打开统计</string>
+    <string name="shortcut_weekplan_short">周计划</string>
+    <string name="shortcut_weekplan_long">打开周计划</string>
+    <string name="timer_phase_focus">专注</string>
+    <string name="timer_phase_break">休息</string>
+    <string name="timer_phase_paused">已暂停</string>
+    <string name="timer_round">第 {0} 轮，共 {1} 轮</string>
+    <string name="timer_remaining">还剩 {0}</string>
+    <string name="timer_channel_name">专注计时</string>
+    <string name="timer_channel_description">锁屏上正在运行的专注计时</string>
+    <string name="notification_channel_description">计时和学习时段通知</string>
+</resources>

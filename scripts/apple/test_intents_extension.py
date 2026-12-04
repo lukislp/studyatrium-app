@@ -344,7 +344,7 @@ class ReleaseWiringTests(unittest.TestCase):
         for intent in SHORTCUT_INTENTS:
             self.assertIn(f"--shortcut {intent}", script)
         self.assertIn('"$INTENTS_APPEX/$lang.lproj/AppShortcuts.strings"', script)
-        self.assertIn("for lang in da de es fi fr it nl pt ru sv; do", script)
+        self.assertIn("for lang in da de es fi fr it nl pt ru sv zh-Hans; do", script)
         self.assertIn('find "$APP/Extensions" -maxdepth 1 -name "*.appex" -type d', script)
         self.assertRegex(script, r'"\$APP_ID\.intents"[^)]*\)\s*\n\s*echo "\$ROOT/scripts/apple/entitlements/ios-extension\.plist"')
 

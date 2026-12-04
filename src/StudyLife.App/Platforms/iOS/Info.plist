@@ -7,9 +7,7 @@
     <!-- The languages of the app's UI (the 27 of StudyLife.Client/i18ntext). Declaring them makes the
          system offer Settings, StudyAtrium, Language; the app takes its language from there and has no
          picker of its own (Services/SystemAppLanguage.cs). Keep in step with UiLanguage.All (tests/StudyLife.App.Parity.Tests/LanguageParityTests.cs).
-         Simplified Chinese is zh-Hans, Apple's code for the written form of the client's zh tables; its native
-         texts (widgets, Live Activity, watch, Siri) are not translated yet and show English
-         (scripts/apple/test_localization.py, NATIVE_TEXTS_PENDING). -->
+         Simplified Chinese is zh-Hans, Apple's code for the written form of the client's zh tables. -->
     <key>CFBundleDevelopmentRegion</key>
     <string>en</string>
     <key>CFBundleLocalizations</key>

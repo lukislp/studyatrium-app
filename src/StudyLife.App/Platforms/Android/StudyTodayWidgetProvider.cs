@@ -206,7 +206,9 @@ public class StudyTodayWidgetProvider : AppWidgetProvider
         try
         {
             var configuration = new global::Android.Content.Res.Configuration(context.Resources!.Configuration);
-            configuration.SetLocale(Java.Util.Locale.ForLanguageTag(language[..2].ToLowerInvariant()));
+            // The client's one Chinese table ("zh") is the resource folder values-b+zh+Hans (Simplified Chinese).
+            var tag = language.StartsWith("zh", StringComparison.OrdinalIgnoreCase) ? "zh-Hans" : language[..2].ToLowerInvariant();
+            configuration.SetLocale(Java.Util.Locale.ForLanguageTag(tag));
             return context.CreateConfigurationContext(configuration) ?? context;
         }
         catch

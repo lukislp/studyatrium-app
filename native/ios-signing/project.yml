@@ -87,7 +87,7 @@ targets:
       # Palette (contrast, tinted/clear modes), glyphs, labelled icon buttons, scaled type, spoken durations:
       # the one accessibility presentation file of the Live Activity, the widgets and the watch.
       - path: ../shared/AccessiblePresentation.swift
-      # English keys, translations in the app's 26 languages (see scripts/apple/test_localization.py)
+      # English keys, translations in the app's 27 languages (see scripts/apple/test_localization.py)
       - path: ../ios-liveactivity/Widget/Localizable.xcstrings
     info:
       path: WidgetShell/Info.plist

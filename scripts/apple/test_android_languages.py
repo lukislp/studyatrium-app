@@ -1,4 +1,4 @@
-"""Tests that the Android app shortcuts, the focus timer notification and the notification channels speak all 26
+"""Tests that the Android app shortcuts, the focus timer notification and the notification channels speak all 27
 app languages - run with `python3 -m unittest discover -s scripts/apple`.
 
 Everything the Android shell shows outside the WebView is an Android string resource in
@@ -55,7 +55,7 @@ OLD_LITERALS = ("Pausiert", "Fokus", "Runde", "noch ", "Sperrbildschirm", "Benac
 
 
 def folders() -> dict[str, str]:
-    return {"en": "values", **{code: f"values-{code}" for code in LANGUAGES if code != "en"}}
+    return {"en": "values", **{code: wl.android_values_folder(code) for code in LANGUAGES if code != "en"}}
 
 
 def parse(language: str) -> dict[str, str]:
@@ -71,14 +71,14 @@ def widget_catalog_text(key: str, language: str) -> str:
 
 class AndroidStringsTests(unittest.TestCase):
     def test_there_is_one_strings_file_per_app_language(self):
-        self.assertEqual(26, len(LANGUAGES))
+        self.assertEqual(27, len(LANGUAGES))
         for language, folder in folders().items():
             with self.subTest(language=language):
                 self.assertTrue((ANDROID_RES / folder / "strings.xml").is_file())
 
     def test_the_resource_folders_are_exactly_the_app_languages(self):
-        found = {p.parent.name.removeprefix("values-") for p in ANDROID_RES.glob("values-*/strings.xml")}
-        self.assertEqual(set(LANGUAGES) - {"en"}, found)
+        found = {p.parent.name for p in ANDROID_RES.glob("values-*/strings.xml")}
+        self.assertEqual({wl.android_values_folder(code) for code in LANGUAGES if code != "en"}, found)
 
     def test_every_language_has_the_names_the_app_needs_and_no_others(self):
         for language in folders():

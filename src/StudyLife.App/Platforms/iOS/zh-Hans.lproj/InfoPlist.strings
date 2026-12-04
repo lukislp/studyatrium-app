@@ -1,0 +1,14 @@
+"NSHealthUpdateUsageDescription" = "StudyAtrium 会把完成的专注学习记录为“正念分钟数”，写入“健康”App。";
+"NSHealthShareUsageDescription" = "StudyAtrium 会读取你的心率变异性、睡眠、步数和心肺健康水平（最大摄氧量 VO2max），用于在“学习首页”显示个人的状态与睡眠规律评分，在长时间专注学习时提醒你活动一下，并在“学习统计”中展示你的健康进展。";
+"NSMicrophoneUsageDescription" = "StudyAtrium 会录制你的声音，以便通过语音听写笔记。";
+"NSSpeechRecognitionUsageDescription" = "StudyAtrium 会使用语音识别作为备用方案，将你的听写内容转换为笔记文字。";
+"NSLocalNetworkUsageDescription" = "StudyAtrium 会通过本地网络连接到你局域网中的 StudyAtrium 服务器。";
+"Fokus starten" = "开始专注";
+"Direkt in den Fokus-Timer springen" = "直接进入专注计时";
+"Neue Notiz" = "新建笔记";
+"Sofort eine neue Notiz anlegen" = "立即新建一条笔记";
+"Kalender" = "日历";
+"Zur Wochenansicht" = "前往周视图";
+"Statistiken" = "统计";
+"Auswertung öffnen" = "打开统计";
+"Calendar file" = "日历文件";

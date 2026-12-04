@@ -633,6 +633,18 @@
               }
             }
           }
+        },
+        "zh-Hans": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "连续 %lld 天"
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -787,6 +799,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "1 день поспіль"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "连续 1 天"
           }
         }
       }
@@ -943,6 +961,12 @@
             "state": "translated",
             "value": "Перерва"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "休息"
+          }
         }
       }
     },
@@ -1097,6 +1121,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Прогрес за курсами"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "课程进度"
           }
         }
       }
@@ -1253,6 +1283,12 @@
             "state": "translated",
             "value": "День"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "日期"
+          }
         }
       }
     },
@@ -1407,6 +1443,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Фокус"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "专注"
           }
         }
       }
@@ -1563,6 +1605,12 @@
             "state": "translated",
             "value": "Фокус триває"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "专注进行中"
+          }
         }
       }
     },
@@ -1717,6 +1765,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Час фокусу закінчився"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "专注时间结束"
           }
         }
       }
@@ -1873,6 +1927,12 @@
             "state": "translated",
             "value": "Добре"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "好"
+          }
         }
       }
     },
@@ -2027,6 +2087,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Як минула сесія?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这次学习时段怎么样？"
           }
         }
       }
@@ -2183,6 +2249,12 @@
             "state": "translated",
             "value": "Останні 7 днів"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最近 7 天"
+          }
         }
       }
     },
@@ -2337,6 +2409,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Хвилини"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分钟"
           }
         }
       }
@@ -2493,6 +2571,12 @@
             "state": "translated",
             "value": "Режим"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "模式"
+          }
         }
       }
     },
@@ -2647,6 +2731,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Найбільше вивчено"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "学习最多"
           }
         }
       }
@@ -2803,6 +2893,12 @@
             "state": "translated",
             "value": "Не добре"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不好"
+          }
         }
       }
     },
@@ -2957,6 +3053,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Нормально"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一般"
           }
         }
       }
@@ -3113,6 +3215,12 @@
             "state": "translated",
             "value": "Відкрий StudyAtrium\nна своєму iPhone"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请在 iPhone 上\n打开 StudyAtrium"
+          }
         }
       }
     },
@@ -3267,6 +3375,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Пауза"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暂停"
           }
         }
       }
@@ -3423,6 +3537,12 @@
             "state": "translated",
             "value": "Сплануй цей тиждень"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本周计划"
+          }
         }
       }
     },
@@ -3577,6 +3697,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Нещодавні"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最近"
           }
         }
       }
@@ -3733,6 +3859,12 @@
             "state": "translated",
             "value": "Підвестися на хвилинку?"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "起来活动一下？"
+          }
         }
       }
     },
@@ -3887,6 +4019,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Старт"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开始"
           }
         }
       }
@@ -4043,6 +4181,12 @@
             "state": "translated",
             "value": "Час для короткої розминки."
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "该稍微伸展一下了。"
+          }
         }
       }
     },
@@ -4197,6 +4341,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Таймер зупинено"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "计时已停止"
           }
         }
       }
@@ -4353,6 +4503,12 @@
             "state": "translated",
             "value": "Сьогодні"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今天"
+          }
         }
       }
     },
@@ -4507,6 +4663,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Усього вивчено"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "累计学习"
           }
         }
       }
@@ -4663,6 +4825,12 @@
             "state": "translated",
             "value": "Тиждень"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "周"
+          }
         }
       }
     },
@@ -4818,6 +4986,12 @@
             "state": "translated",
             "value": "Тижневу ціль досягнуто"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已达成每周目标"
+          }
         }
       }
     },
@@ -4972,6 +5146,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "до %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "至 %@"
           }
         }
       }

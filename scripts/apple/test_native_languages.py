@@ -1,8 +1,8 @@
-"""Tests that the Live Activity, the Apple Watch app, Siri and the share extension speak all 26 app languages - run with
+"""Tests that the Live Activity, the Apple Watch app, Siri and the share extension speak all 27 app languages - run with
 `python3 -m unittest discover -s scripts/apple` (the home screen widgets are test_widget_languages.py).
 
 * every text of the Live Activity (the shared widget catalog), the watch app, the watch complications and the
-  App Intents extension has a translation in each of the 26 languages, with the placeholders of its key, and
+  App Intents extension has a translation in each of the 27 languages, with the placeholders of its key, and
   the watch's counted text has the plural variants each language needs,
 * the app process's copy of the Live Activity button texts (`<lang>.lproj/Localizable.strings`) says the same as
   the catalogs,
@@ -47,11 +47,11 @@ APP_SHORTCUTS = loc.SHORTCUTS_FILE
 # The phrase files live next to the provider, in the bundle that owns the App Shortcuts.
 PHRASES_DIR = loc.NATIVE / "ios-intents"
 
-# The languages Siri understands for App Shortcuts, within the app's 26 (Apple's Siri language list: Arabic,
+# The languages Siri understands for App Shortcuts, within the app's 27 (Apple's Siri language list: Arabic,
 # Cantonese, Danish, Dutch, English, Finnish, French, German, Hebrew, Italian, Japanese, Korean, Malay, Mandarin,
 # Norwegian, Portuguese, Russian, Spanish, Swedish, Thai, Turkish, Vietnamese). English (the development
 # language) is written inline in the provider, every other one has an AppShortcuts.strings file.
-SIRI_LANGUAGES = {"en", "de", "fr", "es", "it", "pt", "nl", "da", "sv", "fi", "ru"}
+SIRI_LANGUAGES = {"en", "de", "fr", "es", "it", "pt", "nl", "da", "sv", "fi", "ru", "zh-Hans"}
 SIRI_FILE_LANGUAGES = SIRI_LANGUAGES - {"en"}
 APP_NAME = "${applicationName}"
 ENGLISH_PHRASE = re.compile(r"^(start|begin|launch|open|what|how|check|show|my|today|this|study)\b", re.I)
@@ -78,8 +78,8 @@ def entries(catalog) -> dict:
 
 
 class CatalogLanguageTests(unittest.TestCase):
-    def test_the_app_has_26_languages_with_native_texts(self):
-        self.assertEqual(26, len(LANGUAGES))
+    def test_the_app_has_27_languages_with_native_texts(self):
+        self.assertEqual(27, len(LANGUAGES))
 
     def test_every_text_the_views_use_is_in_the_catalog(self):
         for name, (catalog, sources) in CATALOGS.items():
@@ -169,7 +169,9 @@ class CatalogLanguageTests(unittest.TestCase):
                     watch["%lld days in a row"]["localizations"][language],
                     widgets["%lld days in a row"]["localizations"][language],
                 )
-                one = widgets["%lld days in a row"]["localizations"][language]["variations"]["plural"]["one"]
+                # A language with no singular (Chinese) has the one variant "other" for every count.
+                plural = widgets["%lld days in a row"]["localizations"][language]["variations"]["plural"]
+                one = plural.get("one", plural["other"])
                 self.assertEqual(
                     watch["1 day streak"]["localizations"][language]["stringUnit"]["value"],
                     one["stringUnit"]["value"].replace("%lld", "1"),
@@ -246,7 +248,7 @@ class AppProcessSiriStringsTests(unittest.TestCase):
 
 
 class ShareExtensionTests(unittest.TestCase):
-    """The share sheet alert: English keys in `native/ios-share/Localizable.xcstrings`, all 26 languages."""
+    """The share sheet alert: English keys in `native/ios-share/Localizable.xcstrings`, all 27 languages."""
 
     def test_the_alerts_have_exactly_the_texts_the_view_controller_uses(self):
         # The confirmation (title, Cancel, Save) and the full-inbox error (title, message, OK).
@@ -261,14 +263,14 @@ class ShareExtensionTests(unittest.TestCase):
         )
 
     def test_the_title_is_translated_and_stays_a_question(self):
-        # The question mark is the language's own (Greek writes ";"); the title never stays the English key.
+        # The question mark is the language's own (Greek writes ";", Chinese "？"); the title never stays the English key.
         catalog = entries(loc.TARGETS["share extension"][0])
         for language in LANGUAGES:
             if language == "en":
                 continue
             with self.subTest(language=language):
                 title = catalog["Save as note?"]["localizations"][language]["stringUnit"]["value"]
-                self.assertRegex(title, r"[?;]$", "the title is a question")
+                self.assertRegex(title, r"[?;？]$", "the title is a question")
                 self.assertNotEqual("Save as note?", title)
 
 
@@ -329,7 +331,7 @@ class SiriPhraseLanguageTests(unittest.TestCase):
 
     def test_siri_languages_are_a_subset_of_the_app_languages(self):
         self.assertLessEqual(SIRI_LANGUAGES, set(LANGUAGES))
-        self.assertEqual(11, len(SIRI_LANGUAGES))
+        self.assertEqual(12, len(SIRI_LANGUAGES))
 
     def test_exactly_the_siri_languages_have_a_phrase_file(self):
         have = {

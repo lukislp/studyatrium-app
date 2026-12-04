@@ -153,6 +153,12 @@
             "state": "translated",
             "value": "Отмена"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取消"
+          }
         }
       }
     },
@@ -307,6 +313,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Входящие заполнены"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "收件箱已满"
           }
         }
       }
@@ -463,6 +475,12 @@
             "state": "translated",
             "value": "ОК"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "好"
+          }
         }
       }
     },
@@ -617,6 +635,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Сохранить"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存"
           }
         }
       }
@@ -773,6 +797,12 @@
             "state": "translated",
             "value": "Сохранить как заметку?"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存为笔记？"
+          }
         }
       }
     },
@@ -927,6 +957,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "StudyAtrium ещё не забрал ваши предыдущие отправки. Сначала откройте приложение, затем поделитесь снова."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "StudyAtrium 尚未接收你之前的分享内容。请先打开应用，然后再次分享。"
           }
         }
       }
