@@ -62,6 +62,11 @@ public static class MauiProgram
                     handler.PlatformView.UnderPageBackgroundColor = appBackground;
                 NativeBridge.SetWebView(handler.PlatformView);
 #if IOS
+                // No pinch or double-tap zoom of the page (StudyLife.App.Core.ViewportPolicy; index.html has the
+                // matching viewport). ignoresViewportScaleLimits stays false, so the viewport is honoured.
+                handler.PlatformView.ScrollView.MinimumZoomScale = (nfloat)ViewportPolicy.FixedZoomScale;
+                handler.PlatformView.ScrollView.MaximumZoomScale = (nfloat)ViewportPolicy.FixedZoomScale;
+                handler.PlatformView.ScrollView.PinchGestureRecognizer!.Enabled = false;
                 // Notes voice dictation (interop.js: startDictationRecording) needs the WebView's
                 // getUserMedia() to actually be granted - WKWebView denies it by default. See
                 // MicPermissionUIDelegate's own doc comment for why this wraps rather than
@@ -82,6 +87,7 @@ public static class MauiProgram
             .AppendToMapping("StudyLifePrint", (handler, view) =>
             {
                 NativeBridge.SetWebView(handler.PlatformView);
+                NativeBridge.DisableZoom();
                 NativeBridge.ApplyTextZoom(
                     handler.PlatformView.Context?.Resources?.Configuration?.FontScale ?? 1f);
             });

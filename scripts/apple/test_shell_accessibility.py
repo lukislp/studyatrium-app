@@ -56,6 +56,51 @@ class TextSizeTests(unittest.TestCase):
         self.assertNotIn("setSystemTextScale", read(APP / "wwwroot" / "js" / "native-bridge.js"))
 
 
+class SystemTextSizeOnlyTests(unittest.TestCase):
+    """The text size is the system's alone in the iOS and Android apps: no in-app picker, no stored choice."""
+
+    def test_the_platform_tells_the_client_to_hide_the_picker_through_the_core_policy(self):
+        platform = read(APP / "Services" / "AppClientPlatform.cs")
+        self.assertIn("public bool TextSizeFromSystem => TextSizePolicy.FromSystem(Name);", platform)
+        policy = read(CORE / "TextSizePolicy.cs")
+        self.assertIn('platformName is "ios" or "android"', policy)
+
+    def test_a_stored_choice_is_cleared_at_start_before_the_system_scale_is_reported(self):
+        self.assertIn('JS.InvokeVoidAsync("applyTextSize", TextSizePolicy.SystemKey)', APP_ROOT)
+        self.assertLess(APP_ROOT.index("await ClearStoredTextSizeAsync();"),
+                        APP_ROOT.index("await ApplySystemTextScaleAsync();"))
+        self.assertIn('SystemKey = "system"', read(CORE / "TextSizePolicy.cs"))
+
+    def test_the_shell_never_hides_the_picker_with_css(self):
+        self.assertNotIn("text-size", SHELL_CSS)
+
+    def test_the_cap_is_the_clients_200_percent_on_both_platforms(self):
+        self.assertIn("public const double Maximum = 2.0;", read(CORE / "DynamicTypeScale.cs"))
+        self.assertIn("public const int Maximum = 200;", read(CORE / "WebViewTextZoom.cs"))
+
+
+class NoZoomTests(unittest.TestCase):
+    def test_index_html_carries_the_viewport_of_the_core_policy(self):
+        content = re.search(r'public const string Content = "([^"]+)";', read(CORE / "ViewportPolicy.cs")).group(1)
+        metas = re.findall(r'<meta name="viewport" content="([^"]*)"', INDEX)
+        self.assertEqual([content], metas)
+        self.assertIn("user-scalable=no", content)
+        self.assertIn("maximum-scale=1.0", content)
+
+    def test_ios_fixes_the_scroll_view_zoom_and_keeps_the_viewport_limits(self):
+        self.assertIn("ScrollView.MinimumZoomScale = (nfloat)ViewportPolicy.FixedZoomScale", MAUI_PROGRAM)
+        self.assertIn("ScrollView.MaximumZoomScale = (nfloat)ViewportPolicy.FixedZoomScale", MAUI_PROGRAM)
+        self.assertIn("PinchGestureRecognizer!.Enabled = false", MAUI_PROGRAM)
+        for path in APP.rglob("*.cs"):
+            self.assertNotIn("IgnoresViewportScaleLimits = true", read(path), path.name)
+
+    def test_android_turns_support_zoom_off(self):
+        bridge = read(APP / "Services" / "NativeBridge.cs")
+        self.assertIn("Settings.SetSupportZoom(false)", bridge)
+        self.assertIn("Settings.BuiltInZoomControls = false", bridge)
+        self.assertRegex(MAUI_PROGRAM, r"NativeBridge\.DisableZoom\(\);")
+
+
 class ArrowKeyTests(unittest.TestCase):
     def test_the_application_tells_the_decision_whether_assistive_technology_runs(self):
         text = read(APP / "Platforms" / "iOS" / "StudyAtriumApplication.cs")

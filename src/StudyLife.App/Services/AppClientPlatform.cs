@@ -11,7 +11,10 @@ namespace StudyLife.App.Services;
 /// </summary>
 public sealed class AppClientPlatform : IClientPlatform
 {
-    public string Name
+    public string Name => CurrentName;
+
+    /// <summary>The contract's platform name of this build (also used by the shell itself, outside DI).</summary>
+    public static string CurrentName
     {
         get
         {
@@ -45,6 +48,11 @@ public sealed class AppClientPlatform : IClientPlatform
     /// marketplace would read like a plug-in store and loads a remote catalogue that can change after
     /// review (App Review 2.5.2, 3.1.1, 4.7). Android and Windows keep them, like the browser.</summary>
     public bool ShowsDeveloperIntegrations => AppStorePolicy.ShowsDeveloperIntegrations(Name);
+
+    /// <summary>The system alone decides the text size on iOS and Android (TextSizePolicy): the shared UI
+    /// shows no text size picker there. Read by studylife releases that have the member (the interface
+    /// default is false); the shell clears an earlier stored choice itself (AppRoot).</summary>
+    public bool TextSizeFromSystem => TextSizePolicy.FromSystem(Name);
 
     public Task OpenLanguageSettingsAsync() => SystemAppLanguage.OpenSettingsAsync();
 

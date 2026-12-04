@@ -4,6 +4,10 @@ namespace StudyLife.App.Core.Tests;
 
 public class WebViewTextZoomTests
 {
+    [Fact]
+    public void TheCap_IsTheClientsTwoHundredPercent() =>
+        Assert.Equal((int)(DynamicTypeScale.Maximum * 100), WebViewTextZoom.Maximum);
+
     [Theory]
     [InlineData(1.0f, 100)]
     [InlineData(0.85f, 85)]
@@ -16,6 +20,7 @@ public class WebViewTextZoomTests
 
     [Theory]
     [InlineData(0.1f, WebViewTextZoom.Minimum)]
+    [InlineData(2.5f, WebViewTextZoom.Maximum)]
     [InlineData(3.5f, WebViewTextZoom.Maximum)]
     [InlineData(10.0f, WebViewTextZoom.Maximum)]
     public void ExtremeFontScales_AreKeptInTheUsableRange(float fontScale, int expected) =>
