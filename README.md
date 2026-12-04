@@ -122,6 +122,13 @@ server. When the server pinned its passkey domain (`Fido2:ServerDomain`, reporte
 `studylife.home.lan` for a server whose passkeys belong to its public domain), the bar says that
 passkeys only work under that domain and offers **Use this address**, which runs the same
 hand-over and switches to the public address.
+The bar sits over the bottom of the sign-in page but takes its space, it does not cover the page:
+it is a `HostBottomBar` (`Components/HostBottomBar.razor`), which measures what it covers with
+`js/host-inset.js` (again when it wraps at a larger Dynamic Type size or the device turns) and
+publishes it as `--host-inset-bottom` on `<html>`; the shared public pages end above that strip
+(studylife `docs/ARCHITECTURE.md`, "Contract for a host"), so the privacy policy, imprint and
+accessibility statement scroll to above the bar. Needs the StudyAtrium release with that contract
+in `studylife.version`; with an older client the bar still works and covers the footer as before.
 After a confirmation, one hand-over runs (`ServerHandOver`), in this order: unregister this
 device's push token on the old server, sign out on the old server (both with a five second
 limit, skipped silently when the server is unreachable; on iOS the sign-out also asks the old
