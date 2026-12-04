@@ -144,11 +144,24 @@ def intent_strings(path: Path) -> dict[str, str]:
     return {key: value for key, value in strings_file(path).items() if key not in APP_ONLY_KEYS}
 
 
+# Languages the app declares (so the system offers them in its per-app language setting and the shared UI shows
+# them) whose native texts - widgets, Live Activity, watch, Siri, share extension, Android resources, the main
+# bundle's Localizable.strings - are not translated yet. The native surfaces show English for them (the
+# development region), the WebView UI is fully translated. Simplified Chinese came with studylife 4.16.0 (#704)
+# with web translations only; remove it here once its native texts exist, and every test below then asks for them.
+NATIVE_TEXTS_PENDING = ("zh-Hans",)
+
+
 def declared_languages(plist: Path) -> list[str]:
     """The languages an Info.plist lists in CFBundleLocalizations."""
     block = re.search(r"<key>CFBundleLocalizations</key>\s*<array>(.*?)</array>", plist.read_text(encoding="utf-8"), re.S)
     assert block, f"{plist}: no CFBundleLocalizations"
     return re.findall(r"<string>([^<]+)</string>", block.group(1))
+
+
+def translated_languages(plist: Path) -> list[str]:
+    """The declared languages whose native texts are translated: all except NATIVE_TEXTS_PENDING."""
+    return [language for language in declared_languages(plist) if language not in NATIVE_TEXTS_PENDING]
 
 
 class CatalogTests(unittest.TestCase):
@@ -218,13 +231,20 @@ class PushFallbackStringsTests(unittest.TestCase):
             if (folder / "Localizable.strings").exists()
         }
 
+    def test_a_language_with_pending_native_texts_is_declared_and_has_no_half_translation(self):
+        # Pending means English everywhere native, not a mix: no main bundle strings of its own yet.
+        for language in NATIVE_TEXTS_PENDING:
+            with self.subTest(language=language):
+                self.assertIn(language, declared_languages(INFO_PLISTS[0]))
+                self.assertFalse((IOS_PLATFORM / f"{language}.lproj").exists())
+
     def test_both_apple_targets_declare_the_same_languages(self):
         declared = [sorted(declared_languages(plist)) for plist in INFO_PLISTS]
         self.assertEqual(declared[0], declared[1])
         self.assertEqual(len(declared[0]), len(set(declared[0])))
 
     def test_every_declared_language_has_both_push_keys_with_text(self):
-        for language in declared_languages(INFO_PLISTS[0]):
+        for language in translated_languages(INFO_PLISTS[0]):
             path = IOS_PLATFORM / f"{language}.lproj" / "Localizable.strings"
             with self.subTest(language=language):
                 self.assertTrue(path.exists(), f"{language}.lproj/Localizable.strings is missing")
@@ -240,7 +260,7 @@ class PushFallbackStringsTests(unittest.TestCase):
                     self.assertIn(language, declared)
 
     def test_the_title_is_the_untranslated_app_name(self):
-        for language in declared_languages(INFO_PLISTS[0]):
+        for language in translated_languages(INFO_PLISTS[0]):
             with self.subTest(language=language):
                 path = IOS_PLATFORM / f"{language}.lproj" / "Localizable.strings"
                 self.assertEqual(strings_file(path).get("push.fallback.title"), "StudyAtrium")
@@ -259,7 +279,7 @@ class LiveActivityPhaseStringsTests(unittest.TestCase):
 
     def texts(self, key: str) -> dict[str, str]:
         out = {}
-        for language in declared_languages(INFO_PLISTS[0]):
+        for language in translated_languages(INFO_PLISTS[0]):
             path = IOS_PLATFORM / f"{language}.lproj" / "Localizable.strings"
             out[language] = strings_file(path).get(key, "")
         return out

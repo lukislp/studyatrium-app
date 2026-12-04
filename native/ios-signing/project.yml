@@ -93,9 +93,9 @@ targets:
       path: WidgetShell/Info.plist
       properties:
         CFBundleDisplayName: StudyAtrium
-        # The app's 26 languages (same list as CFBundleLocalizations in Platforms/iOS/Info.plist), so iOS
+        # The app's 27 languages (same list as CFBundleLocalizations in Platforms/iOS/Info.plist), so iOS
         # loads the extension's catalog for every one of them. scripts/apple/test_widget_languages.py checks it.
-        CFBundleLocalizations: [en, de, fr, es, it, pt, nl, da, sv, fi, el, pl, cs, sk, hu, ro, bg, hr, sl, et, lv, lt, mt, ga, uk, ru]
+        CFBundleLocalizations: [en, de, fr, es, it, pt, nl, da, sv, fi, el, pl, cs, sk, hu, ro, bg, hr, sl, et, lv, lt, mt, ga, uk, ru, zh-Hans]
         # XcodeGen writes CFBundleVersion "1" otherwise; the bundles must carry the parent app's
         # build number (xcodebuild warns, App Store Connect rejects a mismatch).
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
@@ -147,9 +147,9 @@ targets:
       path: IntentsShell/Info.plist
       properties:
         CFBundleDisplayName: StudyAtrium
-        # The app's 26 languages (same list as CFBundleLocalizations in Platforms/iOS/Info.plist), so the
+        # The app's 27 languages (same list as CFBundleLocalizations in Platforms/iOS/Info.plist), so the
         # system loads this target's catalog for every one of them (scripts/apple/test_native_languages.py).
-        CFBundleLocalizations: [en, de, fr, es, it, pt, nl, da, sv, fi, el, pl, cs, sk, hu, ro, bg, hr, sl, et, lv, lt, mt, ga, uk, ru]
+        CFBundleLocalizations: [en, de, fr, es, it, pt, nl, da, sv, fi, el, pl, cs, sk, hu, ro, bg, hr, sl, et, lv, lt, mt, ga, uk, ru, zh-Hans]
         # XcodeGen writes CFBundleVersion "1" otherwise; the bundles must carry the parent app's
         # build number (xcodebuild warns, App Store Connect rejects a mismatch).
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
@@ -193,9 +193,9 @@ targets:
         # build number (xcodebuild warns, App Store Connect rejects a mismatch).
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleShortVersionString: $(MARKETING_VERSION)
-        # The app's 26 languages (same list as CFBundleLocalizations in Platforms/iOS/Info.plist), so iOS
+        # The app's 27 languages (same list as CFBundleLocalizations in Platforms/iOS/Info.plist), so iOS
         # shows the share alert in the app's language instead of the development language.
-        CFBundleLocalizations: [en, de, fr, es, it, pt, nl, da, sv, fi, el, pl, cs, sk, hu, ro, bg, hr, sl, et, lv, lt, mt, ga, uk, ru]
+        CFBundleLocalizations: [en, de, fr, es, it, pt, nl, da, sv, fi, el, pl, cs, sk, hu, ro, bg, hr, sl, et, lv, lt, mt, ga, uk, ru, zh-Hans]
         NSExtension:
           NSExtensionPointIdentifier: com.apple.share-services
           NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ShareViewController
@@ -286,9 +286,9 @@ targets:
       path: WatchShell/Info.plist
       properties:
         CFBundleDisplayName: StudyAtrium
-        # The app's 26 languages (same list as CFBundleLocalizations in Platforms/iOS/Info.plist), so the
+        # The app's 27 languages (same list as CFBundleLocalizations in Platforms/iOS/Info.plist), so the
         # system loads this target's catalog for every one of them (scripts/apple/test_native_languages.py).
-        CFBundleLocalizations: [en, de, fr, es, it, pt, nl, da, sv, fi, el, pl, cs, sk, hu, ro, bg, hr, sl, et, lv, lt, mt, ga, uk, ru]
+        CFBundleLocalizations: [en, de, fr, es, it, pt, nl, da, sv, fi, el, pl, cs, sk, hu, ro, bg, hr, sl, et, lv, lt, mt, ga, uk, ru, zh-Hans]
         # XcodeGen writes CFBundleVersion "1" otherwise; the bundles must carry the parent app's
         # build number (xcodebuild warns, App Store Connect rejects a mismatch).
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
@@ -332,9 +332,9 @@ targets:
       path: WatchWidgetsShell/Info.plist
       properties:
         CFBundleDisplayName: StudyAtrium
-        # The app's 26 languages (same list as CFBundleLocalizations in Platforms/iOS/Info.plist), so the
+        # The app's 27 languages (same list as CFBundleLocalizations in Platforms/iOS/Info.plist), so the
         # system loads this target's catalog for every one of them (scripts/apple/test_native_languages.py).
-        CFBundleLocalizations: [en, de, fr, es, it, pt, nl, da, sv, fi, el, pl, cs, sk, hu, ro, bg, hr, sl, et, lv, lt, mt, ga, uk, ru]
+        CFBundleLocalizations: [en, de, fr, es, it, pt, nl, da, sv, fi, el, pl, cs, sk, hu, ro, bg, hr, sl, et, lv, lt, mt, ga, uk, ru, zh-Hans]
         # XcodeGen writes CFBundleVersion "1" otherwise; the bundles must carry the parent app's
         # build number (xcodebuild warns, App Store Connect rejects a mismatch).
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)

@@ -126,7 +126,7 @@ class ViewTests(unittest.TestCase):
 class StringTests(unittest.TestCase):
     def test_the_label_is_translated_into_every_app_language(self):
         entry = loc.load_catalog(loc.WIDGETS)[KEY]["localizations"]
-        languages = set(loc.declared_languages(loc.INFO_PLISTS[0])) - {"en"}
+        languages = set(loc.translated_languages(loc.INFO_PLISTS[0])) - {"en"}
         self.assertEqual(languages - set(entry), set(), "languages without a translation")
         for language in languages:
             with self.subTest(language=language):
