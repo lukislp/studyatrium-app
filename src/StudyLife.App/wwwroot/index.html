@@ -69,15 +69,17 @@
     <!-- The shell's own styles (error bar focus ring, boot screen); loads last, after the client's sheets. -->
     <link rel="stylesheet" href="css/native-shell.css" />
     <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
-    <meta name="theme-color" content="#0e0e0f" />
+    <meta name="theme-color" content="#f4f2ee" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0e0e0f" media="(prefers-color-scheme: dark)" />
     <meta name="color-scheme" content="dark light" />
 </head>
 <body>
     <div id="app">
-        <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;font-family:'DM Sans',sans-serif;background:#0e0e0f;color:#e8e6e0">
-            <div style="text-align:center">
-                <div style="font-size:2rem;margin-bottom:1rem;color:#CC785C">✦</div>
-                <div style="font-size:0.875rem;color:#6b6965;letter-spacing:0.05em">Loading StudyAtrium</div>
+        <!-- Boot placeholder until the first page renders; light or dark with the system (css/native-shell.css). -->
+        <div class="native-boot">
+            <div class="native-boot-inner">
+                <div class="native-boot-mark" aria-hidden="true">✦</div>
+                <div class="native-boot-text" role="status">Loading StudyAtrium</div>
             </div>
         </div>
     </div>

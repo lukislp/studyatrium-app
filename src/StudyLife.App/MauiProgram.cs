@@ -46,8 +46,15 @@ public static class MauiProgram
                     UIKit.UIScrollViewContentInsetAdjustmentBehavior.Never;
                 // WKWebView paints white until the first HTML frame - two bright frames between the
                 // dark splash and the dark index.html on every cold start (seen in a screen
-                // recording, 2026-09-04). Same colour as MauiSplashScreen/MainPage/index.html.
-                var appBackground = UIKit.UIColor.FromRGB(0x0e, 0x0e, 0x0f);
+                // recording, 2026-09-04). Follows the system appearance like the page does (a dynamic
+                // colour, so it also changes while the app is open): the values are
+                // StudyLife.App.Core.ShellColors, the same as MainPage and index.html. Only the splash
+                // screen stays one dark colour.
+                var appBackground = UIKit.UIColor.FromDynamicProvider(traits =>
+                {
+                    var rgb = ShellColors.For(traits.UserInterfaceStyle == UIKit.UIUserInterfaceStyle.Dark);
+                    return UIKit.UIColor.FromRGB(rgb.R, rgb.G, rgb.B);
+                });
                 handler.PlatformView.Opaque = false;
                 handler.PlatformView.BackgroundColor = appBackground;
                 handler.PlatformView.ScrollView.BackgroundColor = appBackground;

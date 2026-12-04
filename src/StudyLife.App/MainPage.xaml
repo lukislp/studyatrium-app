@@ -4,7 +4,7 @@
              xmlns:components="clr-namespace:StudyLife.App.Components"
              x:Class="StudyLife.App.MainPage"
              SafeAreaEdges="None"
-             BackgroundColor="#0e0e0f">
+             BackgroundColor="{AppThemeBinding Light=#f4f2ee, Dark=#0e0e0f}">
 
     <BlazorWebView x:Name="blazorWebView" HostPage="wwwroot/index.html">
         <BlazorWebView.RootComponents>
