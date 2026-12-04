@@ -162,6 +162,40 @@ public class HardwareArrowKeysTests
         Assert.Equal(PressDecision.PassThrough, mixed);
     }
 
+    [Theory]
+    [InlineData(HardwareKey.LeftArrow)]
+    [InlineData(HardwareKey.RightArrow)]
+    public void A_screen_reader_or_switch_control_keeps_the_arrows(HardwareKey key)
+    {
+        var keys = Claimed();
+
+        var decision = keys.Decide([Press(key, PressPhase.Began)], assistiveTechActive: true);
+
+        Assert.Equal(PressDecision.PassThrough, decision);
+    }
+
+    [Fact]
+    public void Without_assistive_technology_the_claim_works_as_before()
+    {
+        var keys = Claimed();
+
+        Assert.Equal(new PressDecision(true, ArrowKey.Left),
+            keys.Decide([Press(HardwareKey.LeftArrow, PressPhase.Began)], assistiveTechActive: false));
+    }
+
+    [Fact]
+    public void Turning_assistive_technology_on_mid_press_still_ends_the_swallowed_press()
+    {
+        var keys = Claimed();
+        keys.Decide([Press(HardwareKey.LeftArrow, PressPhase.Began)]);
+
+        Assert.Equal(new PressDecision(true, null),
+            keys.Decide([Press(HardwareKey.LeftArrow, PressPhase.Ended)], assistiveTechActive: true));
+        // The next press belongs to the assistive technology.
+        Assert.Equal(PressDecision.PassThrough,
+            keys.Decide([Press(HardwareKey.LeftArrow, PressPhase.Began)], assistiveTechActive: true));
+    }
+
     [Fact]
     public void An_event_without_changed_presses_goes_on()
     {

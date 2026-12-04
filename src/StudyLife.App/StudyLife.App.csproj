@@ -66,7 +66,7 @@
     </ItemGroup>
 
     <ItemGroup>
-        <!-- App icon and splash: same icon as the PWA (icon-512.png), background = app dark tone -->
+        <!-- App icon and splash: same icon as the PWA (icon-512.png), background = app dark tone (one fixed colour: the splash tool has no dark variant; the page behind it follows the theme, see ShellColors) -->
         <!-- Mac Catalyst uses its own icon set (Platforms/MacCatalyst/Assets.xcassets, same art,
              mac 16-512 pt at 1x/2x): actool compiles it into Assets.car, and
              scripts/apple/release-maccatalyst.sh builds the complete .icns from the same PNGs

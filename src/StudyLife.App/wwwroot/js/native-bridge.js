@@ -67,6 +67,13 @@
     new MutationObserver(reportArrowIntent)
         .observe(document.documentElement, { attributes: true, attributeFilter: ['data-page-arrow-keys'] });
 
+    // Error bar (index.html): Dismiss is a real button. Blazor's own script binds it as well, but only
+    // when its markup is the one it knows; hiding the bar here too keeps the button working whatever the
+    // framework version does. The bar is shown again by the next error.
+    const errorUi = document.getElementById('blazor-error-ui');
+    const dismissError = errorUi && errorUi.querySelector('.dismiss');
+    if (dismissError) dismissError.addEventListener('click', () => { errorUi.style.display = 'none'; });
+
     // Completion feedback: WebAudio stays, navigator.vibrate doesn't exist in the WebView
     // -> additionally native vibration/haptics.
     const playCompletionSoundWeb = playCompletionSound;

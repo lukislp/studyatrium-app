@@ -15,6 +15,12 @@ namespace StudyLife.App.Core;
 /// data-page-arrow-keys="horizontal" on &lt;html&gt; and removes it while a text field or a dialog has
 /// focus). Every other press - other keys, arrows with a modifier, arrows while no page asks - goes
 /// on unchanged, so the caret keeps moving in text fields.
+///
+/// While an assistive technology that drives the screen with those same keys is running (VoiceOver,
+/// Switch Control), a new press is never taken (WCAG 2.1.1 Keyboard): the arrows then belong to the
+/// technology's own navigation. The platform reports that state with every event. Full Keyboard Access
+/// has no public iOS API to detect it, so it is not covered; its users reach the week buttons with
+/// Tab (documented in the pull request that introduced this input).
 /// </summary>
 public sealed class HardwareArrowKeys
 {
@@ -48,12 +54,15 @@ public sealed class HardwareArrowKeys
     /// Decides what happens to one hardware key event (all presses UIKit bundled into it). The event
     /// is swallowed only when every press that changed in it belongs to the page: a bare Left/Right
     /// press that begins while the keys are claimed, or the continuation of one that began that way.
-    /// A mixed event goes on unchanged as a whole.
+    /// A mixed event goes on unchanged as a whole. While <paramref name="assistiveTechActive"/> is set,
+    /// no new press is taken; the continuation of a press taken before it was switched on still is,
+    /// so UIKit never sees half a press.
     /// </summary>
-    public PressDecision Decide(IReadOnlyList<KeyPress> presses)
+    public PressDecision Decide(IReadOnlyList<KeyPress> presses, bool assistiveTechActive = false)
     {
         var changed = presses.Where(p => p.Phase != PressPhase.Stationary).ToList();
-        if (changed.Count == 0 || !changed.All(BelongsToPage)) return PressDecision.PassThrough;
+        if (changed.Count == 0 || !changed.All(p => BelongsToPage(p, assistiveTechActive)))
+            return PressDecision.PassThrough;
 
         ArrowKey? forward = null;
         foreach (var press in changed)
@@ -73,8 +82,8 @@ public sealed class HardwareArrowKeys
         return new PressDecision(Swallow: true, Forward: forward);
     }
 
-    private bool BelongsToPage(KeyPress press) => press.Phase == PressPhase.Began
-        ? Claimed && IsBareHorizontalArrow(press)
+    private bool BelongsToPage(KeyPress press, bool assistiveTechActive) => press.Phase == PressPhase.Began
+        ? Claimed && !assistiveTechActive && IsBareHorizontalArrow(press)
         : _held.Contains(press.Key);
 
     private static bool IsBareHorizontalArrow(KeyPress press) =>

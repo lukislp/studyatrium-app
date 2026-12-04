@@ -46,8 +46,15 @@ public static class MauiProgram
                     UIKit.UIScrollViewContentInsetAdjustmentBehavior.Never;
                 // WKWebView paints white until the first HTML frame - two bright frames between the
                 // dark splash and the dark index.html on every cold start (seen in a screen
-                // recording, 2026-09-04). Same colour as MauiSplashScreen/MainPage/index.html.
-                var appBackground = UIKit.UIColor.FromRGB(0x0e, 0x0e, 0x0f);
+                // recording, 2026-09-04). Follows the system appearance like the page does (a dynamic
+                // colour, so it also changes while the app is open): the values are
+                // StudyLife.App.Core.ShellColors, the same as MainPage and index.html. Only the splash
+                // screen stays one dark colour.
+                var appBackground = UIKit.UIColor.FromDynamicProvider(traits =>
+                {
+                    var rgb = ShellColors.For(traits.UserInterfaceStyle == UIKit.UIUserInterfaceStyle.Dark);
+                    return UIKit.UIColor.FromRGB(rgb.R, rgb.G, rgb.B);
+                });
                 handler.PlatformView.Opaque = false;
                 handler.PlatformView.BackgroundColor = appBackground;
                 handler.PlatformView.ScrollView.BackgroundColor = appBackground;
@@ -62,6 +69,8 @@ public static class MauiProgram
                 // and MacCatalyst's WebKit permission model differs (desktop mic prompt, not
                 // this WKUIDelegate callback) - not covered here.
                 MicPermissionUIDelegate.Install(handler.PlatformView);
+                // Dynamic Type: the page follows the system text size (see WebViewTextScale), live.
+                WebViewTextScale.Install(handler.PlatformView);
 #endif
             });
 #endif
@@ -162,6 +171,9 @@ public static class MauiProgram
         builder.Services.AddScoped<IServerLinks, HttpServerLinks>();
         builder.Services.AddScoped<AppStateService>();
         builder.Services.AddScoped<TimerService>();
+        // Spoken status changes for screen readers (WCAG 4.1.3); the shared layout's live regions listen to it.
+        // Registered by StudyLife.Client/Program.cs since v4.15.0 (pin bump), the parity check caught the gap.
+        builder.Services.AddScoped<LiveAnnouncer>();
         builder.Services.AddScoped<NotificationService>();
         // Telemetry phase 2 (studylife repo docs/ARCHITECTURE.md "Telemetry") - MainLayout.razor
         // (shared Client project) @injects this directly by concrete type and calls

@@ -1,0 +1,118 @@
+"""Source pins for the accessibility of the app shell - run with `python3 -m unittest discover -s scripts/apple`.
+
+The shell's iOS code cannot be compiled here (the iOS jobs in ci-cd.yml do that), so these checks keep the
+wiring that the unit tests of StudyLife.App.Core cannot see:
+
+* index.html loads the client's js/text-size.js in <head> before the first stylesheet (the client's contract),
+  and the iOS web view reports Dynamic Type through DynamicTypeScale; Android never calls setSystemTextScale
+  (WebView.TextZoom is its one mechanism, so the two cannot add up),
+* the hardware arrow keys are handed to HardwareArrowKeys together with the VoiceOver / Switch Control state,
+* the error bar is a role=alert region with a real, named Dismiss button and a visible focus style,
+* the first-run server field has no aria-label next to its visible label, and a role=status line,
+* the shell background is theme aware everywhere it is set, with the same two values as ShellColors.
+
+No Xcode is needed.
+"""
+
+import re
+import unittest
+
+import test_localization as loc
+
+ROOT = loc.ROOT
+APP = ROOT / "src" / "StudyLife.App"
+CORE = ROOT / "src" / "StudyLife.App.Core"
+
+
+def read(path):
+    return path.read_text(encoding="utf-8")
+
+
+INDEX = read(APP / "wwwroot" / "index.html")
+SHELL_CSS = read(APP / "wwwroot" / "css" / "native-shell.css")
+MAUI_PROGRAM = read(APP / "MauiProgram.cs")
+APP_ROOT = read(APP / "Components" / "AppRoot.razor")
+
+
+class TextSizeTests(unittest.TestCase):
+    def test_text_size_script_comes_before_the_stylesheets(self):
+        script = INDEX.index('<script src="js/text-size.js"></script>')
+        self.assertLess(script, INDEX.index('<link rel="stylesheet"'))
+        self.assertLess(script, INDEX.index("</head>"))
+
+    def test_ios_reports_dynamic_type_through_the_table_in_core(self):
+        handler = read(APP / "Platforms" / "iOS" / "WebViewTextScale.cs")
+        self.assertIn("DynamicTypeScale.ScriptFor(Current)", handler)
+        self.assertIn("UIApplication.ContentSizeCategoryChangedNotification", handler)
+        self.assertRegex(MAUI_PROGRAM, r"WebViewTextScale\.Install\(handler\.PlatformView\)")
+        self.assertIn("WebViewTextScale.Current", APP_ROOT)
+
+    def test_android_never_reports_a_system_scale(self):
+        for path in APP.rglob("*.cs"):
+            if "Platforms" in path.parts and "iOS" in path.parts:
+                continue
+            code = read(path)
+            self.assertNotIn("setSystemTextScale", code.replace("WebViewTextScale", ""), path.name)
+        self.assertNotIn("setSystemTextScale", read(APP / "wwwroot" / "js" / "native-bridge.js"))
+
+
+class ArrowKeyTests(unittest.TestCase):
+    def test_the_application_tells_the_decision_whether_assistive_technology_runs(self):
+        text = read(APP / "Platforms" / "iOS" / "StudyAtriumApplication.cs")
+        self.assertIn("ArrowKeys.Decide(presses, AssistiveTechActive)", text)
+        self.assertIn("UIAccessibility.IsVoiceOverRunning", text)
+        self.assertIn("UIAccessibility.IsSwitchControlRunning", text)
+
+
+class ErrorBarTests(unittest.TestCase):
+    def test_the_bar_is_an_alert_with_a_named_dismiss_button(self):
+        bar = re.search(r'<div id="blazor-error-ui"[^>]*>.*?</div>', INDEX, re.S)
+        self.assertIsNotNone(bar)
+        self.assertIn('role="alert"', bar.group(0))
+        self.assertRegex(bar.group(0), r'<button type="button" class="dismiss" aria-label="[^"]+">')
+        self.assertNotIn('<a class="dismiss"', INDEX)
+
+    def test_both_controls_have_a_focus_style(self):
+        self.assertIn("#blazor-error-ui a:focus-visible", SHELL_CSS)
+        self.assertIn("#blazor-error-ui .dismiss:focus-visible", SHELL_CSS)
+        self.assertIn('href="css/native-shell.css"', INDEX)
+
+
+class ServerFieldTests(unittest.TestCase):
+    def test_the_visible_label_is_the_accessible_name(self):
+        field = re.search(r'<input id="server-url".*?/>', APP_ROOT, re.S).group(0)
+        self.assertNotIn("aria-label", field)
+        self.assertRegex(APP_ROOT, r'<label class="ss-label" for="server-url">@T\.ServerUrlLabel</label>')
+
+    def test_the_busy_state_has_a_status_line(self):
+        self.assertRegex(APP_ROOT, r'role="status"[^>]*>@\(_checking \? T\.CheckingConnection : null\)')
+
+
+class ThemeTests(unittest.TestCase):
+    def hexes(self):
+        core = read(CORE / "ShellColors.cs")
+        dark = re.search(r"Dark \{ get; \} = new\(0x(..), 0x(..), 0x(..)\)", core).groups()
+        light = re.search(r"Light \{ get; \} = new\(0x(..), 0x(..), 0x(..)\)", core).groups()
+        return "#" + "".join(dark).lower(), "#" + "".join(light).lower()
+
+    def test_every_place_that_sets_the_background_follows_the_appearance(self):
+        dark, light = self.hexes()
+        self.assertIn(f"{{AppThemeBinding Light={light}, Dark={dark}}}", read(APP / "MainPage.xaml"))
+        self.assertIn("UIColor.FromDynamicProvider", MAUI_PROGRAM)
+        self.assertIn("ShellColors.For(", MAUI_PROGRAM)
+        self.assertNotIn("FromRGB(0x0e, 0x0e, 0x0f)", MAUI_PROGRAM)
+        self.assertIn(f'content="{light}" media="(prefers-color-scheme: light)"', INDEX)
+        self.assertIn(f'content="{dark}" media="(prefers-color-scheme: dark)"', INDEX)
+        self.assertRegex(SHELL_CSS, rf"\.native-boot \{{[^}}]*background: {light};")
+        self.assertRegex(SHELL_CSS, rf"prefers-color-scheme: dark\) \{{\s*\.native-boot \{{ background: {dark};")
+
+    def test_the_boot_placeholder_has_no_fixed_dark_inline_style(self):
+        self.assertNotIn("background:#0e0e0f", INDEX)
+
+    def test_the_values_are_the_clients_page_backgrounds(self):
+        dark, light = self.hexes()
+        self.assertEqual(("#0e0e0f", "#f4f2ee"), (dark, light))
+
+
+if __name__ == "__main__":
+    unittest.main()

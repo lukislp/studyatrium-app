@@ -1,0 +1,32 @@
+/* Styles of the app shell itself (wwwroot/index.html), not of the shared client. A file because the
+   page's CSP allows no <style> element. Loaded after the client's sheets. */
+
+/* The error bar's two controls (Reload link, Dismiss button) show where keyboard focus is (WCAG 2.4.7).
+   The bar's own colours (base.css) are a light yellow with dark text in every theme, so one dark ring
+   has the contrast it needs on it. */
+#blazor-error-ui a:focus-visible,
+#blazor-error-ui .dismiss:focus-visible {
+    outline: 2px solid #3b3a39;
+    outline-offset: 2px;
+    border-radius: 2px;
+}
+/* Boot placeholder (index.html, inside #app until the first page renders). Light and dark with the system
+   like the page (the values of the client's --bg/--text/--text2, and StudyLife.App.Core.ShellColors).
+   Moved out of style attributes, which cannot hold a media query. */
+.native-boot {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'DM Sans', sans-serif;
+    background: #f4f2ee;
+    color: #1a1916;
+}
+.native-boot-inner { text-align: center; }
+.native-boot-mark { font-size: 2rem; margin-bottom: 1rem; color: #b5573a; }
+.native-boot-text { font-size: 0.875rem; color: #5a5752; letter-spacing: 0.05em; }
+@media (prefers-color-scheme: dark) {
+    .native-boot { background: #0e0e0f; color: #e8e6e0; }
+    .native-boot-mark { color: #cc785c; }
+    .native-boot-text { color: #9d9b93; }
+}

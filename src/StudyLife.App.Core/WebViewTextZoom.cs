@@ -7,6 +7,8 @@ namespace StudyLife.App.Core;
 /// the Blazor UI the same way on every WebView version instead of depending on implicit behaviour.
 /// Applied by the Android BlazorWebView mapper and again when the font scale changes while the app is open
 /// (MainActivity handles that configuration change itself, so Blazor is not restarted).
+/// This is Android's one mechanism for the system text size: the shell never calls the client's
+/// setSystemTextScale there (iOS only, <see cref="DynamicTypeScale"/>), so the two cannot add up.
 /// </summary>
 public static class WebViewTextZoom
 {
