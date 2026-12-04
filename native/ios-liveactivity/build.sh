@@ -14,7 +14,10 @@ OUT=out
 mkdir -p "$OUT"
 # No Siri shortcut is compiled in here: the App Shortcuts provider and every intent it names live
 # only in the App Intents extension (native/ios-intents, built by Xcode via native/ios-signing),
-# which iOS launches for a shortcut with the app closed. The app keeps the Live Activity intents.
+# which iOS launches for a shortcut with the app closed. The app keeps the Live Activity intents and
+# the intents that open it on a page (native/shared/Sources/OpenInAppIntents): the extension's "Open
+# focus timer" hands over to StudyLifeOpenFocusInAppIntent, which the system runs here, in the app.
+OPEN_IN_APP="$(cd ../shared/Sources/OpenInAppIntents && pwd)/OpenInAppIntents.swift"
 
 echo "[1/2] Wrapper static library ..."
 # -wmo + const-value emission: the basis for appintentsmetadataprocessor (Live Activity's
@@ -29,6 +32,7 @@ swiftc -target "$TARGET" -sdk "$SDK" -O -parse-as-library -whole-module-optimiza
     -emit-library -static \
     -o "$OUT/libStudyLifeLiveActivity.a" \
     "$PWD/TimerActivityAttributes.swift" "$PWD/TimerControlIntent.swift" "$PWD/LiveActivityBridge.swift" \
+    "$OPEN_IN_APP" \
     "$PWD/WatchBridge.swift" "$PWD/HealthBridge.swift" "$PWD/TelemetryBridge.swift" "$PWD/UpcomingSessionActivity.swift"
 
 # The widget extension itself is NO LONGER built here: the swiftc hand-linked

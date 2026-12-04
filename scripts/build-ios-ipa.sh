@@ -31,15 +31,20 @@ unzip -q "$IPA" -d "$WORK"
 # (same approach as Bazel's rules_apple; const values come from native/ios-liveactivity/build.sh).
 NATIVE_DIR="$(cd ../../native/ios-liveactivity && pwd)"
 XCODE_BUILD_VERSION=$(xcodebuild -version | awk '/Build version/ {print $3}')
-# The app's metadata lists only the Live Activity intents: the processor writes metadata for the
-# types declared in these files. No AppShortcutsProvider and no Siri intent belongs here - they are
-# the App Intents extension's (native/ios-intents), which gets its own Metadata.appintents from
-# xcodebuild (native/ios-signing/project.yml); scripts/apple/intents_bundle.py fails the release if
-# the app's metadata names a shortcut or an intent of the extension.
+# The app's metadata lists the Live Activity intents and the intents that open the app on a page
+# (native/shared/Sources/OpenInAppIntents, StudyLifeOpenFocusInAppIntent: the Siri extension hands over
+# to it and the system runs it here, in the app): the processor writes metadata for the types declared
+# in these files, which must be the same absolute paths native/ios-liveactivity/build.sh compiled. No
+# AppShortcutsProvider and no shortcut intent belongs here - they are the App Intents extension's
+# (native/ios-intents), which gets its own Metadata.appintents from xcodebuild
+# (native/ios-signing/project.yml); scripts/apple/intents_bundle.py fails the release if the app's
+# metadata names a shortcut, or an intent of the extension other than the hand-over ones.
+OPEN_IN_APP_DIR="$(cd ../../native/shared/Sources/OpenInAppIntents && pwd)"
 SFL=$(mktemp); printf '%s\n' \
     "$NATIVE_DIR/TimerActivityAttributes.swift" \
     "$NATIVE_DIR/TimerControlIntent.swift" \
-    "$NATIVE_DIR/LiveActivityBridge.swift" > "$SFL"
+    "$NATIVE_DIR/LiveActivityBridge.swift" \
+    "$OPEN_IN_APP_DIR/OpenInAppIntents.swift" > "$SFL"
 SCV=$(mktemp); printf '%s\n' "$NATIVE_DIR/out/StudyLifeLiveActivity.swiftconstvalues" > "$SCV"
 xcrun appintentsmetadataprocessor \
     --output "$WORK/Payload/StudyLife.App.app" \

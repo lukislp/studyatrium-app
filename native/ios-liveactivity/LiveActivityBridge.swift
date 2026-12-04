@@ -254,6 +254,15 @@ public func slla_set_reset_handler(_ handler: (@convention(c) () -> Void)?) {
     }
 }
 
+/// Registers the .NET callback (Services/NativeNavigation.cs) for a page an intent opened the app on, e.g.
+/// Siri's "Open focus timer" (StudyLifeOpenFocusInAppIntent, native/shared/Sources/OpenInAppIntents), and
+/// replays a request that arrived before registration (cold start: the system launches the app for the
+/// intent before .NET has booted).
+@_cdecl("slla_set_navigation_handler")
+public func slla_set_navigation_handler(_ handler: (@convention(c) (UnsafePointer<CChar>?) -> Void)?) {
+    StudyLifeNavigationHub.register(handler)
+}
+
 /// Registers the .NET callback for newly issued ActivityKit push tokens (step D) -
 /// no buffering needed: the token is only created AFTER Activity.request() has run, i.e.
 /// within the already-running app process (unlike the toggle button, which can arrive via

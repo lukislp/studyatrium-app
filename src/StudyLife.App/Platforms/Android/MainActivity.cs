@@ -2,6 +2,7 @@ using Android.App;
 using Android.Content;
 using Android.Content.PM;
 using Android.OS;
+using StudyLife.App.Core;
 using StudyLife.App.Services;
 
 namespace StudyLife.App;
@@ -58,24 +59,14 @@ public class MainActivity : MauiAppCompatActivity
             intent.GetStringExtra(Intent.ExtraSubject));
     }
 
-    /// <summary>Quick action intents carry the Blazor route as a studylife://shortcut/... data URI.
+    /// <summary>Quick action intents carry their destination as a studylife://shortcut/... data URI
+    /// (AppNavigationRequest decides the route).
     /// Cold start: DeepLinkService buffers it, AppRoot consumes it after boot.</summary>
     private static void DispatchShortcut(Intent? intent)
     {
         var data = intent?.Data;
-        if (data == null || data.Scheme != "studylife" || data.Host != "shortcut") return;
+        if (AppNavigationRequest.FromShortcutUri(data?.Scheme, data?.Host, data?.Path) is not { } request) return;
 
-        var route = data.Path switch
-        {
-            "/focus" => "/focus",
-            "/newnote" => "/notes?new=1",
-            "/calendar" => "/calendar",
-            "/stats" => "/auswertung",
-            "/weekplan" => "/weekplan",
-            _ => null,
-        };
-        if (route == null) return;
-
-        IPlatformApplication.Current?.Services.GetService<DeepLinkService>()?.Dispatch(route);
+        IPlatformApplication.Current?.Services.GetService<DeepLinkService>()?.Dispatch(request.Route);
     }
 }

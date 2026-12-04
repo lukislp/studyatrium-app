@@ -24,6 +24,11 @@ public class AppDelegate : MauiUIApplicationDelegate
         // Without a delegate, iOS doesn't show notifications while the app is in the
         // foreground - but that's exactly when the focus timer fires ("session done").
         UNUserNotificationCenter.Current.Delegate = new ForegroundNotificationDelegate();
+        // Siri "Open focus timer": the system launches the app for StudyLifeOpenFocusInAppIntent, whose
+        // page the Swift side keeps until this registration; DeepLinkService then keeps it until Blazor
+        // is ready, like a quick action on a cold start.
+        if (DeepLinks is { } deepLinks)
+            NativeNavigation.Register(deepLinks);
         return result;
     }
 
@@ -38,7 +43,7 @@ public class AppDelegate : MauiUIApplicationDelegate
             var route = identifier.ToString().StartsWith(SpotlightIndexer.CoursePrefix, StringComparison.Ordinal)
                 ? "/setup"
                 : "/notes";
-            IPlatformApplication.Current?.Services.GetService<DeepLinkService>()?.Dispatch(route);
+            DeepLinks?.Dispatch(route);
             return true;
         }
         return base.ContinueUserActivity(application, userActivity, completionHandler);
@@ -65,30 +70,19 @@ public class AppDelegate : MauiUIApplicationDelegate
                 {
                     if (scoped) url.StopAccessingSecurityScopedResource();
                 }
-                IPlatformApplication.Current?.Services.GetService<DeepLinkService>()?.Dispatch("/calendar");
+                DeepLinks?.Dispatch("/calendar");
                 return true;
             }
             catch { /* unreadable - better to ignore silently than to crash */ }
         }
 
         // Widget taps (widgetURL/link in StudyTodayWidget.swift) arrive as
-        // studylife://shortcut/<route> - same routes as the quick actions.
+        // studylife://shortcut/<destination> (AppNavigationRequest decides the route).
         // studylife://auth (WebAuthenticator return) falls through to base.
-        if (string.Equals(url.Scheme, "studylife", StringComparison.OrdinalIgnoreCase)
-            && string.Equals(url.Host, "shortcut", StringComparison.OrdinalIgnoreCase))
+        if (AppNavigationRequest.FromShortcutUri(url.Scheme, url.Host, url.Path) is { } request)
         {
-            var route = url.Path switch
-            {
-                "/focus" => "/focus",
-                "/calendar" => "/calendar",
-                "/notes" => "/notes?new=1",
-                _ => null,
-            };
-            if (route != null)
-            {
-                IPlatformApplication.Current?.Services.GetService<DeepLinkService>()?.Dispatch(route);
-                return true;
-            }
+            DeepLinks?.Dispatch(request.Route);
+            return true;
         }
 
         return base.OpenUrl(application, url, options);
@@ -110,21 +104,15 @@ public class AppDelegate : MauiUIApplicationDelegate
     public override void PerformActionForShortcutItem(UIApplication application,
         UIApplicationShortcutItem shortcutItem, UIOperationHandler completionHandler)
     {
-        var route = shortcutItem.Type switch
-        {
-            "app.studylife.mobile.focus" => "/focus",
-            "app.studylife.mobile.newnote" => "/notes?new=1",
-            "app.studylife.mobile.calendar" => "/calendar",
-            "app.studylife.mobile.stats" => "/auswertung",
-            "app.studylife.mobile.weekplan" => "/weekplan",
-            _ => null,
-        };
+        var request = AppNavigationRequest.FromQuickAction(shortcutItem.Type);
+        if (request != null)
+            DeepLinks?.Dispatch(request.Route);
 
-        if (route != null)
-            IPlatformApplication.Current?.Services.GetService<DeepLinkService>()?.Dispatch(route);
-
-        completionHandler(route != null);
+        completionHandler(request != null);
     }
+
+    private static DeepLinkService? DeepLinks =>
+        IPlatformApplication.Current?.Services.GetService<DeepLinkService>();
 
     /// <summary>
     /// Bug found live: a Blazor Hybrid app's C# HttpClient calls (AppStateService, SessionHandler)

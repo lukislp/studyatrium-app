@@ -240,8 +240,9 @@ else if (_needsServerUrl)
         // Signed out, no timer card: the sign-out wipe ends it (NativeLocalCopies) and the coordinator
         // does not bring it back while the local timer keeps ticking.
         _liveActivity = new TimerLiveActivityCoordinator(Timer, Http, () => TokenStore.Token is not null);
-        // Siri/Shortcuts "Open focus timer" arrives as studylife://shortcut/focus (OpenURLIntent of the
-        // App Intents extension), handled by AppDelegate.OpenUrl like the widget's focus link.
+        // Siri/Shortcuts "Open focus timer" arrives through DeepLinks as well: the App Intents extension hands
+        // over to StudyLifeOpenFocusInAppIntent, which runs in the app and reaches DeepLinkService through
+        // NativeNavigation (registered in AppDelegate.FinishedLaunching).
         // Apple Watch companion: activates the WCSession so the next HomeWidgetSnapshot
         // update can relay to a paired Watch (a no-op without one), and relays start/pause/
         // stop taps from the Watch into TimerService (same button semantics as the focus page).

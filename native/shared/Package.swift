@@ -11,6 +11,7 @@ let package = Package(
     products: [
         .library(name: "StudySnapshot", targets: ["StudySnapshot"]),
         .library(name: "AccessiblePresentation", targets: ["AccessiblePresentation"]),
+        .library(name: "OpenInAppIntents", targets: ["OpenInAppIntents"]),
     ],
     targets: [
         .target(name: "StudySnapshot"),
@@ -26,5 +27,11 @@ let package = Package(
             sources: ["AccessiblePresentation.swift"]
         ),
         .testTarget(name: "AccessiblePresentationTests", dependencies: ["AccessiblePresentation"]),
+        // Sources/OpenInAppIntents: the intent the Siri extension hands over to so that the app opens on a page,
+        // and the hub that keeps the page until .NET has registered. The app (native/ios-liveactivity/build.sh)
+        // and the App Intents extension (project.yml) compile the very same file; the hand-over and its
+        // cold-start buffering are tested here.
+        .target(name: "OpenInAppIntents"),
+        .testTarget(name: "OpenInAppIntentsTests", dependencies: ["OpenInAppIntents"]),
     ]
 )
