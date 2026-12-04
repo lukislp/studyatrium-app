@@ -28,7 +28,8 @@ SHORTCUTS = ANDROID_RES / "xml" / "shortcuts.xml"
 SERVICES = loc.ROOT / "src" / "StudyLife.App" / "Services"
 # The C# files that read string resources of strings.xml.
 CODE = [SERVICES / "AndroidTimerNotification.cs", SERVICES / "NativeBridge.cs"]
-LANGUAGES = wl.app_languages()
+# The languages whose native texts are translated (a declared language with pending texts shows English).
+LANGUAGES = wl.native_text_languages()
 ANDROID_NS = "{http://schemas.android.com/apk/res/android}"
 
 # What a launcher shows of a shortcut: it truncates, so a label has to be short (Android recommends about 10

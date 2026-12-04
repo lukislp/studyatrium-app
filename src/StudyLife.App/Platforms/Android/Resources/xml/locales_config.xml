@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The app's UI languages (the 26 of StudyLife.Client/i18ntext), for the Android 13+ per-app language
+<!-- The app's UI languages (the 27 of StudyLife.Client/i18ntext; Simplified Chinese as zh-Hans), for the Android 13+ per-app language
      setting. Keep in step with UiLanguage.All and CFBundleLocalizations in the Apple Info.plist files. -->
 <locale-config xmlns:android="http://schemas.android.com/apk/res/android">
     <locale android:name="en" />
@@ -28,4 +28,5 @@
     <locale android:name="ga" />
     <locale android:name="uk" />
     <locale android:name="ru" />
+    <locale android:name="zh-Hans" />
 </locale-config>
