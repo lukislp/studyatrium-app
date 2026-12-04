@@ -46,7 +46,9 @@
       the message bridge) and the native message channel.
     -->
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; style-src-elem 'self'; style-src-attr 'unsafe-inline'; font-src 'self'; img-src 'self' data:; media-src 'self' data:; connect-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <!-- No pinch or double-tap zoom in the app (StudyLife.App.Core.ViewportPolicy keeps this equal; the WebView settings
+         turn the gestures off as well). System zoom (iOS Zoom, Android magnification) is not affected. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
     <title>StudyAtrium</title>
     <base href="/" />
     <!-- Text size (the client's js/text-size.js, its contract in that file): sets html[data-text-size] from

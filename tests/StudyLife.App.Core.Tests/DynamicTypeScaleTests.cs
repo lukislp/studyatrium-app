@@ -15,9 +15,9 @@ public class DynamicTypeScaleTests
     [InlineData(ContentSizeCategory.ExtraExtraExtraLarge, 1.35)]
     [InlineData(ContentSizeCategory.AccessibilityMedium, 1.65)]
     [InlineData(ContentSizeCategory.AccessibilityLarge, 1.94)]
-    [InlineData(ContentSizeCategory.AccessibilityExtraLarge, 2.35)]
-    [InlineData(ContentSizeCategory.AccessibilityExtraExtraLarge, 2.76)]
-    [InlineData(ContentSizeCategory.AccessibilityExtraExtraExtraLarge, 3.00)]
+    [InlineData(ContentSizeCategory.AccessibilityExtraLarge, 2.00)]
+    [InlineData(ContentSizeCategory.AccessibilityExtraExtraLarge, 2.00)]
+    [InlineData(ContentSizeCategory.AccessibilityExtraExtraExtraLarge, 2.00)]
     public void Each_category_has_its_documented_factor(ContentSizeCategory category, double expected) =>
         Assert.Equal(expected, DynamicTypeScale.FactorFor(category));
 
@@ -42,14 +42,23 @@ public class DynamicTypeScaleTests
         var factors = ordered.Select(DynamicTypeScale.FactorFor).ToList();
 
         Assert.Equal(factors.OrderBy(f => f), factors);
-        Assert.All(factors, f => Assert.InRange(f, 0.75, DynamicTypeScale.Maximum)); // the client clamps to 0.75 .. 3
+        Assert.All(factors, f => Assert.InRange(f, 0.75, DynamicTypeScale.Maximum)); // the client clamps to 0.75 .. 2
     }
 
     [Fact]
-    public void The_largest_accessibility_size_reaches_at_least_double()
+    public void The_maximum_is_the_clients_cap_of_200_percent()
     {
-        Assert.True(DynamicTypeScale.FactorFor(ContentSizeCategory.AccessibilityExtraExtraExtraLarge) >= 2.0);
-        Assert.True(DynamicTypeScale.FactorFor(ContentSizeCategory.AccessibilityExtraLarge) >= 2.0); // AX3
+        Assert.Equal(2.0, DynamicTypeScale.Maximum);
+        Assert.Equal(2.0, DynamicTypeScale.FactorFor(ContentSizeCategory.AccessibilityExtraExtraExtraLarge));
+    }
+
+    [Fact]
+    public void AX2_stays_below_the_cap_and_AX3_and_up_are_held_at_it()
+    {
+        Assert.Equal(1.94, DynamicTypeScale.FactorFor(ContentSizeCategory.AccessibilityLarge));
+        Assert.Equal(DynamicTypeScale.Maximum, DynamicTypeScale.FactorFor(ContentSizeCategory.AccessibilityExtraLarge));
+        Assert.Equal(DynamicTypeScale.Maximum, DynamicTypeScale.FactorFor(ContentSizeCategory.AccessibilityExtraExtraLarge));
+        Assert.Equal(DynamicTypeScale.Maximum, DynamicTypeScale.FactorFor(ContentSizeCategory.AccessibilityExtraExtraExtraLarge));
     }
 
     [Theory]
@@ -102,7 +111,7 @@ public class DynamicTypeScaleTests
     [Theory]
     [InlineData(1.0, "setSystemTextScale(1);")]
     [InlineData(0.82, "setSystemTextScale(0.82);")]
-    [InlineData(2.35, "setSystemTextScale(2.35);")]
+    [InlineData(1.94, "setSystemTextScale(1.94);")]
     [InlineData(1.0 / 3.0, "setSystemTextScale(0.333);")]
     public void The_number_is_short_and_invariant(double factor, string expectedCall) =>
         Assert.EndsWith(expectedCall, DynamicTypeScale.ScriptFor(factor));

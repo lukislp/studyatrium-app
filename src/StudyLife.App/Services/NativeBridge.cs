@@ -27,6 +27,16 @@ public static class NativeBridge
     public static void SetWebView(global::Android.Webkit.WebView webView) =>
         _webView = new WeakReference<global::Android.Webkit.WebView>(webView);
 
+    /// <summary>Turns off pinch and double-tap zoom of the page (StudyLife.App.Core.ViewportPolicy). The system's
+    /// own magnification works above the app and is not affected.</summary>
+    public static void DisableZoom()
+    {
+        if (_webView is null || !_webView.TryGetTarget(out var webView) || webView.Settings is null) return;
+        webView.Settings.SetSupportZoom(false);
+        webView.Settings.BuiltInZoomControls = false;
+        webView.Settings.DisplayZoomControls = false;
+    }
+
     /// <summary>Sets the WebView's text zoom from the system font scale (StudyLife.App.Core.WebViewTextZoom).
     /// Called when the WebView is created and when the font size changes while the app is open.</summary>
     public static void ApplyTextZoom(float fontScale)

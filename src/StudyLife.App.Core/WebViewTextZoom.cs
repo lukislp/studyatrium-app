@@ -18,9 +18,10 @@ public static class WebViewTextZoom
     /// <summary>Smallest zoom applied: the system's own font scale does not go below 0.85, this is a safety net.</summary>
     public const int Minimum = 50;
 
-    /// <summary>Largest zoom applied: the system offers up to 2.0 (200 %), accessibility tools can go further;
-    /// beyond 300 % the layout stops being usable.</summary>
-    public const int Maximum = 300;
+    /// <summary>Largest zoom applied: 200 %, the same cap as the client's setSystemTextScale (studylife #705, see
+    /// <see cref="DynamicTypeScale.Maximum"/>). The system offers up to 2.0, accessibility tools can go further;
+    /// the layouts are built to reflow up to 200 % and no further.</summary>
+    public const int Maximum = 200;
 
     /// <summary>The WebView text zoom in percent for a system font scale. An unusable value (zero, negative,
     /// NaN, infinity) leaves the text at normal size.</summary>

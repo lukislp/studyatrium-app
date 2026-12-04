@@ -166,9 +166,12 @@ else if (_needsServerUrl)
 
     protected override async Task OnInitializedAsync()
     {
-        // Dynamic Type (iOS): the page learns the system text size now, before anything is drawn from it, and
+        // Text size: the system alone decides it on iOS and Android (TextSizePolicy). A choice stored by an
+        // earlier version of the in-app picker is cleared now, so it cannot override the system size. Then
+        // Dynamic Type (iOS): the page learns the system text size, before anything is drawn from it, and
         // again after every reload (this component starts again then). Later changes arrive from the platform
         // (Platforms/iOS/WebViewTextScale). Android follows the system font size through WebView.TextZoom instead.
+        await ClearStoredTextSizeAsync();
         await ApplySystemTextScaleAsync();
 
         // The UI language is decided BEFORE the first-run dialog's texts are loaded, so the dialog
@@ -198,6 +201,16 @@ else if (_needsServerUrl)
             return;
         }
         await BootAsync();
+    }
+
+    /// <summary>Where the system alone decides the text size, removes the in-app choice a previous version
+    /// stored (js/text-size.js applyTextSize("system") drops the attribute and the stored key). A page without
+    /// that script changes nothing.</summary>
+    private async Task ClearStoredTextSizeAsync()
+    {
+        if (!TextSizePolicy.FromSystem(AppClientPlatform.CurrentName)) return;
+        try { await JS.InvokeVoidAsync("applyTextSize", TextSizePolicy.SystemKey); }
+        catch { /* no text-size.js in this page: there is no stored choice to clear */ }
     }
 
     /// <summary>Reports the system text size to the client's js/text-size.js (setSystemTextScale). A page

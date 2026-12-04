@@ -30,14 +30,15 @@ public enum ContentSizeCategory
 /// to the page through the shared client's contract (studylife js/text-size.js, "Text size" in its
 /// docs/ARCHITECTURE.md): <c>setSystemTextScale(factor)</c> sets <c>--text-scale-system</c> on &lt;html&gt;,
 /// and the page's root font size is 93.75 % times that factor. The factor is relative to the "Large"
-/// category (the iOS default), which is 1. The client clamps whatever it receives to 0.75 .. 3. The
-/// user's in-app choice (<c>html[data-text-size]</c>) wins over this factor inside the client; the shell
-/// never reads or writes it.
+/// category (the iOS default), which is 1. The client clamps whatever it receives to 0.75 .. 2 (200 %,
+/// the largest size its layouts are built to reflow at). The app offers no in-app text size picker: the
+/// system size is the only one, and a choice stored by an earlier version is cleared at start
+/// (<see cref="TextSizePolicy"/>).
 ///
 /// The factors are the ratios of Apple's "body" text style sizes (UIFont.TextStyle.body, in points:
 /// 14, 15, 16, 17, 19, 21, 23, 28, 33, 40, 47, 53) to the Large size of 17, rounded to two places, so
-/// text in the page grows in step with text in native iOS screens. The last step (AX5, 3.12 by that
-/// ratio) is held at the client's upper limit of 3.
+/// text in the page grows in step with text in native iOS screens. Everything from AX3 up (2.35, 2.76,
+/// 3.12 by that ratio) is held at the client's upper limit of 2.
 ///
 /// <code>
 /// category                          body pt  factor
@@ -50,9 +51,9 @@ public enum ContentSizeCategory
 /// ExtraExtraExtraLarge                 23     1.35
 /// AccessibilityMedium  (AX1)           28     1.65
 /// AccessibilityLarge   (AX2)           33     1.94
-/// AccessibilityExtraLarge (AX3)        40     2.35
-/// AccessibilityExtraExtraLarge (AX4)   47     2.76
-/// AccessibilityExtraExtraExtraLarge (AX5) 53  3.00 (3.12 clamped)
+/// AccessibilityExtraLarge (AX3)        40     2.00 (2.35 clamped)
+/// AccessibilityExtraExtraLarge (AX4)   47     2.00 (2.76 clamped)
+/// AccessibilityExtraExtraExtraLarge (AX5) 53  2.00 (3.12 clamped)
 /// </code>
 ///
 /// Android does not use this: its WebView follows the system font size through Settings.TextZoom
@@ -64,8 +65,8 @@ public static class DynamicTypeScale
     /// <summary>The factor of the default category, and of anything not known.</summary>
     public const double Normal = 1.0;
 
-    /// <summary>The largest factor the client accepts (it clamps to this).</summary>
-    public const double Maximum = 3.0;
+    /// <summary>The largest factor the client accepts (it clamps to this, studylife #705).</summary>
+    public const double Maximum = 2.0;
 
     /// <summary>The page's text scale for a content size category. An unknown or unspecified category
     /// leaves the text at normal size.</summary>
@@ -80,8 +81,8 @@ public static class DynamicTypeScale
         ContentSizeCategory.ExtraExtraExtraLarge => 1.35,
         ContentSizeCategory.AccessibilityMedium => 1.65,
         ContentSizeCategory.AccessibilityLarge => 1.94,
-        ContentSizeCategory.AccessibilityExtraLarge => 2.35,
-        ContentSizeCategory.AccessibilityExtraExtraLarge => 2.76,
+        ContentSizeCategory.AccessibilityExtraLarge => Maximum,
+        ContentSizeCategory.AccessibilityExtraExtraLarge => Maximum,
         ContentSizeCategory.AccessibilityExtraExtraExtraLarge => Maximum,
         _ => Normal,
     };
