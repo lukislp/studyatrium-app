@@ -1,0 +1,35 @@
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+@* A bar the shell draws over the bottom of the shared client's page (today: the server bar on the sign-in
+   screen). The bar owns the space it covers: while it is on screen, js/host-inset.js measures it (again
+   whenever it changes size: a notice appears, the text wraps at a larger Dynamic Type size, the device
+   turns) and publishes the height as --host-inset-bottom on <html>; the client's public pages end above
+   that strip (studylife docs/ARCHITECTURE.md, "Contract for a host"), so the legal footer and the last
+   control of a page scroll to above the bar instead of under it (WCAG 2.4.11). Gone, the bar gives the
+   space back. *@
+<div @ref="_bar" style="position:fixed; left:0; right:0; bottom:max(0.5rem, env(safe-area-inset-bottom)); display:flex; justify-content:center; pointer-events:none; z-index:50; padding:0 1rem;">
+    <div style="pointer-events:auto; background:var(--bg2); border:1px solid var(--border); border-radius:var(--radius); padding:0.4rem 0.75rem; max-width:36rem; display:flex; flex-direction:column; gap:0.4rem;">
+        @ChildContent
+    </div>
+</div>
+
+@code {
+    private ElementReference _bar;
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        try { await JS.InvokeVoidAsync("reserveHostInsetBottom", _bar); }
+        catch (JSException) { /* no js/host-inset.js in this page: the bar still works, as before */ }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try { await JS.InvokeVoidAsync("releaseHostInsetBottom"); }
+        catch (JSDisconnectedException) { /* the page is gone, and the space with it */ }
+        catch (JSException) { /* no js/host-inset.js in this page: nothing was reserved */ }
+    }
+}

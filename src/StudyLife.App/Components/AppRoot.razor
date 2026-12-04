@@ -33,24 +33,23 @@
     <StudyLife.Client.App />
     @* Signed out (sign-in screen, or a server that never worked): the way out of a wrong server, rendered by
        the shell itself because the shared sign-in page needs a working server. SignInServerStatus decides
-       whether it shows and what it says; signed in, the same switch lives in Setup. *@
+       whether it shows and what it says; signed in, the same switch lives in Setup. HostBottomBar keeps the
+       page's legal footer from sitting under it. *@
     var signIn = SignInStatus;
     @if (signIn.ShowChangeServer)
     {
-        <div style="position:fixed; left:0; right:0; bottom:max(0.5rem, env(safe-area-inset-bottom)); display:flex; justify-content:center; pointer-events:none; z-index:50; padding:0 1rem;">
-            <div style="pointer-events:auto; background:var(--bg2); border:1px solid var(--border); border-radius:var(--radius); padding:0.4rem 0.75rem; max-width:36rem; display:flex; flex-direction:column; gap:0.4rem;">
-                @if (NoticeText(signIn) is { } notice)
-                {
-                    <p class="ss-desc" role="status" style="margin:0; font-size:0.85rem;">@notice</p>
-                }
-                @if (signIn.SuggestedAddress is { } suggested)
-                {
-                    <button type="button" class="btn-secondary" style="padding:0.25rem 0.6rem; font-size:0.85rem;"
-                            disabled="@_switching" @onclick="() => UseAddressAsync(suggested)">@T.UsePasskeyAddress</button>
-                }
-                <NativeServerSwitch Compact="true" />
-            </div>
-        </div>
+        <HostBottomBar>
+            @if (NoticeText(signIn) is { } notice)
+            {
+                <p class="ss-desc" role="status" style="margin:0; font-size:0.85rem;">@notice</p>
+            }
+            @if (signIn.SuggestedAddress is { } suggested)
+            {
+                <button type="button" class="btn-secondary" style="padding:0.25rem 0.6rem; font-size:0.85rem;"
+                        disabled="@_switching" @onclick="() => UseAddressAsync(suggested)">@T.UsePasskeyAddress</button>
+            }
+            <NativeServerSwitch Compact="true" />
+        </HostBottomBar>
     }
 }
 else if (_needsServerUrl)
