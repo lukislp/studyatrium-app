@@ -90,7 +90,10 @@ class NoZoomTests(unittest.TestCase):
     def test_ios_fixes_the_scroll_view_zoom_and_keeps_the_viewport_limits(self):
         self.assertIn("ScrollView.MinimumZoomScale = (nfloat)ViewportPolicy.FixedZoomScale", MAUI_PROGRAM)
         self.assertIn("ScrollView.MaximumZoomScale = (nfloat)ViewportPolicy.FixedZoomScale", MAUI_PROGRAM)
-        self.assertIn("PinchGestureRecognizer!.Enabled = false", MAUI_PROGRAM)
+        # pinchGestureRecognizer is nil once min == max zoom scale: never dereference it unconditionally
+        # (the 1.18.0 launch crash).
+        self.assertNotIn("PinchGestureRecognizer!", MAUI_PROGRAM)
+        self.assertIn("PinchGestureRecognizer is { } pinch", MAUI_PROGRAM)
         for path in APP.rglob("*.cs"):
             self.assertNotIn("IgnoresViewportScaleLimits = true", read(path), path.name)
 

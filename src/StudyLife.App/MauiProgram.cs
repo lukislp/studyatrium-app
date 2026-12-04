@@ -66,7 +66,12 @@ public static class MauiProgram
                 // matching viewport). ignoresViewportScaleLimits stays false, so the viewport is honoured.
                 handler.PlatformView.ScrollView.MinimumZoomScale = (nfloat)ViewportPolicy.FixedZoomScale;
                 handler.PlatformView.ScrollView.MaximumZoomScale = (nfloat)ViewportPolicy.FixedZoomScale;
-                handler.PlatformView.ScrollView.PinchGestureRecognizer!.Enabled = false;
+                // UIKit sets pinchGestureRecognizer to nil once zooming is disabled (min == max zoom scale,
+                // just above), so it must not be dereferenced unconditionally: that crashed the app at launch
+                // (1.18.0). The equal zoom scales already stop pinch zoom; the recognizer is turned off only
+                // if UIKit still has one.
+                if (handler.PlatformView.ScrollView.PinchGestureRecognizer is { } pinch)
+                    pinch.Enabled = false;
                 // Notes voice dictation (interop.js: startDictationRecording) needs the WebView's
                 // getUserMedia() to actually be granted - WKWebView denies it by default. See
                 // MicPermissionUIDelegate's own doc comment for why this wraps rather than
