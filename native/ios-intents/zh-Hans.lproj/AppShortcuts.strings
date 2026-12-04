@@ -1,0 +1,36 @@
+/* Spoken trigger phrases of the App Shortcuts (Siri) in this language: the key is the English phrase as written in
+   native/ios-intents/StudyLifeAppShortcuts.swift, the value its translation. ${applicationName} is the app name
+   and stays exactly once in every phrase. scripts/apple/test_native_languages.py checks it. */
+"Start focus timer in ${applicationName}" = "在${applicationName}中开始专注计时";
+"Start focus in ${applicationName}" = "在${applicationName}中开始专注";
+"Begin focus in ${applicationName}" = "用${applicationName}开始专注";
+"Launch focus timer in ${applicationName}" = "启动${applicationName}的专注计时";
+"Open focus in ${applicationName}" = "打开${applicationName}的专注";
+"Open focus timer in ${applicationName}" = "打开${applicationName}的专注计时";
+"Start a focus session in ${applicationName}" = "在${applicationName}中开始一个学习时段";
+"Start studying in ${applicationName}" = "在${applicationName}中开始学习";
+"Open study time in ${applicationName}" = "进入${applicationName}的学习时段";
+"What's my streak in ${applicationName}" = "我在${applicationName}中的连续学习天数是多少";
+"What is my streak in ${applicationName}" = "${applicationName}中我连续学习了几天";
+"What's my study streak in ${applicationName}" = "我在${applicationName}中已经连续学习多少天了";
+"How long is my streak in ${applicationName}" = "我在${applicationName}中的连续记录有多久";
+"Check my streak in ${applicationName}" = "查看我在${applicationName}中的连续学习";
+"Show my streak in ${applicationName}" = "显示我在${applicationName}中的连续学习天数";
+"My streak in ${applicationName}" = "我在${applicationName}中的连续学习";
+"How long is my study streak in ${applicationName}" = "我在${applicationName}中连续学习了多长时间";
+"How much did I study today in ${applicationName}" = "我今天在${applicationName}中学习了多少";
+"How long did I study today in ${applicationName}" = "我今天在${applicationName}中学习了多久";
+"How much have I studied today in ${applicationName}" = "今天我在${applicationName}中已经学习了多少";
+"What's my study time today in ${applicationName}" = "我今天在${applicationName}中的学习时间是多少";
+"Today's study time in ${applicationName}" = "${applicationName}今天的学习时间";
+"Study time today in ${applicationName}" = "今天在${applicationName}中的学习时间";
+"My study time today in ${applicationName}" = "我今天的${applicationName}学习时间";
+"How long have I studied today in ${applicationName}" = "今天我在${applicationName}中已经学习了多长时间";
+"How much did I study this week in ${applicationName}" = "我本周在${applicationName}中学习了多少";
+"How long did I study this week in ${applicationName}" = "我本周在${applicationName}中学习了多久";
+"How much have I studied this week in ${applicationName}" = "本周我在${applicationName}中已经学习了多少";
+"What's my study time this week in ${applicationName}" = "我本周在${applicationName}中的学习时间是多少";
+"This week's study time in ${applicationName}" = "${applicationName}本周的学习时间";
+"Study time this week in ${applicationName}" = "本周在${applicationName}中的学习时间";
+"My weekly study time in ${applicationName}" = "我在${applicationName}中的每周学习时间";
+"How long have I studied this week in ${applicationName}" = "本周我在${applicationName}中已经学习了多长时间";

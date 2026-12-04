@@ -147,9 +147,10 @@ def intent_strings(path: Path) -> dict[str, str]:
 # Languages the app declares (so the system offers them in its per-app language setting and the shared UI shows
 # them) whose native texts - widgets, Live Activity, watch, Siri, share extension, Android resources, the main
 # bundle's Localizable.strings - are not translated yet. The native surfaces show English for them (the
-# development region), the WebView UI is fully translated. Simplified Chinese came with studylife 4.16.0 (#704)
-# with web translations only; remove it here once its native texts exist, and every test below then asks for them.
-NATIVE_TEXTS_PENDING = ("zh-Hans",)
+# development region), the WebView UI is fully translated. A newly declared language goes in here until its
+# native texts exist (Simplified Chinese did from studylife 4.16.0 (#704) until its native texts came); remove
+# it once they do, and every test below then asks for them.
+NATIVE_TEXTS_PENDING: tuple[str, ...] = ()
 
 
 def declared_languages(plist: Path) -> list[str]:

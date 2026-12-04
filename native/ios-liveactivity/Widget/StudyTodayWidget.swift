@@ -13,19 +13,20 @@ import WidgetKit
 
 // MARK: - App language
 
-/// The app's 26 languages (UiLanguage.All, CFBundleLocalizations in the app's Info.plist), all of which
+/// The app's 27 languages (UiLanguage.All, CFBundleLocalizations in the app's Info.plist), all of which
 /// Localizable.xcstrings of this extension carries. Anything else shows English, so the widget never
 /// mixes the app's language with the phone's.
 private let widgetLanguages: Set<String> = [
     "en", "de", "fr", "es", "it", "pt", "nl", "da", "sv", "fi", "el", "pl", "cs", "sk", "hu",
-    "ro", "bg", "hr", "sl", "et", "lv", "lt", "mt", "ga", "uk", "ru",
+    "ro", "bg", "hr", "sl", "et", "lv", "lt", "mt", "ga", "uk", "ru", "zh-Hans",
 ]
 
 /// The app's UI language from the snapshot ("en", "de-DE", ...) reduced to what the catalog has;
 /// nil when the snapshot has none (written by an older app): then the system language applies.
 func widgetLanguageCode(_ snapshot: StudySnapshot?) -> String? {
     guard let raw = snapshot?.language, !raw.isEmpty else { return nil }
-    let code = String(raw.prefix(2)).lowercased()
+    // The client's one Chinese table ("zh") is Apple's Simplified Chinese (zh-Hans) here.
+    let code = raw.lowercased().hasPrefix("zh") ? "zh-Hans" : String(raw.prefix(2)).lowercased()
     return widgetLanguages.contains(code) ? code : "en"
 }
 

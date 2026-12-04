@@ -241,7 +241,7 @@ public sealed class NativeAppAuth : INativeAppAuth
         return port;
     }
 
-    /// <summary>Same 26 languages as the app's i18ntext tables, kept here as a small embedded
+    /// <summary>Same 27 languages as the app's i18ntext tables, kept here as a small embedded
     /// dictionary instead of a formal i18n table because this one string is built outside any
     /// Blazor component (see the comment above where this is used).</summary>
     private static readonly Dictionary<string, string> LoopbackDoneTranslations = new()
@@ -272,6 +272,7 @@ public sealed class NativeAppAuth : INativeAppAuth
         ["sl"] = "Končano — to okno lahko zapreš in se vrneš v aplikacijo StudyAtrium.",
         ["sv"] = "Klart — du kan stänga det här fönstret och gå tillbaka till StudyAtrium-appen.",
         ["uk"] = "Готово — можеш закрити це вікно і повернутися до застосунку StudyAtrium.",
+        ["zh"] = "完成 — 你可以关闭此窗口，返回 StudyAtrium 应用。",
     };
 #endif
 }

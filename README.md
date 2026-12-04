@@ -11,7 +11,7 @@
 **StudyAtrium is on the [App Store](https://apps.apple.com/app/id6825451536)** - free for iPhone, iPad and Apple Watch (more apps by the same developer: [developer page](https://apps.apple.com/developer/id6825451538)). The app connects to your own StudyAtrium server; this repository is its source. Building it yourself or installing a TestFlight build is described below.
 
 Native app shell for [StudyAtrium](https://github.com/lukislp/studylife) built on **.NET MAUI Blazor Hybrid**.
-The entire frontend (Razor components, CSS, JS interop, all 26 languages) comes **directly
+The entire frontend (Razor components, CSS, JS interop, all 27 languages) comes **directly
 from the studylife repo via a project reference** — no copy, so the app UI is always
 automatically identical to the web/PWA UI. The app talks to the same REST API as the
 browser client.
@@ -806,7 +806,7 @@ the `case` in `scripts/store-screenshots/capture.sh` and the workflow's `languag
   text is cut after 20,000 characters, at most 20 wait for the app, and an opened `.ics` file
   larger than the calendar page's own 5 MB upload limit is ignored.
   On iOS the share extension (`native/ios-share`) asks the same question itself: an alert with the
-  beginning of the text ("Save as note?", Save / Cancel, English keys with all 26 languages in its
+  beginning of the text ("Save as note?", Save / Cancel, English keys with all 27 languages in its
   own `Localizable.xcstrings`); only Save writes the inbox file.
 - `Services/HealthBridge.cs` — facade over the Swift Apple HealthKit bridge
   (`native/ios-liveactivity/HealthBridge.swift`); backs the studylife repo's
@@ -1521,17 +1521,19 @@ separately from the web UI:
   Xcode target carries the translations: `native/ios-liveactivity/Widget/Localizable.xcstrings`,
   `native/watchos-app/Localizable.xcstrings` and `native/watchos-app/Widgets/Localizable.xcstrings`
   (wired into `native/ios-signing/project.yml`). The home screen widgets (`StudyTodayWidget.swift`)
-  are translated into all 26 languages, with the plural variants each language needs ("1 day", "2 days",
+  are translated into all 27 languages, with the plural variants each language needs ("1 day", "2 days",
   "5 days"); the widget extension declares them in `CFBundleLocalizations` there. The Live Activity (the same
   widget catalog), the Watch app, the watch complications and the Siri answers are translated into all 26
   languages too, and their targets (widget extension, App Intents extension, watch app, watch complications)
-  declare the 26 languages in `CFBundleLocalizations` in `project.yml`. The shared words (Focus, Break,
+  declare the 27 languages in `CFBundleLocalizations` in `project.yml`. The shared words (Focus, Break,
   Today, the streak and the minute and hour abbreviations) are the widgets' wording, so the app, the widgets,
   the Live Activity, the Watch and Siri say the same. The translations are machine-made and not reviewed by
   native speakers. `scripts/apple/test_native_languages.py` checks all of it. Simplified Chinese
-  (`zh-Hans`) is declared everywhere, but its native texts are not translated yet: it is listed in
-  `NATIVE_TEXTS_PENDING` (`scripts/apple/test_localization.py`), the native surfaces show English for
-  it, and the tests ask for its texts once it is removed from that list.
+  (`zh-Hans`) has its native texts like every other language. `NATIVE_TEXTS_PENDING`
+  (`scripts/apple/test_localization.py`) is the empty list a newly declared language goes into until its native
+  texts exist: the native surfaces show English for a language in it, and the tests ask for its texts once it is
+  removed from that list. The widgets map the client's `zh` table to `zh-Hans` (iOS) and to the resource folder
+  `values-b+zh+Hans` (Android).
 - **Siri and Shortcuts answers** (App Intents): the Siri shortcuts' titles and answers are in
   `native/ios-intents/Localizable.xcstrings` (the App Intents extension, which owns all four shortcuts).
   The Live Activity buttons are in the widget catalog and, for the app process that runs them, in
@@ -1540,12 +1542,12 @@ separately from the web UI:
   the number last ("..., in days: 5"). Siri's spoken trigger phrases: English
   is written inline in `StudyLifeAppShortcuts` (`native/ios-intents/StudyLifeAppShortcuts.swift`) with
   several wordings per shortcut (open focus, streak, today, this week); the other languages Siri supports
-  (German, French, Spanish, Italian, Portuguese, Dutch, Danish, Swedish, Finnish, Russian) have
+  (German, French, Spanish, Italian, Portuguese, Dutch, Danish, Swedish, Finnish, Russian, Simplified Chinese) have
   `native/ios-intents/<language>.lproj/AppShortcuts.strings` next to the provider, in the same bundle,
   keyed by the English phrase. Every phrase contains
   the app name (`${applicationName}`) exactly once. The other 15 languages are not on Siri's language list, so
   they have no phrase file (their Siri answers and titles are translated all the same).
-- **Permission prompts, home-screen shortcuts and the calendar file type name**: the 26
+- **Permission prompts, home-screen shortcuts and the calendar file type name**: the 27
   `Platforms/iOS/<language>.lproj/InfoPlist.strings` files.
 - **Push fallback text**: `push.fallback.title` and `push.fallback.body` in every
   `Platforms/iOS/<language>.lproj/Localizable.strings` (English included). They are symbolic keys, not
@@ -1562,21 +1564,21 @@ separately from the web UI:
   app's `Localizable.strings` equals the extension catalogs, that no German text is left in the views and
   that both push fallback keys and the four phase keys exist in every declared language, with the three
   positional specifiers in the phase bodies.
-  `scripts/apple/test_widget_languages.py` checks that every widget text exists in all 26 languages on
+  `scripts/apple/test_widget_languages.py` checks that every widget text exists in all 27 languages on
   both platforms (iOS catalog and Android resources), with the plural variants each language needs and
   the same placeholders. `scripts/apple/test_native_languages.py` does the same for the share extension, the
   watch, Siri and the Live Activity, and for the two Spotlight texts of the app's `Localizable.strings`
   (`spotlight.note.untitled`, `spotlight.course.description`, read by `SpotlightIndexer.cs`).
   `scripts/apple/test_android_languages.py` checks `Platforms/Android/Resources/values*/strings.xml`: the app
   shortcuts (`xml/shortcuts.xml`), the focus timer notification (`AndroidTimerNotification.cs`) and the
-  notification channels (`NativeBridge.cs`) exist in all 26 languages with the same names and placeholders, the
+  notification channels (`NativeBridge.cs`) exist in all 27 languages with the same names and placeholders, the
   shortcut labels fit a launcher, the C# code keeps no text of its own, and the notification uses the words of
   the Live Activity catalog.
 
 The notifications the shell raises itself (stand-up nudge, streak milestone) use the
 `NativeNotificationText` table of the Client project. The Android home screen widget
 (`Platforms/Android/StudyTodayWidgetProvider.cs`) takes its texts from
-`Platforms/Android/Resources/values*/widget_strings.xml` (all 26 languages, plurals included) and shows
+`Platforms/Android/Resources/values*/widget_strings.xml` (all 27 languages, plurals included) and shows
 the app's language from the snapshot, like the iOS widgets. The widget translations are machine
 translations, kept to the wording of the app's own `i18ntext` tables. To add a language, add its
 translation to each catalog entry (Xcode: open the catalog and add the language), a `widget_strings.xml`

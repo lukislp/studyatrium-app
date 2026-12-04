@@ -153,6 +153,12 @@
             "state": "translated",
             "value": "%lld год %lld хв"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 小时 %lld 分钟"
+          }
         }
       }
     },
@@ -307,6 +313,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld хв"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 分钟"
           }
         }
       }
@@ -463,6 +475,12 @@
             "state": "translated",
             "value": "Запитати про серію навчання"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查询连续学习天数"
+          }
         }
       }
     },
@@ -617,6 +635,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Запитати про сьогоднішній час навчання"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查询今天的学习时间"
           }
         }
       }
@@ -773,6 +797,12 @@
             "state": "translated",
             "value": "Запитати про тижневий час навчання"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查询本周的学习时间"
+          }
         }
       }
     },
@@ -927,6 +957,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Зараз не вдалося отримати твої дані. Відкрий StudyAtrium один раз, і вони оновляться."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暂时无法获取你的数据。打开一次 StudyAtrium，数据就会更新。"
           }
         }
       }
@@ -1083,6 +1119,12 @@
             "state": "translated",
             "value": "Відкрий StudyAtrium, щоб запустити таймер фокусу."
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请打开 StudyAtrium 来开始专注计时。"
+          }
         }
       }
     },
@@ -1237,6 +1279,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Відкрити таймер фокусу"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开专注计时"
           }
         }
       }
@@ -1393,6 +1441,12 @@
             "state": "translated",
             "value": "Відкриваю таймер фокусу в StudyAtrium."
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在 StudyAtrium 中打开专注计时。"
+          }
         }
       }
     },
@@ -1547,6 +1601,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Відкриває сторінку фокусу в StudyAtrium."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开 StudyAtrium 的专注页面。"
           }
         }
       }
@@ -1703,6 +1763,12 @@
             "state": "translated",
             "value": "Розповідає, скільки ти навчався в StudyAtrium цього тижня."
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "告诉你本周在 StudyAtrium 中学习了多久。"
+          }
         }
       }
     },
@@ -1857,6 +1923,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Розповідає, скільки ти навчався в StudyAtrium сьогодні."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "告诉你今天在 StudyAtrium 中学习了多久。"
           }
         }
       }
@@ -2013,6 +2085,12 @@
             "state": "translated",
             "value": "Розповідає твою поточну серію навчання в StudyAtrium."
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "告诉你在 StudyAtrium 中当前的连续学习天数。"
+          }
         }
       }
     },
@@ -2167,6 +2245,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Зараз у тебе немає серії навчання в StudyAtrium."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你目前在 StudyAtrium 中没有连续学习记录。"
           }
         }
       }
@@ -2323,6 +2407,12 @@
             "state": "translated",
             "value": "Цього тижня ти ще не навчався в StudyAtrium."
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你本周还没有在 StudyAtrium 中学习。"
+          }
         }
       }
     },
@@ -2477,6 +2567,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Сьогодні ти ще не навчався в StudyAtrium."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你今天还没有在 StudyAtrium 中学习。"
           }
         }
       }
@@ -2633,6 +2729,12 @@
             "state": "translated",
             "value": "Цього тижня ти навчався в StudyAtrium: %@."
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你本周在 StudyAtrium 中学习了 %@。"
+          }
         }
       }
     },
@@ -2787,6 +2889,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Сьогодні ти навчався в StudyAtrium: %@."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你今天在 StudyAtrium 中学习了 %@。"
           }
         }
       }
@@ -2943,6 +3051,12 @@
             "state": "translated",
             "value": "Твоя серія навчання в StudyAtrium, у днях: %lld."
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你在 StudyAtrium 中已连续学习 %lld 天。"
+          }
         }
       }
     },
@@ -3097,6 +3211,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Твоя серія навчання в StudyAtrium — 1 день."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你在 StudyAtrium 中已连续学习 1 天。"
           }
         }
       }

@@ -1,8 +1,8 @@
-"""Tests that the home screen widgets speak all 26 app languages - run with
+"""Tests that the home screen widgets speak all 27 app languages - run with
 `python3 -m unittest discover -s scripts/apple`.
 
 Both widgets show the app's language (the snapshot's `language`), and every text they show has a
-translation in each of the app's 26 languages:
+translation in each of the app's 27 languages:
 
 * iOS: the keys of `StudyTodayWidget.swift` in `native/ios-liveactivity/Widget/Localizable.xcstrings`,
   with the plural variants the language needs ("1 day", "2 days", "5 days"),
@@ -39,6 +39,7 @@ PLURALS = {
     "lv": {"zero", "one", "other"},
     "mt": {"one", "two", "few", "many", "other"},
     "ga": {"one", "two", "few", "many", "other"},
+    "zh-Hans": {"other"},
 }
 
 # The widget texts that take a count and so need the plural variants of each language.
@@ -50,6 +51,12 @@ VIEW_LITERAL = re.compile(
     r"(?:\bText\(|String\(localized: |configurationDisplayName\(|\.description\()" + loc.SWIFT_LITERAL
 )
 BRACES = re.compile(r"\{\d(?::\d+)?\}")
+
+
+def android_values_folder(code: str) -> str:
+    """The Android resource folder of a language: `values-<code>`, Simplified Chinese being the script-tagged
+    `values-b+zh+Hans` (the BCP 47 form of the `zh-Hans` the locales_config.xml declares)."""
+    return "values-b+" + code.replace("-", "+") if "-" in code else f"values-{code}"
 
 
 def app_languages() -> list[str]:
@@ -89,9 +96,9 @@ def catalog_key(catalog: dict, key: str) -> str:
 class IosWidgetCatalogTests(unittest.TestCase):
     catalog = loc.load_catalog(loc.WIDGETS)
 
-    def test_the_app_has_27_languages_26_with_native_texts(self):
+    def test_the_app_has_27_languages_all_with_native_texts(self):
         self.assertEqual(27, len(app_languages()))
-        self.assertEqual(26, len(native_text_languages()))
+        self.assertEqual(27, len(native_text_languages()))
         self.assertEqual(set(PLURALS), set(native_text_languages()))
 
     def test_the_widget_uses_texts_from_the_catalog(self):
@@ -159,7 +166,7 @@ class IosWidgetCatalogTests(unittest.TestCase):
         text = WIDGET_SOURCE.read_text(encoding="utf-8")
         block = re.search(r"widgetLanguages: Set<String> = \[(.*?)\]", text, re.S).group(1)
         # A language with pending native texts is not in the set: the widget shows English for it.
-        self.assertEqual(set(native_text_languages()), set(re.findall(r'"([a-z]{2})"', block)))
+        self.assertEqual(set(native_text_languages()), set(re.findall(r'"([A-Za-z-]+)"', block)))
 
 
 class AndroidWidgetStringsTests(unittest.TestCase):
@@ -172,7 +179,7 @@ class AndroidWidgetStringsTests(unittest.TestCase):
         return strings, plurals
 
     def folders(self):
-        return {"en": "values", **{code: f"values-{code}" for code in native_text_languages() if code != "en"}}
+        return {"en": "values", **{code: android_values_folder(code) for code in native_text_languages() if code != "en"}}
 
     def test_there_is_one_resource_folder_per_app_language(self):
         for language, folder in self.folders().items():

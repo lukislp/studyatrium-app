@@ -633,6 +633,18 @@
               }
             }
           }
+        },
+        "zh-Hans": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "连续 %lld 天"
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -787,6 +799,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Перерва"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "休息"
           }
         }
       }
@@ -943,6 +961,12 @@
             "state": "translated",
             "value": "Фокус"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "专注"
+          }
         }
       }
     },
@@ -1097,6 +1121,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Фокус триває"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "专注进行中"
           }
         }
       }
@@ -1253,6 +1283,12 @@
             "state": "translated",
             "value": "Прогрес навчання на циферблаті."
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在表盘上查看学习进度。"
+          }
         }
       }
     },
@@ -1407,6 +1443,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Сьогодні %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今天 %@"
           }
         }
       }
@@ -1563,6 +1605,12 @@
             "state": "translated",
             "value": "закінчується через "
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还剩 "
+          }
         }
       }
     },
@@ -1717,6 +1765,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "сьогодні"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今天"
           }
         }
       }
