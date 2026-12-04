@@ -871,7 +871,7 @@ and this week's study time. All four belong to the App Intents extension `app.st
 
 | Shortcut | Intent (`native/ios-intents`) | What it needs | iOS |
 | --- | --- | --- | --- |
-| Open focus timer | `StudyLifeOpenFocusShortcutIntent` (`OpenFocusShortcutIntent.swift`) | iOS 18 and later: opens `studylife://shortcut/focus` through `OpenURLIntent`; `AppDelegate.OpenUrl` routes it to `/focus` like the widget's focus link. Before iOS 18: Siri only says to open the app | 16.2 and later (the page itself from 18) |
+| Open focus timer | `StudyLifeOpenFocusShortcutIntent` (`OpenFocusShortcutIntent.swift`) | iOS 18 and later: hands over to `StudyLifeOpenFocusInAppIntent` (`native/shared/Sources/OpenInAppIntents`), which the system runs in the app with the app in the foreground; it passes `focus` to .NET, `AppNavigationRequest` routes it to `/focus`. The timer does not start. Before iOS 18: Siri only says to open the app | 16.2 and later (the page itself from 18) |
 | Streak, today, this week | `StudyLifeStreakQueryIntent`, `StudyLifeTodayQueryIntent`, `StudyLifeWeekQueryIntent` (`StudyStatsQueryIntents.swift`) | read-only answers from the study snapshot in the App Group; no .NET | 16.2 and later |
 
 - **Why the extension owns them.** When Siri runs an App Shortcut while the app is not running, iOS
@@ -892,14 +892,30 @@ and this week's study time. All four belong to the App Intents extension `app.st
   `native/ios-intents`, which `project.yml` compiles into `StudyLifeIntentsShell` as a whole folder.
   None of them is in the app: `native/ios-liveactivity/build.sh` and the `appintentsmetadataprocessor`
   file list in `scripts/build-ios-ipa.sh` hold only the Live Activity buttons (`TimerControlIntent.swift`,
-  which run in the app). The app's former `StudyLifeOpenFocusIntent` (`openAppWhenRun`, which an
-  extension may not use) and its .NET hand-over are gone; Siri was its only caller.
+  which run in the app) and the hand-over intent below. The app's former `StudyLifeOpenFocusIntent`
+  (an App Shortcut of the app) is gone.
+- **Open focus timer: the hand-over to the app.** An extension cannot open its app: `openAppWhenRun`
+  fails there, and `OpenURLIntent` opens universal links, which a self-hosted app does not have. With
+  `OpenURLIntent(studylife://shortcut/focus)` Siri failed with "The provided URL scheme studylife is
+  unsupported, launch is prohibited" (device test round 21, iOS 27, app 1.17.0). So the shortcut returns
+  `.result(opensIntent: StudyLifeOpenFocusInAppIntent(), dialog:)`. That intent
+  (`native/shared/Sources/OpenInAppIntents/OpenInAppIntents.swift`, `openAppWhenRun`, not discoverable, not
+  an App Shortcut) is compiled into both the extension (`project.yml`) and the app (`build.sh`, and the
+  `appintentsmetadataprocessor` list in `build-ios-ipa.sh`), Apple's pattern for an intent that opens the
+  app from an extension (as for control widgets); the extension only constructs it, the system runs it in
+  the app, cold start included. Its `perform()` hands the destination `focus` to `StudyLifeNavigationHub`,
+  which keeps it until .NET registers (`slla_set_navigation_handler`, `Services/NativeNavigation.cs`, from
+  `AppDelegate.FinishedLaunching`); `DeepLinkService` keeps the route until Blazor is ready. Which route a
+  destination leads to is decided in one place for Siri, widget links, quick actions and Android launcher
+  shortcuts: `src/StudyLife.App.Core/AppNavigationRequest.cs` (unit-tested). The hub's buffering is tested
+  with `swift test --package-path native/shared`; `intents_bundle.py --hand-over` checks on the assembled
+  bundle that both declare the intent. The three queries are not affected: they still answer from the
+  extension without the app.
 - **Open focus timer: why `perform()` declares `OpensIntent`.** `perform()` returns
   `some IntentResult & ProvidesDialog & OpensIntent`. With `ProvidesDialog` alone the system speaks the
   dialog and silently ignores the intent passed to `.result(opensIntent:dialog:)`: "Open focus"
   answered and the app stayed closed (device test 2026-12-02, iOS 27).
-- **Open focus timer on older systems.** `OpenURLIntent` exists from iOS 18 on, and the SDK has no
-  `.result(opensIntent:dialog:)` below iOS 18.2 (`.result(opensIntent:)` without a dialog exists, but
+- **Open focus timer on older systems.** The SDK has no `.result(opensIntent:dialog:)` below iOS 18.2 (`.result(opensIntent:)` without a dialog exists, but
   its result is no `ProvidesDialog`; CI 2026-12-02: "only available in iOS 18.2 or newer"). The provider
   list stays static (an `if #available` in it does not build with this SDK and is reported to crash or
   lose phrases), so the shortcut is registered everywhere and the intent checks the version itself
@@ -941,6 +957,8 @@ and this week's study time. All four belong to the App Intents extension `app.st
 - **Checking it on a device.** Open the app once, swipe it away, ask Siri "Wie ist meine Lernserie in
   StudyAtrium". In Console (device selected), `linkd` must launch `extension<app.studylife.mobile.intents>`
   without "couldn't find the AppShortcutsProvider", and `runningboardd` must not launch `app.studylife.mobile`.
+  Then swipe it away again and say "Öffne Fokus in StudyAtrium": the app must open on the focus page with the
+  timer not running (and again with the app in the background).
 
 ### Push relay adapters
 

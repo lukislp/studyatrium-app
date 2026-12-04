@@ -115,6 +115,7 @@ manifest = "src/StudyLife.App/Platforms/iOS/Resources/PrivacyInfo.xcprivacy"
 baseline = true
 sources = [
   "src/StudyLife.App/**/*.cs", "src/StudyLife.App.Core/**/*.cs", "native/ios-liveactivity/*.swift",
+  "native/shared/Sources/OpenInAppIntents/*.swift",
 ]
 exclude = [
   "**/obj/**", "**/bin/**", "src/StudyLife.App/Platforms/Android/**", "src/StudyLife.App/Platforms/Windows/**",

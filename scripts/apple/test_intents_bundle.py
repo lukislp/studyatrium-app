@@ -22,10 +22,18 @@ QUERIES = ("StudyLifeStreakQueryIntent", "StudyLifeTodayQueryIntent", "StudyLife
 FOCUS = "StudyLifeOpenFocusShortcutIntent"
 SHORTCUTS = (FOCUS,) + QUERIES
 LIVE_ACTIVITY = ("StudyLifeTimerToggleIntent", "StudyLifeTimerResetIntent")
+# "Open focus timer" hands over to this intent; the system runs it in the app (openAppWhenRun).
+HAND_OVER = "StudyLifeOpenFocusInAppIntent"
 EXTENSION = "StudyLifeIntentsShell.appex"
 
 
-def write_bundle(path: Path, info: dict, actions: tuple[str, ...] = (), shortcuts: tuple[str, ...] | None = None):
+def write_bundle(
+    path: Path,
+    info: dict,
+    actions: tuple[str, ...] = (),
+    shortcuts: tuple[str, ...] | None = None,
+    opens_app: dict[str, bool] | None = None,
+):
     path.mkdir(parents=True)
     with (path / "Info.plist").open("wb") as f:
         plistlib.dump(info, f, fmt=plistlib.FMT_BINARY)
@@ -33,7 +41,11 @@ def write_bundle(path: Path, info: dict, actions: tuple[str, ...] = (), shortcut
         metadata = path / "Metadata.appintents"
         metadata.mkdir()
         data = {
-            "actions": {a: {"identifier": a, "fullyQualifiedTypeName": f"{path.stem}.{a}"} for a in actions},
+            "actions": {
+                a: {"identifier": a, "fullyQualifiedTypeName": f"{path.stem}.{a}"}
+                | ({"openAppWhenRun": opens_app[a]} if opens_app and a in opens_app else {})
+                for a in actions
+            },
             "autoShortcuts": [{"actionIdentifier": a} for a in (shortcuts or ())],
         }
         (metadata / "extract.actionsdata").write_text(json.dumps(data), encoding="utf-8")
@@ -46,15 +58,15 @@ class BundleFixture(unittest.TestCase):
         self.app = Path(self.tmp.name) / "StudyLife.App.app"
         self.extension = self.app / "Extensions" / EXTENSION
 
-    def make_app(self, actions=LIVE_ACTIVITY, shortcuts=()):
-        write_bundle(self.app, {"CFBundlePackageType": "APPL"}, actions, shortcuts)
+    def make_app(self, actions=LIVE_ACTIVITY, shortcuts=(), opens_app=None):
+        write_bundle(self.app, {"CFBundlePackageType": "APPL"}, actions, shortcuts, opens_app)
         write_bundle(self.app / "PlugIns" / "StudyLifeWidgetsShell.appex", {"CFBundlePackageType": "XPC!"}, LIVE_ACTIVITY, ())
 
-    def add_extension(self, info=None, actions=SHORTCUTS, shortcuts=SHORTCUTS):
-        write_bundle(self.extension, {"CFBundlePackageType": "XPC!"} if info is None else info, actions, shortcuts)
+    def add_extension(self, info=None, actions=SHORTCUTS, shortcuts=SHORTCUTS, opens_app=None):
+        write_bundle(self.extension, {"CFBundlePackageType": "XPC!"} if info is None else info, actions, shortcuts, opens_app)
 
-    def problems(self, expected=None):
-        return intents_bundle.routing_problems(self.app, self.extension, expected)
+    def problems(self, expected=None, hand_over=None):
+        return intents_bundle.routing_problems(self.app, self.extension, expected, hand_over)
 
 
 class PackageTypeTests(BundleFixture):
@@ -157,6 +169,70 @@ class OwnershipTests(BundleFixture):
             intents_bundle.check(self.app, EXTENSION)
 
 
+class HandOverTests(BundleFixture):
+    """The extension's "Open focus timer" returns HAND_OVER through .result(opensIntent:); the system runs it
+    in the app. Device test round 21: OpenURLIntent(studylife://shortcut/focus) failed with "The provided URL
+    scheme studylife is unsupported, launch is prohibited"."""
+
+    def test_declared_by_both_and_opening_the_app_passes(self):
+        self.make_app(actions=LIVE_ACTIVITY + (HAND_OVER,), opens_app={HAND_OVER: True})
+        self.add_extension(actions=SHORTCUTS + (HAND_OVER,), opens_app={HAND_OVER: True})
+        self.assertEqual(self.problems(list(SHORTCUTS), [HAND_OVER]), [])
+        intents_bundle.check(self.app, EXTENSION, list(SHORTCUTS), [HAND_OVER])
+
+    def test_metadata_without_the_flag_passes(self):
+        # Not every metadata format names openAppWhenRun; only an explicit false fails.
+        self.make_app(actions=LIVE_ACTIVITY + (HAND_OVER,))
+        self.add_extension(actions=SHORTCUTS + (HAND_OVER,))
+        self.assertEqual(self.problems(list(SHORTCUTS), [HAND_OVER]), [])
+
+    def test_without_the_hand_over_option_it_is_a_double_declaration(self):
+        self.make_app(actions=LIVE_ACTIVITY + (HAND_OVER,))
+        self.add_extension(actions=SHORTCUTS + (HAND_OVER,))
+        self.assertEqual(self.problems(), [f"StudyLife.App.app and {EXTENSION} both declare {HAND_OVER} - one owner per intent"])
+
+    def test_the_hand_over_allows_no_other_double_declaration(self):
+        self.make_app(actions=LIVE_ACTIVITY + (HAND_OVER, QUERIES[0]))
+        self.add_extension(actions=SHORTCUTS + (HAND_OVER,))
+        self.assertEqual(
+            self.problems(hand_over=[HAND_OVER]),
+            [f"StudyLife.App.app and {EXTENSION} both declare {QUERIES[0]} - one owner per intent"],
+        )
+
+    def test_missing_in_the_app_fails(self):
+        # Nothing for the system to run in the app: the shortcut would answer and the app stay closed.
+        self.make_app()
+        self.add_extension(actions=SHORTCUTS + (HAND_OVER,))
+        self.assertEqual(
+            self.problems(hand_over=[HAND_OVER]),
+            [f"StudyLife.App.app does not declare the hand-over intent {HAND_OVER} - the system has nothing to run in the app"],
+        )
+
+    def test_missing_in_the_extension_fails(self):
+        self.make_app(actions=LIVE_ACTIVITY + (HAND_OVER,))
+        self.add_extension()
+        self.assertEqual(
+            self.problems(hand_over=[HAND_OVER]),
+            [f"{EXTENSION} does not declare the hand-over intent {HAND_OVER} - its shortcut cannot return it"],
+        )
+
+    def test_not_opening_the_app_fails(self):
+        self.make_app(actions=LIVE_ACTIVITY + (HAND_OVER,), opens_app={HAND_OVER: False})
+        self.add_extension(actions=SHORTCUTS + (HAND_OVER,), opens_app={HAND_OVER: True})
+        self.assertEqual(
+            self.problems(hand_over=[HAND_OVER]),
+            [f"StudyLife.App.app declares the hand-over intent {HAND_OVER} with openAppWhenRun false"],
+        )
+
+    def test_the_hand_over_is_no_app_shortcut(self):
+        self.make_app(actions=LIVE_ACTIVITY + (HAND_OVER,))
+        self.add_extension(actions=SHORTCUTS + (HAND_OVER,), shortcuts=SHORTCUTS + (HAND_OVER,))
+        self.assertIn(
+            f"the hand-over intent {HAND_OVER} is an App Shortcut itself - Siri would run it in {EXTENSION}",
+            self.problems(hand_over=[HAND_OVER]),
+        )
+
+
 class CommandLineTests(BundleFixture):
     def setUp(self):
         super().setUp()
@@ -177,6 +253,17 @@ class CommandLineTests(BundleFixture):
             args += ["--shortcut", name]
         self.assertEqual(intents_bundle.main(args), 0)
         self.assertEqual(intents_bundle.main(args[:-2]), 1)
+
+    def test_hand_over_from_the_command_line(self):
+        # The release call: release-ios.sh passes --hand-over StudyLifeOpenFocusInAppIntent.
+        tmp = Path(self.tmp.name) / "second"
+        self.app = tmp / "StudyLife.App.app"
+        self.extension = self.app / "Extensions" / EXTENSION
+        self.make_app(actions=LIVE_ACTIVITY + (HAND_OVER,))
+        self.add_extension(actions=SHORTCUTS + (HAND_OVER,))
+        args = ["check", str(self.app), "--extension", EXTENSION]
+        self.assertEqual(intents_bundle.main(args), 1)
+        self.assertEqual(intents_bundle.main(args + ["--hand-over", HAND_OVER]), 0)
 
 
 if __name__ == "__main__":

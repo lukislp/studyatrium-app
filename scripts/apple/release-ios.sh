@@ -139,13 +139,15 @@ cp -R "$SHELL_APP/Watch" "$APP/Watch"
 # With the app closed, iOS launches the App Intents extension for an App Shortcut and asks it for its
 # shortcuts. So iOS must register it as an extension (CFBundlePackageType XPC!, missing in 1.14.0),
 # the extension must own all four shortcuts and their intents, and the app must declare none of them.
-# Checked on the assembled bundle, where both metadata sets meet.
+# "Open focus timer" hands over to StudyLifeOpenFocusInAppIntent, which both must declare: the system
+# runs it in the app (openAppWhenRun). Checked on the assembled bundle, where both metadata sets meet.
 if [ -n "$(find "$APP" -maxdepth 2 -name AppShortcuts.strings)" ]; then
   fail "the app bundle carries AppShortcuts.strings - the phrases belong to the App Intents extension"
 fi
 python3 "$ROOT/scripts/apple/intents_bundle.py" check "$APP" --extension StudyLifeIntentsShell.appex \
   --shortcut StudyLifeOpenFocusShortcutIntent --shortcut StudyLifeStreakQueryIntent \
   --shortcut StudyLifeTodayQueryIntent --shortcut StudyLifeWeekQueryIntent \
+  --hand-over StudyLifeOpenFocusInAppIntent \
   || fail "Siri could not run the App Shortcuts with the app closed (see the error above)"
 
 # The privacy manifest and the localised purpose strings must have reached the app bundle

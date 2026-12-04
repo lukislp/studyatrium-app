@@ -26,6 +26,12 @@ LIVE_ACTIVITY_INTENTS = NATIVE / "ios-liveactivity" / "TimerControlIntent.swift"
 SNAPSHOT_READER = NATIVE / "shared" / "Sources" / "StudySnapshot" / "StudySnapshotStore.swift"
 SNAPSHOT_SOURCE = "../shared/Sources/StudySnapshot/StudySnapshotStore.swift"
 SNAPSHOT_CONTRACT = ROOT / "src" / "StudyLife.App.Core" / "StudySnapshotContract.cs"
+OPEN_IN_APP_FILE = NATIVE / "shared" / "Sources" / "OpenInAppIntents" / "OpenInAppIntents.swift"
+OPEN_IN_APP_SOURCE = "../shared/Sources/OpenInAppIntents/OpenInAppIntents.swift"
+NAVIGATION_REQUEST = ROOT / "src" / "StudyLife.App.Core" / "AppNavigationRequest.cs"
+NATIVE_NAVIGATION = ROOT / "src" / "StudyLife.App" / "Services" / "NativeNavigation.cs"
+APP_DELEGATE = ROOT / "src" / "StudyLife.App" / "Platforms" / "iOS" / "AppDelegate.cs"
+BRIDGE = NATIVE / "ios-liveactivity" / "LiveActivityBridge.swift"
 
 BUNDLE_ID = "app.studylife.mobile.intents"
 APP_GROUP = "group.app.studylife.mobile"
@@ -33,6 +39,8 @@ SECRET = "APPLE_PROFILE_IOS_INTENTS_BASE64"
 QUERY_INTENTS = ("StudyLifeStreakQueryIntent", "StudyLifeTodayQueryIntent", "StudyLifeWeekQueryIntent")
 FOCUS_INTENT = "StudyLifeOpenFocusShortcutIntent"
 SHORTCUT_INTENTS = (FOCUS_INTENT,) + QUERY_INTENTS
+# The intent "Open focus timer" hands over to: declared by the app and the extension, run in the app.
+HAND_OVER_INTENT = "StudyLifeOpenFocusInAppIntent"
 
 
 def read(path: Path) -> str:
@@ -96,10 +104,11 @@ class ExtensionTargetTests(unittest.TestCase):
         app = self.all["StudyLifeShell"]
         self.assertRegex(app, r"- target: StudyLifeIntentsShell\n\s+embed: true\n")
 
-    def test_compiles_its_folder_and_the_shared_snapshot_reader(self):
+    def test_compiles_its_folder_the_shared_snapshot_reader_and_the_hand_over_intent(self):
         # The whole folder: provider, intents, catalog and the <lang>.lproj phrase files, so a new file
-        # there cannot be forgotten in the extension.
-        self.assertEqual(sorted(sources(self.block)), sorted(["../ios-intents", SNAPSHOT_SOURCE]))
+        # there cannot be forgotten in the extension. Plus the snapshot reader it shares with the widgets
+        # and the intent "Open focus timer" hands over to, which it shares with the app.
+        self.assertEqual(sorted(sources(self.block)), sorted(["../ios-intents", SNAPSHOT_SOURCE, OPEN_IN_APP_SOURCE]))
 
     def test_the_widgets_read_the_snapshot_with_the_same_file(self):
         self.assertIn(SNAPSHOT_SOURCE, sources(self.all["StudyLifeWidgetsShell"]))
@@ -136,18 +145,28 @@ class IntentPlacementTests(unittest.TestCase):
         code = swift_without_comments(FOCUS_FILE)
         self.assertIn("func perform() async throws -> some IntentResult & ProvidesDialog & OpensIntent {", code)
 
-    def test_open_focus_opens_the_app_through_its_url_on_ios_18(self):
+    def test_open_focus_hands_over_to_the_app_on_ios_18(self):
         code = swift_without_comments(FOCUS_FILE)
         # Registered on every system: the intent itself is not limited to iOS 18.
         self.assertIn(f"public struct {FOCUS_INTENT}: AppIntent {{", code)
         self.assertNotRegex(code, rf"@available\([^)]*\)\s*public struct {FOCUS_INTENT}")
-        self.assertIn('URL(string: "studylife://shortcut/focus")!', read(FOCUS_FILE))
         self.assertRegex(
             code,
-            r"if #available\(iOS 18\.0, \*\) \{\s*return \.result\(\s*opensIntent: OpenURLIntent\(Self\.focusURL\),",
+            rf"if #available\(iOS 18\.0, \*\) \{{\s*return \.result\(\s*opensIntent: {HAND_OVER_INTENT}\(\),",
         )
+        # The extension itself never opens the app: openAppWhenRun fails in an extension.
         self.assertNotIn("openAppWhenRun", code)
         self.assertNotIn("StudyLifeTimerIntentHub", code)
+
+    def test_open_focus_does_not_open_the_custom_scheme(self):
+        # Device test round 21 (iOS 27, app 1.17.0): OpenURLIntent(studylife://shortcut/focus) failed with
+        # "The provided URL scheme studylife is unsupported, launch is prohibited". OpenURLIntent opens
+        # universal links, which a self-hosted app does not have.
+        for path in (FOCUS_FILE, OPEN_IN_APP_FILE):
+            code = swift_without_comments(path)
+            with self.subTest(path=path.name):
+                self.assertNotIn("OpenURLIntent", code)
+                self.assertNotIn("studylife://", code)
 
     def test_open_focus_answers_with_a_hint_before_ios_18(self):
         # `.result(opensIntent:dialog:)` is only available from iOS 18.2 (CI 2026-12-02), so the old systems
@@ -162,10 +181,10 @@ class IntentPlacementTests(unittest.TestCase):
         # The only `.result(opensIntent:dialog:)` call is the iOS 18 one.
         self.assertEqual(1, code.count(".result("))
 
-    def test_the_app_routes_the_focus_url(self):
-        delegate = read(ROOT / "src" / "StudyLife.App" / "Platforms" / "iOS" / "AppDelegate.cs")
-        self.assertIn('string.Equals(url.Host, "shortcut"', delegate)
-        self.assertIn('"/focus" => "/focus"', delegate)
+    def test_the_widget_focus_link_still_routes_through_the_core(self):
+        # The widget's focus button (widgetURL) keeps the custom scheme: widget links may open it.
+        delegate = read(APP_DELEGATE)
+        self.assertIn("AppNavigationRequest.FromShortcutUri(url.Scheme, url.Host, url.Path)", delegate)
         self.assertIn("<string>studylife</string>", read(ROOT / "src" / "StudyLife.App" / "Platforms" / "iOS" / "Info.plist"))
 
     def test_exactly_one_provider_and_only_in_the_extension(self):
@@ -217,12 +236,78 @@ class IntentPlacementTests(unittest.TestCase):
             self.assertNotIn("StudyLifeAppShortcuts.swift", code)
             self.assertNotIn("StudyStatsQueryIntents.swift", code)
             self.assertIn("TimerControlIntent.swift", code)
+            # ... and the hand-over intent, so the app declares it and the system can run it there.
+            self.assertIn("OpenInAppIntents.swift", code)
         self.assertNotIn("AppShortcutsProvider", swift_without_comments(LIVE_ACTIVITY_INTENTS))
 
     def test_the_phrase_files_are_not_bundled_into_the_app(self):
         project = read(ROOT / "src" / "StudyLife.App" / "StudyLife.App.csproj")
         self.assertNotRegex(project, r'<BundleResource [^>]*AppShortcuts\.strings')
         self.assertEqual([], list((ROOT / "src" / "StudyLife.App").rglob("AppShortcuts.strings")))
+
+
+class HandOverTests(unittest.TestCase):
+    """"Open focus timer" with the app swiped away: the extension returns StudyLifeOpenFocusInAppIntent through
+    .result(opensIntent:), the system runs it in the app (openAppWhenRun, foreground, cold start included), and
+    its destination reaches DeepLinkService through the Swift bridge. The hub's buffering is tested with
+    `swift test --package-path native/shared` (OpenInAppIntentsTests), the routes in the C# core tests."""
+
+    def test_the_intent_opens_the_app_and_hands_over_the_focus_page(self):
+        code = swift_without_comments(OPEN_IN_APP_FILE)
+        self.assertIn(f"public struct {HAND_OVER_INTENT}: AppIntent {{", code)
+        self.assertIn("public static var openAppWhenRun: Bool = true", code)
+        # Not a Shortcuts action of its own; only the extension's shortcut hands over to it.
+        self.assertIn("public static var isDiscoverable: Bool = false", code)
+        self.assertIn('static let destination = "focus"', code)
+        self.assertRegex(code, r"@MainActor\s+public func perform\(\) async throws -> some IntentResult \{\s*"
+                         r"StudyLifeNavigationHub\.request\(Self\.destination\)")
+
+    def test_it_is_no_app_shortcut(self):
+        # Siri must run the shortcut in the extension (app closed); the hand-over is only its result.
+        self.assertNotIn(HAND_OVER_INTENT, read(SHORTCUTS_FILE))
+        self.assertNotIn("AppShortcutsProvider", swift_without_comments(OPEN_IN_APP_FILE))
+
+    def test_the_app_and_the_extension_compile_the_same_file(self):
+        self.assertIn(OPEN_IN_APP_SOURCE, sources(targets()["StudyLifeIntentsShell"]))
+        for name, block in targets().items():
+            if name != "StudyLifeIntentsShell" and "\n    sources:\n" in block:
+                with self.subTest(target=name):
+                    self.assertNotIn(OPEN_IN_APP_SOURCE, sources(block))
+        build = read(NATIVE / "ios-liveactivity" / "build.sh")
+        self.assertIn('OPEN_IN_APP="$(cd ../shared/Sources/OpenInAppIntents && pwd)/OpenInAppIntents.swift"', build)
+        self.assertIn('"$OPEN_IN_APP"', build)
+        ipa = read(ROOT / "scripts" / "build-ios-ipa.sh")
+        self.assertIn('OPEN_IN_APP_DIR="$(cd ../../native/shared/Sources/OpenInAppIntents && pwd)"', ipa)
+        self.assertIn('"$OPEN_IN_APP_DIR/OpenInAppIntents.swift"', ipa)
+
+    def test_one_declaration_of_the_intent(self):
+        declared = [p for p in NATIVE.rglob("*.swift") if re.search(rf"struct {HAND_OVER_INTENT}\b", swift_without_comments(p))]
+        self.assertEqual(declared, [OPEN_IN_APP_FILE])
+
+    def test_the_bridge_and_dotnet_agree_on_the_callback(self):
+        bridge = swift_without_comments(BRIDGE)
+        self.assertIn('@_cdecl("slla_set_navigation_handler")', bridge)
+        self.assertIn("StudyLifeNavigationHub.register(handler)", bridge)
+        native = read(NATIVE_NAVIGATION)
+        self.assertIn("slla_set_navigation_handler(delegate* unmanaged<byte*, void> handler);", native)
+        self.assertIn("AppNavigationRequest.FromDestination(name)", native)
+        # Registered as soon as the app has launched, before Blazor: DeepLinkService buffers until it is ready.
+        self.assertIn("NativeNavigation.Register(deepLinks);", read(APP_DELEGATE))
+
+    def test_swift_and_the_core_name_the_same_destination(self):
+        destination = re.search(r'static let destination = "(\w+)"', read(OPEN_IN_APP_FILE)).group(1)
+        core = read(NAVIGATION_REQUEST)
+        self.assertIn(f'public const string Focus = "{destination}";', core)
+        self.assertIn('[Focus] = "/focus",', core)
+
+    def test_the_release_checks_the_hand_over(self):
+        script = read(ROOT / "scripts" / "apple" / "release-ios.sh")
+        self.assertIn(f"--hand-over {HAND_OVER_INTENT}", script)
+
+    def test_the_swift_tests_cover_it(self):
+        package = read(NATIVE / "shared" / "Package.swift")
+        self.assertIn('.target(name: "OpenInAppIntents")', package)
+        self.assertIn('.testTarget(name: "OpenInAppIntentsTests", dependencies: ["OpenInAppIntents"])', package)
 
 
 class SnapshotContractTests(unittest.TestCase):

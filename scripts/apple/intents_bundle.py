@@ -16,10 +16,16 @@ shortcut failed (2026-12-02). So the extension is the one owner of the shortcuts
   each of them names one of the extension's own intents ("actions").
 - The app's metadata lists no App Shortcut.
 - No intent (action identifier) is declared by both the app and the extension: one owner per type.
+  The one exception are the hand-over intents that open the app on a page (--hand-over): the
+  extension cannot open the app, so its shortcut returns such an intent through
+  `.result(opensIntent:)` and the system runs it in the app (openAppWhenRun). Those must be declared
+  by both - without the app's declaration there is nothing to run in the app - and must not say
+  openAppWhenRun false. Device test round 21: the earlier OpenURLIntent(studylife://...) failed with
+  "The provided URL scheme studylife is unsupported, launch is prohibited".
 
 Commands:
 
-  check <App.app> --extension NAME.appex [--shortcut ACTION ...]
+  check <App.app> --extension NAME.appex [--shortcut ACTION ...] [--hand-over ACTION ...]
       Fail with a readable message unless all of the above hold for the extension under
       Extensions/ and, with --shortcut, the extension's App Shortcuts name exactly these intents.
 """
@@ -65,9 +71,13 @@ def metadata(bundle: Path) -> dict:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def action_identifiers(bundle: Path) -> set[str]:
+def actions_by_identifier(bundle: Path) -> dict[str, dict]:
     actions = metadata(bundle).get("actions", {})
-    return {action.get("identifier", key) for key, action in actions.items()}
+    return {action.get("identifier", key): action for key, action in actions.items()}
+
+
+def action_identifiers(bundle: Path) -> set[str]:
+    return set(actions_by_identifier(bundle))
 
 
 def shortcut_action_identifiers(bundle: Path) -> list[str]:
@@ -75,8 +85,14 @@ def shortcut_action_identifiers(bundle: Path) -> list[str]:
     return [shortcut["actionIdentifier"] for shortcut in metadata(bundle).get("autoShortcuts", [])]
 
 
-def routing_problems(app: Path, extension: Path, expected_shortcuts: list[str] | None = None) -> list[str]:
+def routing_problems(
+    app: Path,
+    extension: Path,
+    expected_shortcuts: list[str] | None = None,
+    hand_over: list[str] | None = None,
+) -> list[str]:
     problems = []
+    hand_over = sorted(set(hand_over or ()))
     in_extension = action_identifiers(extension)
     shortcuts = shortcut_action_identifiers(extension)
     if not shortcuts:
@@ -98,17 +114,45 @@ def routing_problems(app: Path, extension: Path, expected_shortcuts: list[str] |
             f"{app.name} declares App Shortcuts ({', '.join(sorted(set(in_app_shortcuts)))}) - they belong to "
             f"{extension.name} only"
         )
-    both = sorted(in_extension & action_identifiers(app))
+    in_app = action_identifiers(app)
+    both = sorted((in_extension & in_app) - set(hand_over))
     if both:
         problems.append(f"{app.name} and {extension.name} both declare {', '.join(both)} - one owner per intent")
+    problems += hand_over_problems(app, extension, hand_over)
     return problems
 
 
-def check(app: Path, extension_name: str, expected_shortcuts: list[str] | None = None) -> None:
+def hand_over_problems(app: Path, extension: Path, hand_over: list[str]) -> list[str]:
+    """The intents the extension's shortcuts open the app with: declared by both, opening the app."""
+    problems = []
+    shortcuts = set(shortcut_action_identifiers(extension))
+    for bundle in (app, extension):
+        actions = actions_by_identifier(bundle)
+        missing = [name for name in hand_over if name not in actions]
+        if missing:
+            problems.append(
+                f"{bundle.name} does not declare the hand-over intent {', '.join(missing)} - "
+                f"{'the system has nothing to run in the app' if bundle == app else 'its shortcut cannot return it'}"
+            )
+        closed = [name for name in hand_over if actions.get(name, {}).get("openAppWhenRun") is False]
+        if closed:
+            problems.append(f"{bundle.name} declares the hand-over intent {', '.join(closed)} with openAppWhenRun false")
+    as_shortcut = sorted(shortcuts & set(hand_over))
+    if as_shortcut:
+        problems.append(f"the hand-over intent {', '.join(as_shortcut)} is an App Shortcut itself - Siri would run it in {extension.name}")
+    return problems
+
+
+def check(
+    app: Path,
+    extension_name: str,
+    expected_shortcuts: list[str] | None = None,
+    hand_over: list[str] | None = None,
+) -> None:
     extension = app / "Extensions" / extension_name
     if not extension.is_dir():
         raise BundleError(f"{extension_name} is not embedded under Extensions/")
-    problems = package_type_problems(app) + routing_problems(app, extension, expected_shortcuts)
+    problems = package_type_problems(app) + routing_problems(app, extension, expected_shortcuts, hand_over)
     if problems:
         raise BundleError("; ".join(problems))
 
@@ -120,9 +164,10 @@ def main(argv: list[str] | None = None) -> int:
     check_cmd.add_argument("app", type=Path)
     check_cmd.add_argument("--extension", required=True)
     check_cmd.add_argument("--shortcut", action="append", dest="shortcuts", metavar="ACTION")
+    check_cmd.add_argument("--hand-over", action="append", dest="hand_over", metavar="ACTION")
     args = parser.parse_args(argv)
     try:
-        check(args.app, args.extension, args.shortcuts)
+        check(args.app, args.extension, args.shortcuts, args.hand_over)
     except BundleError as error:
         print(f"::error::{error}", file=sys.stderr)
         return 1
