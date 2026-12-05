@@ -141,7 +141,8 @@ cp -R "$SHELL_APP/Watch" "$APP/Watch"
 # a light and a dark appearance, must be in the bundle and the Info.plist must name the storyboard. Otherwise the app would start with a blank launch screen.
 [ "$(plutil -extract UILaunchStoryboardName raw -o - "$APP/Info.plist")" = LaunchScreen ] \
   || fail "the app's Info.plist does not name the LaunchScreen storyboard"
-[ -d "$APP/LaunchScreen.storyboardc" ] || fail "the app bundle has no compiled LaunchScreen.storyboardc"
+[ -d "$APP/LaunchScreen.storyboardc" ] \
+  || fail "the app bundle has no compiled LaunchScreen.storyboardc (storyboards and catalogues in it: $(cd "$APP" && find . \( -name '*.storyboardc' -o -name '*.car' \) | tr '\n' ' '))"
 [ -f "$APP/Assets.car" ] || fail "the app bundle has no Assets.car (the launch screen's colour and mark)"
 xcrun assetutil --info "$APP/Assets.car" > "$WORK/assets.json" || fail "assetutil could not read the app's Assets.car"
 python3 - "$WORK/assets.json" <<'PY' || fail "Assets.car lacks the launch screen's LaunchBackground or LaunchLogo in a light and a dark appearance"
