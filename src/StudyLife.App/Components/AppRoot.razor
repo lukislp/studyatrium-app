@@ -54,6 +54,10 @@
 }
 else if (_needsServerUrl)
 {
+    @* html/body clip (client base.css), so the screen is its own scroll container, the client's .public-shell
+       (progressshare.css): without it the card is cut off at the largest text size and the field cannot be
+       reached. Same wrapper as every public page of the client, so the rule exists once. *@
+    <div class="public-shell" tabindex="-1">
     <div class="progress-share-page">
         <div class="progress-share-card">
             <h1>StudyAtrium</h1>
@@ -91,6 +95,7 @@ else if (_needsServerUrl)
                 <LegalLinkAnchors Links="@LegalLinks.Publisher(_language)" Texts="@About" />
             </p>
         </div>
+    </div>
     </div>
 }
 
