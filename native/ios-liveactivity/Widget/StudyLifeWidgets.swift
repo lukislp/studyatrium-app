@@ -16,6 +16,14 @@ struct StudyLifeWidgetBundle: WidgetBundle {
     }
 }
 
+private extension View {
+    /// The expanded island's leading region starts flush under the island's top curve, which clipped the
+    /// ascenders of the first text line. The inset keeps that line inside the region on every device.
+    func expandedLeadingInset() -> some View {
+        padding(.top, 6)
+    }
+}
+
 struct UpcomingSessionLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: UpcomingSessionActivityAttributes.self) { context in
@@ -32,6 +40,7 @@ struct UpcomingSessionLiveActivity: Widget {
                             Text(context.attributes.title).font(.headline).foregroundStyle(p.foreground).lineLimit(1)
                                 .privacySensitive()
                         }
+                        .expandedLeadingInset()
                     }
                 }
                 DynamicIslandExpandedRegion(.trailing) {
@@ -117,6 +126,7 @@ struct StudyLifeTimerLiveActivity: Widget {
                                 .font(.headline)
                                 .foregroundStyle(p.foreground)
                         }
+                        .expandedLeadingInset()
                     }
                 }
                 DynamicIslandExpandedRegion(.trailing) {
