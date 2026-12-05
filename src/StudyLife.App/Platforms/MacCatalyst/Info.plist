@@ -49,6 +49,9 @@
     <!-- Required for Mac App Store / TestFlight uploads. -->
     <key>LSApplicationCategoryType</key>
     <string>public.app-category.education</string>
+    <!-- Launch screen that follows the system appearance (Resources/Launch/LaunchScreen.storyboard). -->
+    <key>UILaunchStoryboardName</key>
+    <string>LaunchScreen</string>
     <key>UIDeviceFamily</key>
     <array>
         <integer>2</integer>

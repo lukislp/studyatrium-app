@@ -66,13 +66,18 @@
     </ItemGroup>
 
     <ItemGroup>
-        <!-- App icon and splash: same icon as the PWA (icon-512.png), background = app dark tone (one fixed colour: the splash tool has no dark variant; the page behind it follows the theme, see ShellColors) -->
+        <!-- App icon and splash: same icon as the PWA (icon-512.png), background = app dark tone (the icon is one image; the launch screen and the page behind it follow the appearance, see ShellColors) -->
         <!-- Mac Catalyst uses its own icon set (Platforms/MacCatalyst/Assets.xcassets, same art,
              mac 16-512 pt at 1x/2x): actool compiles it into Assets.car, and
              scripts/apple/release-maccatalyst.sh builds the complete .icns from the same PNGs
              (actool's Catalyst .icns stops at 256 px; App Store Connect requires 512pt@2x). -->
         <MauiIcon Include="Resources\AppIcon\appicon.png" Color="#0e0e0f" Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) != 'maccatalyst'" />
-        <MauiSplashScreen Include="Resources\Splash\splash.png" Color="#0e0e0f" BaseSize="128,128" />
+        <!-- Splash: iOS, iPadOS and Mac Catalyst use their own launch screen, which follows the system appearance
+             (Resources/Launch/LaunchScreen.storyboard + Launch.xcassets, UILaunchStoryboardName in Info.plist); the
+             MAUI splash tool has one fixed colour, so it is not used there (and must not generate a second launch
+             screen). Android keeps the tool only for the resources Maui.SplashTheme refers to; the day/night colours
+             and mark come from StudyLife.SplashTheme (Platforms/Android/Resources). Windows keeps it as it was. -->
+        <MauiSplashScreen Include="Resources\Splash\splash.png" Color="#0e0e0f" BaseSize="128,128" Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) != 'ios' And $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) != 'maccatalyst'" />
 
         <MauiAsset Include="Resources\Raw\**" LogicalName="%(RecursiveDir)%(Filename)%(Extension)" />
         <!-- Third-party notices: the one generated file at the repository root (scripts/licences,

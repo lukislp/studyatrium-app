@@ -4,6 +4,10 @@
     <color name="colorPrimaryDark">#2B0B98</color>
     <color name="colorAccent">#2B0B98</color>
 
+    <!-- Light appearance of the launch screen (StudyLife.App.Core.ShellColors.Light); the dark value is in
+         values-night/colors.xml. See values/styles.xml. -->
+    <color name="studylife_splash_background">#f4f2ee</color>
+
     <!-- Home screen widget (layout/widget_study_today.xml, drawable/widget_background.xml). The dark card is the
          app's #0e0e0f. The muted text is the same #8f8c86 as the iOS widgets (5.6:1 on the card, the old
          #6b6965 was 3.5:1); scripts/apple/test_android_widget_accessibility.py checks the ratios. -->

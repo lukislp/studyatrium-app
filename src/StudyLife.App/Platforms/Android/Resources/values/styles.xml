@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Launch screen that follows the system appearance: the window background (before Android 12) and the
+         splash screen (Android 12 and later) take the colour from studylife_splash_background, which has a
+         light value (values/colors.xml) and a dark one (values-night/colors.xml), and the mark from
+         studylife_splash_mark (drawable-xxhdpi / drawable-night-xxhdpi). It builds on Maui.SplashTheme, which keeps
+         the maui_splash switch MauiAppCompatActivity uses to swap in the normal theme once the app has started. -->
+    <style name="StudyLife.SplashTheme" parent="Maui.SplashTheme">
+        <item name="android:windowBackground">@drawable/studylife_splash</item>
+        <item name="android:windowSplashScreenBackground">@color/studylife_splash_background</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/studylife_splash_mark</item>
+    </style>
+</resources>
