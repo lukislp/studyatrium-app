@@ -4,7 +4,7 @@
 <dict>
     <key>LSRequiresIPhoneOS</key>
     <true/>
-    <!-- Launch screen that follows the system appearance (Resources/Launch/LaunchScreen.storyboard). MAUI's
+    <!-- Launch screen that follows the system appearance (Resources/LaunchScreen.storyboard). MAUI's
          own splash (MauiSplashScreen) is not used on Apple platforms: it has one fixed colour. -->
     <key>UILaunchStoryboardName</key>
     <string>LaunchScreen</string>

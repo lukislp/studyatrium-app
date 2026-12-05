@@ -136,20 +136,24 @@ cp -R "$SHELL_APP/PlugIns" "$APP/PlugIns"
 cp -R "$SHELL_APP/Extensions" "$APP/Extensions"
 cp -R "$SHELL_APP/Watch" "$APP/Watch"
 
-# The launch screen follows the system appearance (Resources/Launch): the compiled storyboard, and in
-# Assets.car the named background and mark, must be in the bundle and the Info.plist must name the
-# storyboard. Otherwise the app would start with a blank launch screen.
+# The launch screen follows the system appearance (Resources/LaunchScreen.storyboard and
+# Resources/Launch.xcassets): the compiled storyboard, and in Assets.car the named background and mark in
+# a light and a dark appearance, must be in the bundle and the Info.plist must name the storyboard. Otherwise the app would start with a blank launch screen.
 [ "$(plutil -extract UILaunchStoryboardName raw -o - "$APP/Info.plist")" = LaunchScreen ] \
   || fail "the app's Info.plist does not name the LaunchScreen storyboard"
 [ -d "$APP/LaunchScreen.storyboardc" ] || fail "the app bundle has no compiled LaunchScreen.storyboardc"
 [ -f "$APP/Assets.car" ] || fail "the app bundle has no Assets.car (the launch screen's colour and mark)"
-launch_assets="$(xcrun assetutil --info "$APP/Assets.car")" || fail "assetutil could not read the app's Assets.car"
-for name in LaunchBackground LaunchLogo; do
-  printf '%s' "$launch_assets" | grep -q "\"Name\" : \"$name\"" \
-    || fail "Assets.car has no $name - the launch screen would not follow the appearance"
-done
-printf '%s' "$launch_assets" | grep -q '"Appearance" : "UIAppearanceDark"' \
-  || fail "Assets.car has no dark appearance for the launch screen"
+xcrun assetutil --info "$APP/Assets.car" > "$WORK/assets.json" || fail "assetutil could not read the app's Assets.car"
+python3 - "$WORK/assets.json" <<'PY' || fail "Assets.car lacks the launch screen's LaunchBackground or LaunchLogo in a light and a dark appearance"
+import json, sys
+entries = [e for e in json.load(open(sys.argv[1])) if isinstance(e, dict) and e.get("Name") in ("LaunchBackground", "LaunchLogo")]
+for e in entries:
+    print("Assets.car:", e.get("Name"), e.get("AssetType"), e.get("Appearance", "(any)"))
+for name in ("LaunchBackground", "LaunchLogo"):
+    appearances = {str(e.get("Appearance", "")) for e in entries if e["Name"] == name}
+    if not any("dark" in a.lower() for a in appearances) or not any("dark" not in a.lower() for a in appearances):
+        sys.exit(1)
+PY
 echo "Launch screen: LaunchScreen.storyboardc, LaunchBackground and LaunchLogo (light and dark) are in the bundle"
 
 # With the app closed, iOS launches the App Intents extension for an App Shortcut and asks it for its
@@ -230,24 +234,9 @@ sign_bundle() {
 }
 for b in $(bundles_inside_out); do sign_bundle "$b"; done
 
-# Mach-O files the app carries next to its executable (not under Frameworks/) must be signed before the app:
-# codesign refuses to seal a bundle with an unsigned code object in it ("code object is not signed at all
-# ... In subcomponent"). Print what is there so a failure names the file and its type.
-echo "App bundle root (without assemblies): $(ls "$APP" | grep -v '\.dll$' | tr '\n' ' ')"
-app_executable="$(plutil -extract CFBundleExecutable raw -o - "$APP/Info.plist")"
-while IFS= read -r f; do
-  [ "$(basename "$f")" = "$app_executable" ] && continue # sealed with the bundle below
-  kind="$(file -b "$f")"
-  case "$kind" in
-    *Mach-O*)
-      if ! codesign --verify "$f" 2> /dev/null; then
-        echo "Signing unsigned code object $(basename "$f") ($kind)"
-        # shellcheck disable=SC2086
-        codesign -f -s "$IDENTITY" $KEYCHAIN_ARGS "$f"
-      fi
-      ;;
-  esac
-done < <(find "$APP" -maxdepth 1 -type f)
+
+# What sits next to the executable (assemblies left out), for the log of a failing codesign.
+echo "App bundle root: $(ls "$APP" | grep -v '\.dll$' | tr '\n' ' ')"
 sign_bundle "$APP"
 
 codesign --verify --deep --strict --verbose=2 "$APP"

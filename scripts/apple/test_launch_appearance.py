@@ -23,7 +23,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 APP = ROOT / "src" / "StudyLife.App"
 CORE = ROOT / "src" / "StudyLife.App.Core"
-LAUNCH = APP / "Resources" / "Launch"
+LAUNCH = APP / "Resources"
 ANDROID_RES = APP / "Platforms" / "Android" / "Resources"
 ANDROID_NS = "{http://schemas.android.com/apk/res/android}"
 
