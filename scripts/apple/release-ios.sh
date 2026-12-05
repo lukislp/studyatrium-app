@@ -136,6 +136,22 @@ cp -R "$SHELL_APP/PlugIns" "$APP/PlugIns"
 cp -R "$SHELL_APP/Extensions" "$APP/Extensions"
 cp -R "$SHELL_APP/Watch" "$APP/Watch"
 
+# The launch screen follows the system appearance (Resources/Launch): the compiled storyboard, and in
+# Assets.car the named background and mark, must be in the bundle and the Info.plist must name the
+# storyboard. Otherwise the app would start with a blank launch screen.
+[ "$(plutil -extract UILaunchStoryboardName raw -o - "$APP/Info.plist")" = LaunchScreen ] \
+  || fail "the app's Info.plist does not name the LaunchScreen storyboard"
+[ -d "$APP/LaunchScreen.storyboardc" ] || fail "the app bundle has no compiled LaunchScreen.storyboardc"
+[ -f "$APP/Assets.car" ] || fail "the app bundle has no Assets.car (the launch screen's colour and mark)"
+launch_assets="$(xcrun assetutil --info "$APP/Assets.car")" || fail "assetutil could not read the app's Assets.car"
+for name in LaunchBackground LaunchLogo; do
+  printf '%s' "$launch_assets" | grep -q "\"Name\" : \"$name\"" \
+    || fail "Assets.car has no $name - the launch screen would not follow the appearance"
+done
+printf '%s' "$launch_assets" | grep -q '"Appearance" : "UIAppearanceDark"' \
+  || fail "Assets.car has no dark appearance for the launch screen"
+echo "Launch screen: LaunchScreen.storyboardc, LaunchBackground and LaunchLogo (light and dark) are in the bundle"
+
 # With the app closed, iOS launches the App Intents extension for an App Shortcut and asks it for its
 # shortcuts. So iOS must register it as an extension (CFBundlePackageType XPC!, missing in 1.14.0),
 # the extension must own all four shortcuts and their intents, and the app must declare none of them.
@@ -213,6 +229,25 @@ sign_bundle() {
   echo "Signed $id"
 }
 for b in $(bundles_inside_out); do sign_bundle "$b"; done
+
+# Mach-O files the app carries next to its executable (not under Frameworks/) must be signed before the app:
+# codesign refuses to seal a bundle with an unsigned code object in it ("code object is not signed at all
+# ... In subcomponent"). Print what is there so a failure names the file and its type.
+echo "App bundle root (without assemblies): $(ls "$APP" | grep -v '\.dll$' | tr '\n' ' ')"
+app_executable="$(plutil -extract CFBundleExecutable raw -o - "$APP/Info.plist")"
+while IFS= read -r f; do
+  [ "$(basename "$f")" = "$app_executable" ] && continue # sealed with the bundle below
+  kind="$(file -b "$f")"
+  case "$kind" in
+    *Mach-O*)
+      if ! codesign --verify "$f" 2> /dev/null; then
+        echo "Signing unsigned code object $(basename "$f") ($kind)"
+        # shellcheck disable=SC2086
+        codesign -f -s "$IDENTITY" $KEYCHAIN_ARGS "$f"
+      fi
+      ;;
+  esac
+done < <(find "$APP" -maxdepth 1 -type f)
 sign_bundle "$APP"
 
 codesign --verify --deep --strict --verbose=2 "$APP"
