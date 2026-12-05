@@ -292,6 +292,8 @@ The run releases exactly the commit it was started on, even if `main` moves on m
 | `release-check` | fails loudly with version and commit when TestFlight has the build but no release was made |
 
 If a build fails, nothing is uploaded and no tag exists: fix it and start **Release** again.
+
+Only `feat`, `fix`, `perf`, `revert` and breaking commits make a release (`rules: []`, the defaults). A pull request that only raises the client pin (`studylife.version`) therefore uses `fix(deps): pin studylife vX.Y.Z`, not `chore(deps)`: the pin ships the client's fixes to users, and a `chore` commit alone ends the **Release** run with "Nothing to release".
 If the run fails after the TestFlight upload (`release-check`), App Store Connect already has
 that build number: use "Re-run failed jobs" on the same run instead of starting a new one. The
 tag and the release exist only for versions that are in TestFlight.
