@@ -238,6 +238,7 @@ for b in $(bundles_inside_out); do sign_bundle "$b"; done
 
 # What sits next to the executable (assemblies left out), for the log of a failing codesign.
 echo "App bundle root: $(ls "$APP" | grep -v '\.dll$' | tr '\n' ' ')"
+echo "App bundle Resources and Platforms: $(cd "$APP" && find Resources Platforms -maxdepth 3 2> /dev/null | tr '\n' ' ')"
 sign_bundle "$APP"
 
 codesign --verify --deep --strict --verbose=2 "$APP"
