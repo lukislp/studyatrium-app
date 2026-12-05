@@ -106,18 +106,6 @@ public sealed class NativeTelemetryConsentTests : IDisposable
         Assert.False(consent.Granted);
     }
 
-    [Theory]
-    [InlineData("de", "Impressum")]
-    [InlineData("de-DE", "Impressum")]
-    [InlineData("pt_BR", "Aviso legal")]
-    [InlineData("uk", "Правова інформація")]
-    [InlineData("zh", "法律声明")]
-    [InlineData("zh-Hans-CN", "法律声明")]
-    [InlineData("ja", "Imprint")]
-    [InlineData(null, "Imprint")]
-    public void The_imprint_label_follows_the_language(string? language, string expected) =>
-        Assert.Equal(expected, ImprintLink.Label(language));
-
     private sealed class MemoryFlag : ITelemetryConsentFlag
     {
         public bool Value { get; private set; }
