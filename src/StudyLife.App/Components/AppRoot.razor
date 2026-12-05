@@ -399,7 +399,7 @@ else if (_needsServerUrl)
         try
         {
             var system = UiLanguage.FromSystem(SystemAppLanguage.Get());
-            _language = await UiLanguageStartup.ApplyAsync(JS, I18nText.SetCurrentLanguageAsync, hasPriorUse: false, prescribed: system);
+            _language = await UiLanguageStartup.ApplyAsync(JS, I18nText.SetCurrentLanguageAsync, prescribed: system);
             await JS.InvokeVoidAsync("setDocumentLanguage", _language);
         }
         catch { /* localStorage not available - app continues with the library's auto-detection */ }
