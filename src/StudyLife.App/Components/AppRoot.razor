@@ -83,12 +83,12 @@ else if (_needsServerUrl)
                     @(_checking ? T.CheckingConnection : _canUseAnyway ? T.UseAnyway : T.Connect)
                 </button>
             </div>
-            @* The privacy policy has to be reachable before anything is entered (App Store guideline 5.1.1(i)). *@
+            @* The privacy policy has to be reachable before anything is entered (App Store guideline 5.1.1(i)),
+               and so does the accessibility statement (BFSG/WCAG: reachable from every screen). No server is
+               chosen yet, so these are the publisher's pages. The shared component renders privacy, imprint and
+               accessibility statement as inline anchors, so the row wraps at large text sizes. *@
             <p class="ss-desc" style="margin-top:1rem; font-size:0.8rem;">
-                <a href="@PrivacyPolicyLink.For(_language)" target="_blank" rel="noopener noreferrer">@About.PrivacyPolicy</a>
-                <span aria-hidden="true"> · </span>
-                @* Plain anchor until the pinned client has LegalLinkAnchors (operator override included). *@
-                <a href="@ImprintLink.Url" target="_blank" rel="noopener noreferrer">@ImprintLink.Label(_language)</a>
+                <LegalLinkAnchors Links="@LegalLinks.Publisher(_language)" Texts="@About" />
             </p>
         </div>
     </div>
