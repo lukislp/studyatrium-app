@@ -11,7 +11,7 @@ namespace StudyLife.App;
 // target the activity deterministically via targetClass. LaunchMode=SingleTop so a
 // shortcut ends up in OnNewIntent while the app is running, instead of starting a second instance.
 [Activity(Name = "app.studylife.mobile.MainActivity",
-          Theme = "@style/Maui.SplashTheme",
+          Theme = "@style/StudyLife.SplashTheme",
           MainLauncher = true,
           LaunchMode = LaunchMode.SingleTop,
           Exported = true,

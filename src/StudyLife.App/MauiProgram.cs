@@ -48,8 +48,7 @@ public static class MauiProgram
                 // dark splash and the dark index.html on every cold start (seen in a screen
                 // recording, 2026-09-04). Follows the system appearance like the page does (a dynamic
                 // colour, so it also changes while the app is open): the values are
-                // StudyLife.App.Core.ShellColors, the same as MainPage and index.html. Only the splash
-                // screen stays one dark colour.
+                // StudyLife.App.Core.ShellColors, the same as MainPage, index.html and the launch screen.
                 var appBackground = UIKit.UIColor.FromDynamicProvider(traits =>
                 {
                     var rgb = ShellColors.For(traits.UserInterfaceStyle == UIKit.UIUserInterfaceStyle.Dark);

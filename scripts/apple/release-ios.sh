@@ -136,6 +136,27 @@ cp -R "$SHELL_APP/PlugIns" "$APP/PlugIns"
 cp -R "$SHELL_APP/Extensions" "$APP/Extensions"
 cp -R "$SHELL_APP/Watch" "$APP/Watch"
 
+# The launch screen follows the system appearance (Resources/LaunchScreen.storyboard and
+# Resources/Launch.xcassets): the compiled storyboard, and in Assets.car the named background and mark in
+# a light and a dark appearance, must be in the bundle and the Info.plist must name the storyboard. Otherwise the app would start with a blank launch screen.
+[ "$(plutil -extract UILaunchStoryboardName raw -o - "$APP/Info.plist")" = LaunchScreen ] \
+  || fail "the app's Info.plist does not name the LaunchScreen storyboard"
+[ -d "$APP/LaunchScreen.storyboardc" ] \
+  || fail "the app bundle has no compiled LaunchScreen.storyboardc (storyboards and catalogues in it: $(cd "$APP" && find . \( -name '*.storyboardc' -o -name '*.car' \) | tr '\n' ' '))"
+[ -f "$APP/Assets.car" ] || fail "the app bundle has no Assets.car (the launch screen's colour and mark)"
+xcrun assetutil --info "$APP/Assets.car" > "$WORK/assets.json" || fail "assetutil could not read the app's Assets.car"
+python3 - "$WORK/assets.json" <<'PY' || fail "Assets.car lacks the launch screen's LaunchBackground or LaunchLogo in a light and a dark appearance"
+import json, sys
+entries = [e for e in json.load(open(sys.argv[1])) if isinstance(e, dict) and e.get("Name") in ("LaunchBackground", "LaunchLogo")]
+for e in entries:
+    print("Assets.car:", e.get("Name"), e.get("AssetType"), e.get("Appearance", "(any)"))
+for name in ("LaunchBackground", "LaunchLogo"):
+    appearances = {str(e.get("Appearance", "")) for e in entries if e["Name"] == name}
+    if not any("dark" in a.lower() for a in appearances) or not any("dark" not in a.lower() for a in appearances):
+        sys.exit(1)
+PY
+echo "Launch screen: LaunchScreen.storyboardc, LaunchBackground and LaunchLogo (light and dark) are in the bundle"
+
 # With the app closed, iOS launches the App Intents extension for an App Shortcut and asks it for its
 # shortcuts. So iOS must register it as an extension (CFBundlePackageType XPC!, missing in 1.14.0),
 # the extension must own all four shortcuts and their intents, and the app must declare none of them.
@@ -213,6 +234,11 @@ sign_bundle() {
   echo "Signed $id"
 }
 for b in $(bundles_inside_out); do sign_bundle "$b"; done
+
+
+# What sits next to the executable (assemblies left out), for the log of a failing codesign.
+echo "App bundle root: $(ls "$APP" | grep -v '\.dll$' | tr '\n' ' ')"
+echo "App bundle Resources and Platforms: $(cd "$APP" && find Resources Platforms -maxdepth 3 2> /dev/null | tr '\n' ' ')"
 sign_bundle "$APP"
 
 codesign --verify --deep --strict --verbose=2 "$APP"

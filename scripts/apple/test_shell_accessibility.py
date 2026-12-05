@@ -152,7 +152,11 @@ class ThemeTests(unittest.TestCase):
         self.assertIn(f'content="{light}" media="(prefers-color-scheme: light)"', INDEX)
         self.assertIn(f'content="{dark}" media="(prefers-color-scheme: dark)"', INDEX)
         self.assertRegex(SHELL_CSS, rf"\.native-boot \{{[^}}]*background: {light};")
-        self.assertRegex(SHELL_CSS, rf"prefers-color-scheme: dark\) \{{\s*\.native-boot \{{ background: {dark};")
+        self.assertRegex(
+            SHELL_CSS,
+            rf'prefers-color-scheme: dark\) \{{\s*:root:not\(\[data-theme="light"\]\) \.native-boot \{{ background: {dark};',
+        )
+        self.assertIn(f':root[data-theme="dark"] .native-boot {{ background: {dark};', SHELL_CSS)
 
     def test_the_boot_placeholder_has_no_fixed_dark_inline_style(self):
         self.assertNotIn("background:#0e0e0f", INDEX)

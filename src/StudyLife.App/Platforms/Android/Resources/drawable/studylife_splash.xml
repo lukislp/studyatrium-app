@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Window background of the launch screen before Android 12: the appearance's background colour with the
+     mark centred. Both resolve per day/night (values/ and values-night/, drawable-xxhdpi/ and
+     drawable-night-xxhdpi/), see values/styles.xml. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/studylife_splash_background" />
+    <item>
+        <bitmap android:src="@drawable/studylife_splash_mark" android:gravity="center" />
+    </item>
+</layer-list>

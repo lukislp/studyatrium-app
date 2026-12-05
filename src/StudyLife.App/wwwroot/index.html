@@ -56,6 +56,10 @@
          calls with the Dynamic Type factor (Platforms/iOS/WebViewTextScale.cs). Must come before the
          stylesheets. A file, for the CSP. -->
     <script src="js/text-size.js"></script>
+    <!-- Boot appearance (js/boot-theme.js): sets html[data-theme] from the appearance the user chose in the app
+         (read from the client's settings mirror in localStorage) before the first paint, so the boot placeholder
+         below follows it and not only the system. Synchronous and before the stylesheets. A file, for the CSP. -->
+    <script src="js/boot-theme.js"></script>
     <link rel="stylesheet" href="css/base.css" />
     <link rel="stylesheet" href="css/shared.css" />
     <link rel="stylesheet" href="css/dashboard.css" />
@@ -77,7 +81,7 @@
 </head>
 <body>
     <div id="app">
-        <!-- Boot placeholder until the first page renders; light or dark with the system (css/native-shell.css). -->
+        <!-- Boot placeholder until the first page renders; light or dark with the chosen appearance or the system (js/boot-theme.js, css/native-shell.css). -->
         <div class="native-boot">
             <div class="native-boot-inner">
                 <div class="native-boot-mark" aria-hidden="true">✦</div>
