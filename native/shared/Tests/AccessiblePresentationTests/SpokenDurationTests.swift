@@ -48,9 +48,13 @@ final class ShownDurationTests: XCTestCase {
         XCTAssertFalse(text.contains(":"), "no clock time: \(text)")
     }
 
-    func testGermanUsesTheGermanAbbreviations() {
-        XCTAssertTrue(shown(125, "de_DE").contains("Std"), shown(125, "de_DE"))
-        XCTAssertTrue(shown(45, "de_DE").contains("Min"), shown(45, "de_DE"))
+    func testGermanUsesTheSystemAbbreviations() {
+        // The system abbreviates German durations as "2h 5min" (not "Std."/"Min.").
+        let text = shown(125, "de_DE")
+        XCTAssertTrue(text.contains("2") && text.contains("5"), text)
+        XCTAssertTrue(text.contains("h") && text.contains("min"), text)
+        XCTAssertTrue(shown(45, "de_DE").contains("min"), shown(45, "de_DE"))
+        XCTAssertFalse(text.contains(":"), "no clock time: \(text)")
     }
 
     func testFrenchUsesHAndMin() {
