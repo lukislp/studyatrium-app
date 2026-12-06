@@ -73,8 +73,8 @@
              (actool's Catalyst .icns stops at 256 px; App Store Connect requires 512pt@2x). -->
         <MauiIcon Include="Resources\AppIcon\appicon.png" Color="#0e0e0f" Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) != 'maccatalyst'" />
         <!-- Splash: iOS, iPadOS and Mac Catalyst use their own launch screen, which follows the system appearance
-             (Resources/LaunchScreen.storyboard and Resources/Launch.xcassets, named by UILaunchStoryboardName in
-             Info.plist); the MAUI splash tool has one fixed colour, so it is not used there (and must not generate a
+             (the UILaunchScreen dictionary in Info.plist, which names the colour and the mark of
+             Resources/Launch.xcassets); the MAUI splash tool has one fixed colour, so it is not used there (and must not generate a
              second launch screen). Android keeps the tool only for the resources Maui.SplashTheme refers to; the
              day/night colours and mark come from StudyLife.SplashTheme (Platforms/Android/Resources). Windows keeps
              it as it was. -->
@@ -82,23 +82,19 @@
 
     </ItemGroup>
 
-    <!-- The launch screen's files for the Apple targets, with their place in the app bundle spelled out (LogicalName,
-         TargetPath, Link), the way the MAUI resizetizer adds the splash storyboard and the icon catalogue. The SDK's
-         default items would take them from the file path alone, and in this project that gave a path outside the app
-         bundle for the catalogue ("would result in a file outside of the app bundle and cannot be used") and no
-         LaunchScreen.storyboardc at all. The storyboard has to sit in the bundle root, where UILaunchStoryboardName
-         finds it; the catalogue is merged into Assets.car. -->
+    <!-- The launch screen's catalogue for the Apple targets, with its place in the app bundle spelled out (LogicalName,
+         TargetPath, Link), the way the MAUI resizetizer adds the icon catalogue. The SDK's default items would take
+         it from the file path alone, and in this project that gave a path outside the app bundle ("would result in a
+         file outside of the app bundle and cannot be used"). The catalogue is compiled into Assets.car, where the
+         UILaunchScreen dictionary of Info.plist finds LaunchBackground and LaunchLogo by name. There is no storyboard:
+         a storyboard would be compiled by ibtool, and its named colour carries the light value as a static fallback. -->
     <ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios' Or $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'maccatalyst'">
         <!-- Only the compiled outputs belong in the bundle: no loose copies of the sources (the Razor SDK's default
              Content glob for *.json would copy the catalogue's Contents.json files into a Resources folder in the
              app bundle root, and a folder of that name turns the iOS app bundle into a deep bundle for codesign). -->
         <Content Remove="Resources\Launch.xcassets\**" />
         <None Remove="Resources\Launch.xcassets\**" />
-        <None Remove="Resources\LaunchScreen.storyboard" />
         <BundleResource Remove="Resources\Launch.xcassets\**" />
-        <BundleResource Remove="Resources\LaunchScreen.storyboard" />
-        <InterfaceDefinition Remove="Resources\LaunchScreen.storyboard" />
-        <InterfaceDefinition Include="Resources\LaunchScreen.storyboard" LogicalName="LaunchScreen.storyboard" TargetPath="LaunchScreen.storyboard" Link="LaunchScreen.storyboard" />
         <ImageAsset Remove="Resources\Launch.xcassets\**" />
         <ImageAsset Include="Resources\Launch.xcassets\**\*.*" Exclude="Resources\Launch.xcassets\**\.DS_Store"
                     LogicalName="Launch.xcassets\%(RecursiveDir)%(Filename)%(Extension)"

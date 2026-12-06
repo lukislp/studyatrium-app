@@ -4,10 +4,18 @@
 <dict>
     <key>LSRequiresIPhoneOS</key>
     <true/>
-    <!-- Launch screen that follows the system appearance (Resources/LaunchScreen.storyboard). MAUI's
-         own splash (MauiSplashScreen) is not used on Apple platforms: it has one fixed colour. -->
-    <key>UILaunchStoryboardName</key>
-    <string>LaunchScreen</string>
+    <!-- Launch screen that follows the system appearance: the system takes the named colour and the named image
+         from Assets.car (Resources/Launch.xcassets, Any and Dark appearance), no storyboard. MAUI's own splash
+         (MauiSplashScreen) is not used on Apple platforms: it has one fixed colour. -->
+    <key>UILaunchScreen</key>
+    <dict>
+        <key>UIColorName</key>
+        <string>LaunchBackground</string>
+        <key>UIImageName</key>
+        <string>LaunchLogo</string>
+        <key>UIImageRespectsSafeAreaInsets</key>
+        <true/>
+    </dict>
     <!-- The languages of the app's UI (the 27 of StudyLife.Client/i18ntext). Declaring them makes the
          system offer Settings, StudyAtrium, Language; the app takes its language from there and has no
          picker of its own (Services/SystemAppLanguage.cs). Keep in step with UiLanguage.All (tests/StudyLife.App.Parity.Tests/LanguageParityTests.cs).

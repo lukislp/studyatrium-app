@@ -136,26 +136,36 @@ cp -R "$SHELL_APP/PlugIns" "$APP/PlugIns"
 cp -R "$SHELL_APP/Extensions" "$APP/Extensions"
 cp -R "$SHELL_APP/Watch" "$APP/Watch"
 
-# The launch screen follows the system appearance (Resources/LaunchScreen.storyboard and
-# Resources/Launch.xcassets): the compiled storyboard, and in Assets.car the named background and mark in
-# a light and a dark appearance, must be in the bundle and the Info.plist must name the storyboard. Otherwise the app would start with a blank launch screen.
-[ "$(plutil -extract UILaunchStoryboardName raw -o - "$APP/Info.plist")" = LaunchScreen ] \
-  || fail "the app's Info.plist does not name the LaunchScreen storyboard"
-[ -d "$APP/LaunchScreen.storyboardc" ] \
-  || fail "the app bundle has no compiled LaunchScreen.storyboardc (storyboards and catalogues in it: $(cd "$APP" && find . \( -name '*.storyboardc' -o -name '*.car' \) | tr '\n' ' '))"
+# The launch screen follows the system appearance (UILaunchScreen in Info.plist, Resources/Launch.xcassets).
+# The system resolves the named colour and image from Assets.car when it draws the launch snapshot, so the
+# Info.plist must name them, Assets.car must hold both in a light and a dark appearance (two scales for the
+# mark), and there must be no launch storyboard: ibtool bakes the light colour of a storyboard into
+# LaunchScreen.storyboardc as a static fallback, which showed as a light frame in dark mode.
+[ "$(plutil -extract UILaunchScreen.UIColorName raw -o - "$APP/Info.plist")" = LaunchBackground ] \
+  || fail "the app's Info.plist UILaunchScreen does not name the colour LaunchBackground"
+[ "$(plutil -extract UILaunchScreen.UIImageName raw -o - "$APP/Info.plist")" = LaunchLogo ] \
+  || fail "the app's Info.plist UILaunchScreen does not name the image LaunchLogo"
+if plutil -extract UILaunchStoryboardName raw -o - "$APP/Info.plist" >/dev/null 2>&1; then
+  fail "the app's Info.plist still names a launch storyboard (UILaunchStoryboardName) next to UILaunchScreen"
+fi
+[ -z "$(find "$APP" -maxdepth 1 -name 'LaunchScreen.storyboard*')" ] \
+  || fail "the app bundle carries a LaunchScreen storyboard - the launch screen is the UILaunchScreen dictionary"
 [ -f "$APP/Assets.car" ] || fail "the app bundle has no Assets.car (the launch screen's colour and mark)"
 xcrun assetutil --info "$APP/Assets.car" > "$WORK/assets.json" || fail "assetutil could not read the app's Assets.car"
 python3 - "$WORK/assets.json" <<'PY' || fail "Assets.car lacks the launch screen's LaunchBackground or LaunchLogo in a light and a dark appearance"
 import json, sys
 entries = [e for e in json.load(open(sys.argv[1])) if isinstance(e, dict) and e.get("Name") in ("LaunchBackground", "LaunchLogo")]
 for e in entries:
-    print("Assets.car:", e.get("Name"), e.get("AssetType"), e.get("Appearance", "(any)"))
+    print("Assets.car:", e.get("Name"), e.get("AssetType"), e.get("Appearance", "(any)"), "scale", e.get("Scale"))
 for name in ("LaunchBackground", "LaunchLogo"):
-    appearances = {str(e.get("Appearance", "")) for e in entries if e["Name"] == name}
-    if not any("dark" in a.lower() for a in appearances) or not any("dark" not in a.lower() for a in appearances):
+    dark = [e for e in entries if e["Name"] == name and "dark" in str(e.get("Appearance", "")).lower()]
+    light = [e for e in entries if e["Name"] == name and "dark" not in str(e.get("Appearance", "")).lower()]
+    if not dark or not light:
+        sys.exit(1)
+    if name == "LaunchLogo" and (len({e.get("Scale") for e in dark}) < 2 or len({e.get("Scale") for e in light}) < 2):
         sys.exit(1)
 PY
-echo "Launch screen: LaunchScreen.storyboardc, LaunchBackground and LaunchLogo (light and dark) are in the bundle"
+echo "Launch screen: UILaunchScreen names LaunchBackground and LaunchLogo, both (light and dark) are in Assets.car, no storyboard"
 
 # With the app closed, iOS launches the App Intents extension for an App Shortcut and asks it for its
 # shortcuts. So iOS must register it as an extension (CFBundlePackageType XPC!, missing in 1.14.0),

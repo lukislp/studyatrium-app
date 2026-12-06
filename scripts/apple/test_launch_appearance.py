@@ -3,8 +3,10 @@
 
 The real iOS and Android builds happen in CI, so these checks keep what a compiler would not:
 
-* iOS, iPadOS and Mac Catalyst use their own launch screen (storyboard + asset catalog with an Any and a Dark
-  appearance, UILaunchStoryboardName in both Info.plists) and MAUI's one-colour splash is not generated there,
+* iOS, iPadOS and Mac Catalyst use their own launch screen (the UILaunchScreen dictionary in both Info.plists,
+  naming a colour and an image of an asset catalog with an Any and a Dark appearance; no storyboard, whose
+  compiled named colour would carry the light value as a fallback) and MAUI's one-colour splash is not
+  generated there,
 * Android's splash theme takes its background from a day/night colour (values and values-night) and its mark
   from a day/night drawable, with the same two values as StudyLife.App.Core.ShellColors,
 * the boot placeholder reads the appearance chosen in the app (the client's settings mirror in localStorage)
@@ -16,6 +18,7 @@ No Xcode and no Android SDK are needed.
 
 import json
 import re
+import struct
 import unittest
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -70,17 +73,41 @@ class IosLaunchScreenTests(unittest.TestCase):
         for name in files.values():
             self.assertTrue((folder / name).is_file(), name)
 
-    def test_the_storyboard_uses_the_named_colour_and_image(self):
-        board = read(LAUNCH / "LaunchScreen.storyboard")
-        self.assertIn('launchScreen="YES"', board)
-        self.assertIn('<color key="backgroundColor" name="LaunchBackground"/>', board)
-        self.assertIn('image="LaunchLogo"', board)
+    def test_the_mark_images_are_sized_for_128_points(self):
+        folder = LAUNCH / "Launch.xcassets" / "LaunchLogo.imageset"
+        data = json.loads(read(folder / "Contents.json"))
+        for entry in data["images"]:
+            scale = int(entry["scale"].rstrip("x"))
+            header = (folder / entry["filename"]).read_bytes()[16:24]
+            width, height = struct.unpack(">II", header)
+            self.assertEqual((128 * scale, 128 * scale), (width, height), entry["filename"])
+        self.assertEqual(
+            [("any", "2x"), ("any", "3x"), ("dark", "2x"), ("dark", "3x")],
+            sorted(("dark" if e.get("appearances") else "any", e["scale"]) for e in data["images"]),
+        )
 
-    def test_both_info_plists_name_the_storyboard(self):
+    def test_there_is_no_launch_storyboard(self):
+        self.assertFalse((LAUNCH / "LaunchScreen.storyboard").exists())
+        self.assertNotIn("LaunchScreen.storyboard", read(APP / "StudyLife.App.csproj"))
+        self.assertNotIn("InterfaceDefinition", read(APP / "StudyLife.App.csproj"))
+
+    def test_both_info_plists_name_the_colour_and_the_image_and_no_storyboard(self):
         for platform in ("iOS", "MacCatalyst"):
             plist = read(APP / "Platforms" / platform / "Info.plist")
-            self.assertRegex(plist, r"<key>UILaunchStoryboardName</key>\s*<string>LaunchScreen</string>", platform)
-        self.assertTrue((LAUNCH / "LaunchScreen.storyboard").is_file())
+            self.assertRegex(
+                plist,
+                r"<key>UILaunchScreen</key>\s*<dict>\s*<key>UIColorName</key>\s*<string>LaunchBackground</string>"
+                r"\s*<key>UIImageName</key>\s*<string>LaunchLogo</string>",
+                platform,
+            )
+            self.assertNotIn("UILaunchStoryboardName", plist, platform)
+
+    def test_the_release_check_asserts_the_names_and_the_dark_appearance(self):
+        script = read(ROOT / "scripts" / "apple" / "release-ios.sh")
+        self.assertIn("UILaunchScreen.UIColorName", script)
+        self.assertIn("UILaunchScreen.UIImageName", script)
+        self.assertIn("UILaunchStoryboardName", script)
+        self.assertIn('"dark" in str(e.get("Appearance"', script)
 
     def test_the_maui_splash_is_not_generated_on_apple_platforms(self):
         csproj = read(APP / "StudyLife.App.csproj")
