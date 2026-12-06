@@ -115,7 +115,7 @@ class SharedFileTests(unittest.TestCase):
         for helper in (
             "struct StudyPalette", "func decorativeGlyph()", "struct GlyphLabel", "func labeledIconButton(",
             "func minimumTapTarget()", "func scaledFont(", "func statRowAccessibility(", "func labeledProgress(",
-            "enum SpokenDuration", "DateComponentsFormatter", "unitsStyle = .full",
+            "enum SpokenDuration", "enum ShownDuration", "DateComponentsFormatter", "style: .full", "style: .abbreviated",
             "func postAccessibilityAnnouncement(", "AccessibilityNotification.Announcement", "@ScaledMetric",
         ):
             with self.subTest(helper=helper):
@@ -322,7 +322,7 @@ class SpokenDurationTests(unittest.TestCase):
     def test_the_formatter_is_the_one_in_the_shared_file(self):
         text = code(SHARED)
         self.assertEqual(1, text.count("DateComponentsFormatter()"))
-        self.assertIn("formatter.unitsStyle = .full", text)
+        self.assertIn("formatter.unitsStyle = style", text)
         self.assertIn("calendar.locale = locale", text)
 
     def test_durations_shown_as_clock_times_are_also_spoken_in_words(self):
@@ -330,6 +330,17 @@ class SpokenDurationTests(unittest.TestCase):
                        WATCH_DIR / "Widgets" / "StudyLifeWatchWidgets.swift"):
             with self.subTest(source=source.name):
                 self.assertRegex(code(source), r"SpokenDuration\.string\(|\.spokenDuration\(|widgetSpokenDuration\(")
+    def test_shown_durations_on_the_watch_use_the_system_units(self):
+        sources = (WATCH_CONTENT, WATCH_DIR / "StatsView.swift", WATCH_DIR / "WatchSnapshot.swift",
+                   WATCH_DIR / "Widgets" / "StudyLifeWatchWidgets.swift")
+        for source in sources:
+            with self.subTest(source=source.name):
+                text = code(source)
+                self.assertNotRegex(text, r'"[^"\n]*(%d:%02d|%\.1f ?h|\\\(minutes\) min)')
+                self.assertNotIn("formatWatchMinutes", text)
+        self.assertIn("ShownDuration.string(", code(WATCH_CONTENT))
+        self.assertIn("ShownDuration.string(hours:", code(WATCH_DIR / "StatsView.swift"))
+
 
     def test_no_view_formats_a_duration_for_speech_by_hand(self):
         for source in VIEW_SOURCES:

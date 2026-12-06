@@ -151,10 +151,6 @@ func bakedWatchSnapshot(_ raw: WatchSnapshot, at date: Date) -> WatchSnapshot {
     return snapshot
 }
 
-func formatWatchMinutes(_ minutes: Int) -> String {
-    minutes >= 60 ? String(format: "%d:%02d h", minutes / 60, minutes % 60) : "\(minutes) min"
-}
-
 /// Presentation of the week ring: the fill is capped at 100 %, and once the weekly goal is met
 /// (or exceeded) the center shows a checkmark instead of a percentage above 100.
 struct WeekRingState: Equatable {

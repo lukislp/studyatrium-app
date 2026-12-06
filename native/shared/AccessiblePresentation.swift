@@ -16,6 +16,7 @@ import WidgetKit
 //   * statRowAccessibility  one spoken element per row
 //   * labeledProgress       a name (and a value) for progress indicators
 //   * SpokenDuration        "2 hours, 5 minutes" instead of "2:05 h"
+//   * ShownDuration         the compact, localised duration text of the watch
 //   * postAccessibilityAnnouncement
 
 // MARK: - Palette
@@ -284,20 +285,26 @@ extension View {
     }
 }
 
-// MARK: - Spoken durations
+// MARK: - Durations
+
+/// The one place that turns minutes into a duration text through Foundation, in the language of `locale`
+/// (the system supplies the unit words and their order, so no unit is hard-coded or in a string table).
+private func formatDuration(minutes: Int, locale: Locale, style: DateComponentsFormatter.UnitsStyle) -> String {
+    let total = max(0, minutes)
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.locale = locale
+    let formatter = DateComponentsFormatter()
+    formatter.calendar = calendar
+    formatter.unitsStyle = style
+    formatter.allowedUnits = total >= 60 ? [.hour, .minute] : [.minute]
+    formatter.zeroFormattingBehavior = total > 0 ? .dropAll : []
+    return formatter.string(from: TimeInterval(total) * 60) ?? "\(total)"
+}
 
 /// The one formatter for durations that are spoken: "2 hours, 5 minutes", in the language of `locale`.
 enum SpokenDuration {
     static func string(minutes: Int, locale: Locale = .current) -> String {
-        let total = max(0, minutes)
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.locale = locale
-        let formatter = DateComponentsFormatter()
-        formatter.calendar = calendar
-        formatter.unitsStyle = .full
-        formatter.allowedUnits = total >= 60 ? [.hour, .minute] : [.minute]
-        formatter.zeroFormattingBehavior = total > 0 ? .dropAll : []
-        return formatter.string(from: TimeInterval(total) * 60) ?? "\(total)"
+        formatDuration(minutes: minutes, locale: locale, style: .full)
     }
 
     /// Hours with a fraction (12.5), rounded to whole minutes.
@@ -306,6 +313,19 @@ enum SpokenDuration {
     }
 }
 
+/// The one formatter for durations that are shown in little room (watch app, complications): the
+/// abbreviated units of the system, "2h 5m" in English, "2 Std. 5 Min." in German. VoiceOver gets
+/// `SpokenDuration` instead.
+enum ShownDuration {
+    static func string(minutes: Int, locale: Locale = .current) -> String {
+        formatDuration(minutes: minutes, locale: locale, style: .abbreviated)
+    }
+
+    /// Hours with a fraction (12.5), rounded to whole minutes.
+    static func string(hours: Double, locale: Locale = .current) -> String {
+        string(minutes: Int((max(0, hours) * 60).rounded()), locale: locale)
+    }
+}
 // MARK: - Announcements
 
 /// Speaks `text` through VoiceOver now (a phase change on the watch, where there is no sound the user can
