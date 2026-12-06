@@ -134,6 +134,19 @@ public sealed class NotificationTimerCard : ITimerLiveCard
     /// finished), whether or not the app's timer is alive in this process.</summary>
     internal void OnPhaseEnd(Context context) => Redraw(context);
 
+    /// <summary>The app came to the foreground: if the user granted "Alarms and reminders" meanwhile, the
+    /// pending phase alarm is set again, now exact. Without the permission nothing changes.</summary>
+    internal void OnAppResumed(Context context)
+    {
+        lock (_gate)
+        {
+            if (!TimerPhaseAlarm.CanRingOnTime(context)) return;
+            var stored = TimerCardStore.Deserialize(Store(context).GetString(StoreKey, null));
+            if (stored is null || stored.IsPaused || stored.EndsAt <= DateTimeOffset.Now) return;
+            TimerPhaseAlarm.Schedule(context, TimerPhaseAlarm.Target.Notification, stored.EndsAt);
+        }
+    }
+
     private void Redraw(Context context)
     {
         lock (_gate)

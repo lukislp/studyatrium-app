@@ -247,6 +247,14 @@ public sealed class LiveActivityTimerCard : ITimerLiveCard
 /// Activity adapter, a no-op where there is no bridge).</summary>
 public static class TimerLiveCards
 {
+    /// <summary>The "Alarms and reminders" permission of this device: only Android has one; null elsewhere
+    /// (iOS keeps its path unchanged).</summary>
+#if ANDROID
+    public static IExactAlarmPermission? ExactAlarmsForThisDevice => StudyLife.App.ExactAlarmPermission.Instance;
+#else
+    public static IExactAlarmPermission? ExactAlarmsForThisDevice => null;
+#endif
+
 #if ANDROID
     public static ITimerLiveCard ForThisDevice => StudyLife.App.NotificationTimerCard.Instance;
 #else
@@ -266,6 +274,7 @@ public sealed class TimerLiveActivityCoordinator : IDisposable
 {
     private readonly TimerService _timer;
     private readonly ITimerLiveCard _card;
+    private readonly IExactAlarmPermission? _exactAlarms;
     private readonly HttpClient? _http;
     private readonly Func<bool> _isSignedIn;
     private LiveActivityShown? _shown;
@@ -276,10 +285,11 @@ public sealed class TimerLiveActivityCoordinator : IDisposable
     /// <param name="isSignedIn">Whether a session is signed in. Signed out, the card stays off even if
     /// the local timer keeps ticking (LiveActivityPlan); the sign-out wipe itself ends a shown card
     /// right away (NativeLocalCopies). Null = always signed in.</param>
-    public TimerLiveActivityCoordinator(TimerService timer, HttpClient? http = null, Func<bool>? isSignedIn = null, ITimerLiveCard? card = null)
+    public TimerLiveActivityCoordinator(TimerService timer, HttpClient? http = null, Func<bool>? isSignedIn = null, ITimerLiveCard? card = null, IExactAlarmPermission? exactAlarms = null)
     {
         _timer = timer;
         _card = card ?? TimerLiveCards.ForThisDevice;
+        _exactAlarms = exactAlarms ?? (card is null ? TimerLiveCards.ExactAlarmsForThisDevice : null);
         _http = http;
         _isSignedIn = isSignedIn ?? (() => true);
         _timer.OnTick += HandleTick;
@@ -399,6 +409,7 @@ public sealed class TimerLiveActivityCoordinator : IDisposable
             _shown = null;
             return;
         }
+        var starting = _shown is null;
         _shown = step.Shown;
         if (step.Action == LiveActivityAction.End)
         {
@@ -410,6 +421,9 @@ public sealed class TimerLiveActivityCoordinator : IDisposable
         _card.Show(new TimerCardState(mode.Name, step.EndsAt, isBreak, step.IsPaused, secondsLeft, round, mode.Rounds,
             mode.FocusMinutes * 60, mode.BreakMinutes * 60));
         if (step.IsPaused) return;
+
+        // The first card of a timer: ask once for the exact alarm permission (Android only, see ExactAlarmPromptRule).
+        if (starting) ExactAlarmPromptFlow.OnTimerStarting(_exactAlarms);
 
         // One-time self-check per app run - only reports REAL failures (the card fails to come
         // up although the platform said it is supported); the success case stays silent.

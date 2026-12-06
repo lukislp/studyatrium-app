@@ -29,4 +29,8 @@
     <string name="timer_action_reset">Resetiraj mjerač fokusa</string>
     <string name="timer_until">do {0}</string>
     <string name="timer_minutes">{0} min</string>
+    <string name="exact_alarm_title">Točna promjena tajmera</string>
+    <string name="exact_alarm_message">Kako bi se obavijest tajmera mijenjala točno na vrijeme između fokusa i pauze, StudyAtrium treba dopuštenje „Alarmi i podsjetnici”. Možete ga dopustiti na sljedećem zaslonu.</string>
+    <string name="exact_alarm_open">Otvori postavke</string>
+    <string name="exact_alarm_not_now">Ne sada</string>
 </resources>

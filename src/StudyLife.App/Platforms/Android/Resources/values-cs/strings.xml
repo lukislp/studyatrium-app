@@ -29,4 +29,8 @@
     <string name="timer_action_reset">Resetovat časovač soustředění</string>
     <string name="timer_until">do {0}</string>
     <string name="timer_minutes">{0} min</string>
+    <string name="exact_alarm_title">Přesné přepínání časovače</string>
+    <string name="exact_alarm_message">Aby oznámení časovače přepínalo mezi soustředěním a pauzou přesně na čas, potřebuje StudyAtrium oprávnění „Budíky a připomenutí“. Povolit ho můžete na další obrazovce.</string>
+    <string name="exact_alarm_open">Otevřít nastavení</string>
+    <string name="exact_alarm_not_now">Teď ne</string>
 </resources>

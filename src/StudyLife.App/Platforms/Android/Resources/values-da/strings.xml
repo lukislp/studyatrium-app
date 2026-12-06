@@ -29,4 +29,8 @@
     <string name="timer_action_reset">Nulstil fokustimer</string>
     <string name="timer_until">indtil {0}</string>
     <string name="timer_minutes">{0} min</string>
+    <string name="exact_alarm_title">Præcis skift af timeren</string>
+    <string name="exact_alarm_message">For at timerens notifikation kan skifte præcist til tiden mellem fokus og pause, har StudyAtrium brug for tilladelsen „Alarmer og påmindelser“. Du kan give den på næste skærm.</string>
+    <string name="exact_alarm_open">Åbn indstillinger</string>
+    <string name="exact_alarm_not_now">Ikke nu</string>
 </resources>

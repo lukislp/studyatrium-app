@@ -29,4 +29,8 @@
     <string name="timer_action_reset">重置专注计时</string>
     <string name="timer_until">至 {0}</string>
     <string name="timer_minutes">{0} 分钟</string>
+    <string name="exact_alarm_title">计时精确切换</string>
+    <string name="exact_alarm_message">为了让计时通知在专注与休息之间准时切换，StudyAtrium 需要“闹钟和提醒”权限。你可以在下一个页面中允许。</string>
+    <string name="exact_alarm_open">打开设置</string>
+    <string name="exact_alarm_not_now">暂不</string>
 </resources>

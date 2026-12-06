@@ -29,4 +29,8 @@
     <string name="timer_action_reset">Resetovať časovač sústredenia</string>
     <string name="timer_until">do {0}</string>
     <string name="timer_minutes">{0} min</string>
+    <string name="exact_alarm_title">Presné prepínanie časovača</string>
+    <string name="exact_alarm_message">Aby oznámenie časovača prepínalo medzi sústredením a prestávkou presne načas, potrebuje StudyAtrium oprávnenie „Budíky a pripomienky“. Povoliť ho môžete na ďalšej obrazovke.</string>
+    <string name="exact_alarm_open">Otvoriť nastavenia</string>
+    <string name="exact_alarm_not_now">Teraz nie</string>
 </resources>

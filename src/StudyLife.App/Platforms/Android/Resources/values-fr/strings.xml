@@ -29,4 +29,8 @@
     <string name="timer_action_reset">Réinitialiser le minuteur de concentration</string>
     <string name="timer_until">jusqu\'à {0}</string>
     <string name="timer_minutes">{0} min</string>
+    <string name="exact_alarm_title">Changement précis du minuteur</string>
+    <string name="exact_alarm_message">Pour que la notification du minuteur passe exactement à l\'heure de la concentration à la pause, StudyAtrium a besoin de l\'autorisation « Alarmes et rappels ». Vous pouvez l\'accorder sur l\'écran suivant.</string>
+    <string name="exact_alarm_open">Ouvrir les réglages</string>
+    <string name="exact_alarm_not_now">Pas maintenant</string>
 </resources>
