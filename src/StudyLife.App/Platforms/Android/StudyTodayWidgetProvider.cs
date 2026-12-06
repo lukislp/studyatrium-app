@@ -221,13 +221,13 @@ public class StudyTodayWidgetProvider : AppWidgetProvider
     {
         var value = (float)(TodayWidgetPlan.ValueTextSp * layout.Scale);
         var caption = (float)(TodayWidgetPlan.CaptionTextSp * layout.Scale);
-        views.SetTextViewTextSize(Resource.Id.widget_value, ComplexUnitType.Sp, value);
-        views.SetTextViewTextSize(Resource.Id.widget_chrono, ComplexUnitType.Sp, value);
+        views.SetTextViewTextSize(Resource.Id.widget_value, (int)ComplexUnitType.Sp, value);
+        views.SetTextViewTextSize(Resource.Id.widget_chrono, (int)ComplexUnitType.Sp, value);
         int[] captions = layout.Size == TodayWidgetSize.Medium
             ? [Resource.Id.widget_header, Resource.Id.widget_subtitle, Resource.Id.widget_footer, Resource.Id.widget_start_focus,
                Resource.Id.widget_row_week, Resource.Id.widget_row_streak, Resource.Id.widget_row_session]
             : [Resource.Id.widget_header, Resource.Id.widget_subtitle, Resource.Id.widget_footer];
-        foreach (var id in captions) views.SetTextViewTextSize(id, ComplexUnitType.Sp, caption);
+        foreach (var id in captions) views.SetTextViewTextSize(id, (int)ComplexUnitType.Sp, caption);
     }
 
     /// <summary>The small card's row: the streak ("5 days"), shown at zero too like on iOS.</summary>

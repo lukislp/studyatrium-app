@@ -182,7 +182,7 @@ public class CourseProgressWidgetProvider : AppWidgetProvider
     {
         var size = (float)(CourseWidgetPlan.TextSp * layout.Scale);
         int[] texts = [Resource.Id.widget_course_title, Resource.Id.widget_course_ects, Resource.Id.widget_course_empty, .. NameIds, .. HoursIds];
-        foreach (var id in texts) views.SetTextViewTextSize(id, ComplexUnitType.Sp, size);
+        foreach (var id in texts) views.SetTextViewTextSize(id, (int)ComplexUnitType.Sp, size);
     }
 
     [System.Runtime.Versioning.SupportedOSPlatform("android31.0")]
