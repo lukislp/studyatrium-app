@@ -2,7 +2,7 @@
 <!-- The repeated parts of the course progress widget's rows (layout/widget_course_progress.xml). Text sizes in sp
      so they follow the system font size, colours only from values/colors.xml (the accessibility tests check both). -->
 <resources>
-    <style name="StudyLife.WidgetCourseRow">
+    <style name="StudyLife.WidgetCourseRow" parent="">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:layout_marginTop">6dp</item>
@@ -11,7 +11,7 @@
         <item name="android:importantForAccessibility">no</item>
     </style>
 
-    <style name="StudyLife.WidgetCourseDot">
+    <style name="StudyLife.WidgetCourseDot" parent="">
         <item name="android:layout_width">8dp</item>
         <item name="android:layout_height">8dp</item>
         <item name="android:layout_marginEnd">8dp</item>
@@ -19,7 +19,7 @@
         <item name="android:importantForAccessibility">no</item>
     </style>
 
-    <style name="StudyLife.WidgetCourseName">
+    <style name="StudyLife.WidgetCourseName" parent="">
         <item name="android:layout_width">0dp</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:layout_weight">1</item>
@@ -39,7 +39,7 @@
         <item name="android:progressDrawable">@drawable/widget_progress</item>
     </style>
 
-    <style name="StudyLife.WidgetCourseHours">
+    <style name="StudyLife.WidgetCourseHours" parent="">
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:importantForAccessibility">no</item>
