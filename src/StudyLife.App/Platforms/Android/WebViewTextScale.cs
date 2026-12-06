@@ -1,7 +1,7 @@
 using Android.Content;
 using Android.Content.Res;
 using Android.Util;
-using Android.Webkit;
+using AndroidWebView = Android.Webkit.WebView;
 using StudyLife.App.Core;
 
 namespace StudyLife.App;
@@ -21,7 +21,7 @@ namespace StudyLife.App;
 internal static class WebViewTextScale
 {
     private const float ProbeSp = 16f;
-    private static WeakReference<WebView>? _webView;
+    private static WeakReference<AndroidWebView>? _webView;
 
     /// <summary>The page's text scale for the font size set right now.</summary>
     public static double Current => For(global::Android.App.Application.Context);
@@ -43,9 +43,9 @@ internal static class WebViewTextScale
     }
 
     /// <summary>Remembers the web view, pins its text zoom at 100 % and reports the current scale.</summary>
-    public static void Install(WebView webView)
+    public static void Install(AndroidWebView webView)
     {
-        _webView = new WeakReference<WebView>(webView);
+        _webView = new WeakReference<AndroidWebView>(webView);
         if (webView.Settings is not null) webView.Settings.TextZoom = AndroidTextScale.WebViewTextZoomPercent;
         Apply(Current);
     }
