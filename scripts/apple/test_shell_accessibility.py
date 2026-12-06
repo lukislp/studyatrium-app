@@ -146,9 +146,21 @@ class ThemeTests(unittest.TestCase):
     def test_every_place_that_sets_the_background_follows_the_appearance(self):
         dark, light = self.hexes()
         self.assertIn(f"{{AppThemeBinding Light={light}, Dark={dark}}}", read(APP / "MainPage.xaml"))
-        self.assertIn("UIColor.FromDynamicProvider", MAUI_PROGRAM)
-        self.assertIn("ShellColors.For(", MAUI_PROGRAM)
-        self.assertNotIn("FromRGB(0x0e, 0x0e, 0x0f)", MAUI_PROGRAM)
+        helper = read(APP / "AppleShellBackground.cs")
+        self.assertIn("UIColor.FromDynamicProvider", helper)
+        self.assertIn("ShellColors.For(", helper)
+        self.assertNotIn("FromRGB(0x0e, 0x0e, 0x0f)", helper + MAUI_PROGRAM)
+        # One dynamic colour for every native surface: the web view takes it from the helper and never reads a
+        # trait collection itself while it is built (no window yet: Unspecified, i.e. the light colour baked in).
+        self.assertIn("AppleShellBackground.Dynamic", MAUI_PROGRAM)
+        self.assertNotIn("ShellColors.For(", MAUI_PROGRAM)
+        self.assertNotIn("traits.UserInterfaceStyle", MAUI_PROGRAM)
+        self.assertIn("AppleShellBackground.Install()", MAUI_PROGRAM)
+        # The UIWindow and the MainPage view are painted with it as soon as they exist.
+        self.assertRegex(helper, r"WindowHandler\.Mapper\.AppendToMapping\([^)]*\(handler, window\)")
+        self.assertRegex(helper, r"platformWindow\.BackgroundColor = Dynamic;")
+        self.assertRegex(helper, r"PageHandler\.Mapper\.AppendToMapping\(")
+        self.assertRegex(helper, r"platformView\.BackgroundColor = Dynamic;")
         self.assertIn(f'content="{light}" media="(prefers-color-scheme: light)"', INDEX)
         self.assertIn(f'content="{dark}" media="(prefers-color-scheme: dark)"', INDEX)
         self.assertRegex(SHELL_CSS, rf"\.native-boot \{{[^}}]*background: {light};")

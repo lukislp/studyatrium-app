@@ -39,6 +39,7 @@ public static class MauiProgram
         // PWA in standalone mode, and handles every safe-area edge itself via CSS env(safe-area-inset-*)
         // (see --safe-top/--safe-bottom in wwwroot/css/base.css).
         // While we're here: remember the WebView reference for the native print dialog (NativeBridge.NativePrint).
+        AppleShellBackground.Install();
         Microsoft.AspNetCore.Components.WebView.Maui.BlazorWebViewHandler.BlazorWebViewMapper
             .AppendToMapping("StudyLifeSafeArea", (handler, view) =>
             {
@@ -49,11 +50,7 @@ public static class MauiProgram
                 // recording, 2026-09-04). Follows the system appearance like the page does (a dynamic
                 // colour, so it also changes while the app is open): the values are
                 // StudyLife.App.Core.ShellColors, the same as MainPage, index.html and the launch screen.
-                var appBackground = UIKit.UIColor.FromDynamicProvider(traits =>
-                {
-                    var rgb = ShellColors.For(traits.UserInterfaceStyle == UIKit.UIUserInterfaceStyle.Dark);
-                    return UIKit.UIColor.FromRGB(rgb.R, rgb.G, rgb.B);
-                });
+                var appBackground = AppleShellBackground.Dynamic;
                 handler.PlatformView.Opaque = false;
                 handler.PlatformView.BackgroundColor = appBackground;
                 handler.PlatformView.ScrollView.BackgroundColor = appBackground;
