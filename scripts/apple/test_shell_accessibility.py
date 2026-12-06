@@ -4,8 +4,8 @@ The shell's iOS code cannot be compiled here (the iOS jobs in ci-cd.yml do that)
 wiring that the unit tests of StudyLife.App.Core cannot see:
 
 * index.html loads the client's js/text-size.js in <head> before the first stylesheet (the client's contract),
-  and the iOS web view reports Dynamic Type through DynamicTypeScale; Android never calls setSystemTextScale
-  (WebView.TextZoom is its one mechanism, so the two cannot add up),
+  and the iOS web view reports Dynamic Type through DynamicTypeScale; Android reports its own scale the same way
+  (AndroidTextScale, with the WebView's TextZoom pinned at 100 so the two cannot add up),
 * the hardware arrow keys are handed to HardwareArrowKeys together with the VoiceOver / Switch Control state,
 * the error bar is a role=alert region with a real, named Dismiss button and a visible focus style,
 * the first-run server field has no aria-label next to its visible label, and a role=status line,
@@ -47,13 +47,18 @@ class TextSizeTests(unittest.TestCase):
         self.assertRegex(MAUI_PROGRAM, r"WebViewTextScale\.Install\(handler\.PlatformView\)")
         self.assertIn("WebViewTextScale.Current", APP_ROOT)
 
-    def test_android_never_reports_a_system_scale(self):
+    def test_android_reports_its_scale_like_ios_and_pins_the_webview_zoom(self):
+        adapter = read(APP / "Platforms" / "Android" / "WebViewTextScale.cs")
+        self.assertIn("Settings.TextZoom = AndroidTextScale.WebViewTextZoomPercent", adapter)
+        self.assertIn("DynamicTypeScale.ScriptFor(factor)", adapter)
+        self.assertIn("WebViewTextScale.Install(handler.PlatformView);", MAUI_PROGRAM)
+        self.assertNotIn("setSystemTextScale", read(APP / "wwwroot" / "js" / "native-bridge.js"))
+
+    def test_only_the_platform_adapters_and_the_root_component_call_the_client(self):
         for path in APP.rglob("*.cs"):
-            if "Platforms" in path.parts and "iOS" in path.parts:
-                continue
+            if path.name == "WebViewTextScale.cs": continue  # the iOS and Android adapters name the client function
             code = read(path)
             self.assertNotIn("setSystemTextScale", code.replace("WebViewTextScale", ""), path.name)
-        self.assertNotIn("setSystemTextScale", read(APP / "wwwroot" / "js" / "native-bridge.js"))
 
 
 class SystemTextSizeOnlyTests(unittest.TestCase):
@@ -76,7 +81,7 @@ class SystemTextSizeOnlyTests(unittest.TestCase):
 
     def test_the_cap_is_the_clients_200_percent_on_both_platforms(self):
         self.assertIn("public const double Maximum = 2.0;", read(CORE / "DynamicTypeScale.cs"))
-        self.assertIn("public const int Maximum = 200;", read(CORE / "WebViewTextZoom.cs"))
+        self.assertIn("public const double Maximum = DynamicTypeScale.Maximum;", read(CORE / "AndroidTextScale.cs"))
 
 
 class NoZoomTests(unittest.TestCase):

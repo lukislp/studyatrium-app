@@ -2,7 +2,7 @@ namespace StudyLife.App.Core;
 
 /// <summary>
 /// Who decides the text size in the app. In the iOS and Android apps it is the system alone: Dynamic Type
-/// on iOS (<see cref="DynamicTypeScale"/>) and the system font size on Android (<see cref="WebViewTextZoom"/>).
+/// on iOS (<see cref="DynamicTypeScale"/>) and the system font size on Android (<see cref="AndroidTextScale"/>).
 /// There is no in-app picker: the shared client hides its "Text size" card when the platform says
 /// <c>TextSizeFromSystem</c> (IClientPlatform, studylife), and the shell clears a choice an earlier version
 /// stored, so the system size applies at once and cannot be overridden by something the user can no longer

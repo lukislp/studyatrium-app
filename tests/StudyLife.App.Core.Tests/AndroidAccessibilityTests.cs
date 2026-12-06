@@ -2,38 +2,68 @@ using StudyLife.App.Core;
 
 namespace StudyLife.App.Core.Tests;
 
-public class WebViewTextZoomTests
+public class AndroidTextScaleTests
 {
     [Fact]
-    public void TheCap_IsTheClientsTwoHundredPercent() =>
-        Assert.Equal((int)(DynamicTypeScale.Maximum * 100), WebViewTextZoom.Maximum);
+    public void TheCap_IsTheSameTwoHundredPercentAsOnIos() =>
+        Assert.Equal(DynamicTypeScale.Maximum, AndroidTextScale.Maximum);
+
+    [Fact]
+    public void TheWebViewsOwnTextZoom_IsPinnedAtNormal() =>
+        Assert.Equal(100, AndroidTextScale.WebViewTextZoomPercent);
 
     [Theory]
-    [InlineData(1.0f, 100)]
-    [InlineData(0.85f, 85)]
-    [InlineData(1.15f, 115)]
-    [InlineData(1.3f, 130)]
-    [InlineData(1.5f, 150)]
-    [InlineData(2.0f, 200)]
-    public void TheSystemFontScale_BecomesAWholePercentage(float fontScale, int expected) =>
-        Assert.Equal(expected, WebViewTextZoom.FromFontScale(fontScale));
+    [InlineData(16.0, 16.0, 1.0)]
+    [InlineData(20.8, 16.0, 1.3)]
+    [InlineData(24.0, 16.0, 1.5)]
+    [InlineData(32.0, 16.0, 2.0)]
+    [InlineData(13.6, 16.0, 0.85)]
+    // density 2.625: 16 dp = 42 px; body text at the largest system size (non-linear on Android 14+: 1.8)
+    [InlineData(75.6, 42.0, 1.8)]
+    public void TheScaledBodySize_BecomesTheFactor(double scaled, double unscaled, double expected) =>
+        Assert.Equal(expected, AndroidTextScale.FromSizes(scaled, unscaled), 3);
 
     [Theory]
-    [InlineData(0.1f, WebViewTextZoom.Minimum)]
-    [InlineData(2.5f, WebViewTextZoom.Maximum)]
-    [InlineData(3.5f, WebViewTextZoom.Maximum)]
-    [InlineData(10.0f, WebViewTextZoom.Maximum)]
-    public void ExtremeFontScales_AreKeptInTheUsableRange(float fontScale, int expected) =>
-        Assert.Equal(expected, WebViewTextZoom.FromFontScale(fontScale));
+    [InlineData(1.0, 0.75)]
+    [InlineData(48.0, 16.0)]
+    public void ExtremeSizes_AreKeptInTheClientsRange(double scaled, double unscaled) =>
+        Assert.InRange(AndroidTextScale.FromSizes(scaled, unscaled), AndroidTextScale.Minimum, AndroidTextScale.Maximum);
+
+    [Fact]
+    public void ALargerThanSupportedSize_IsHeldAtTheCap() =>
+        Assert.Equal(AndroidTextScale.Maximum, AndroidTextScale.FromSizes(64, 16));
+
+    [Fact]
+    public void ATinySize_IsHeldAtTheFloor() =>
+        Assert.Equal(AndroidTextScale.Minimum, AndroidTextScale.FromSizes(4, 16));
 
     [Theory]
-    [InlineData(0f)]
-    [InlineData(-1f)]
-    [InlineData(float.NaN)]
-    [InlineData(float.PositiveInfinity)]
-    [InlineData(float.NegativeInfinity)]
-    public void AnUnusableFontScale_LeavesTheTextAtNormalSize(float fontScale) =>
-        Assert.Equal(WebViewTextZoom.Normal, WebViewTextZoom.FromFontScale(fontScale));
+    [InlineData(0.0, 16.0)]
+    [InlineData(16.0, 0.0)]
+    [InlineData(-1.0, 16.0)]
+    [InlineData(16.0, -1.0)]
+    [InlineData(double.NaN, 16.0)]
+    [InlineData(16.0, double.NaN)]
+    [InlineData(double.PositiveInfinity, 16.0)]
+    [InlineData(16.0, double.PositiveInfinity)]
+    public void UnusableSizes_LeaveTheTextAtNormalSize(double scaled, double unscaled) =>
+        Assert.Equal(AndroidTextScale.Normal, AndroidTextScale.FromSizes(scaled, unscaled));
+
+    [Theory]
+    [InlineData(1.0, 1.0)]
+    [InlineData(1.3, 1.3)]
+    [InlineData(2.0, 2.0)]
+    [InlineData(3.5, 2.0)]
+    [InlineData(0.5, 0.75)]
+    [InlineData(0.0, 1.0)]
+    [InlineData(double.NaN, 1.0)]
+    public void TheFontScaleFallback_IsClampedLikeTheMeasuredSize(double fontScale, double expected) =>
+        Assert.Equal(expected, AndroidTextScale.FromFontScale(fontScale), 3);
+
+    [Fact]
+    public void TheFactor_IsReportedToThePageThroughTheClientsFunction() =>
+        Assert.Equal("typeof setSystemTextScale === 'function' && setSystemTextScale(1.5);",
+            DynamicTypeScale.ScriptFor(AndroidTextScale.FromFontScale(1.5)));
 }
 
 public class WidgetDescriptionTests

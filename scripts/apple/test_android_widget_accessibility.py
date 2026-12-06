@@ -5,8 +5,9 @@ run with `python3 -m unittest discover -s scripts/apple`.
   composed, localised content description; its texts are hidden from TalkBack, none is limited to one line, and
   every colour comes from values/colors.xml,
 * the muted widget text reaches 4.5:1 on the card (WCAG 1.4.3), matching the iOS widgets' #8f8c86,
-* the WebView's text zoom follows the system font scale (WebViewTextZoom in StudyLife.App.Core), and the
-  activity handles a font scale change itself instead of restarting Blazor,
+* the WebView's text zoom is pinned at 100 and the system font size is reported to the page (WebViewTextScale,
+  AndroidTextScale in StudyLife.App.Core), and the activity handles a font scale change itself instead of
+  restarting Blazor,
 * the share extension tells the user when the inbox is full instead of silently dropping the text.
 
 No Android SDK or Xcode is needed.
@@ -157,22 +158,36 @@ class WidgetProviderTests(unittest.TestCase):
 
 
 class TextZoomTests(unittest.TestCase):
-    def test_the_activity_handles_a_font_scale_change_itself(self):
+    ADAPTER = ANDROID / "WebViewTextScale.cs"
+
+    def test_the_activity_handles_a_font_scale_change_itself_and_reports_the_scale(self):
         text = MAIN_ACTIVITY.read_text(encoding="utf-8")
         self.assertIn("ConfigChanges.FontScale", text)
         self.assertRegex(text, r"override void OnConfigurationChanged\([^)]*\)")
-        self.assertIn("NativeBridge.ApplyTextZoom(newConfig.FontScale)", text)
+        self.assertIn("WebViewTextScale.Apply(WebViewTextScale.For(newConfig))", text)
 
-    def test_the_webview_text_zoom_is_set_from_the_font_scale_through_the_core_mapping(self):
-        bridge = (APP / "Services" / "NativeBridge.cs").read_text(encoding="utf-8")
-        self.assertIn("Settings.TextZoom = StudyLife.App.Core.WebViewTextZoom.FromFontScale(fontScale)", bridge)
+    def test_the_webview_text_zoom_is_pinned_at_100_so_the_page_scales_itself(self):
+        adapter = self.ADAPTER.read_text(encoding="utf-8")
+        self.assertIn("Settings.TextZoom = AndroidTextScale.WebViewTextZoomPercent", adapter)
+        core = (ROOT / "src" / "StudyLife.App.Core" / "AndroidTextScale.cs").read_text(encoding="utf-8")
+        self.assertIn("public const int WebViewTextZoomPercent = 100;", core)
         program = MAUI_PROGRAM.read_text(encoding="utf-8")
-        self.assertRegex(program, r"NativeBridge\.ApplyTextZoom\(\s*handler\.PlatformView\.Context")
-        self.assertIn("Configuration?.FontScale", program)
+        self.assertIn("WebViewTextScale.Install(handler.PlatformView);", program)
+        # the old mechanism (text zoom from the font scale) must not come back: it grew text but not layout
+        for path in APP.rglob("*.cs"):
+            self.assertNotIn("ApplyTextZoom", path.read_text(encoding="utf-8"), path.name)
+
+    def test_the_scale_is_measured_as_scaled_body_text_and_reported_through_the_core_script(self):
+        adapter = self.ADAPTER.read_text(encoding="utf-8")
+        self.assertIn("TypedValue.ApplyDimension(ComplexUnitType.Sp", adapter)
+        self.assertIn("AndroidTextScale.FromSizes(scaled, unscaled)", adapter)
+        self.assertIn("DynamicTypeScale.ScriptFor(factor)", adapter)
+        root = (APP / "Components" / "AppRoot.razor").read_text(encoding="utf-8")
+        self.assertRegex(root, r"#if IOS \|\| ANDROID\s+try \{ await JS\.InvokeVoidAsync\(\"setSystemTextScale\", WebViewTextScale\.Current\)")
 
     def test_the_mapping_itself_lives_in_the_core_library(self):
-        core = (ROOT / "src" / "StudyLife.App.Core" / "WebViewTextZoom.cs").read_text(encoding="utf-8")
-        self.assertIn("public static int FromFontScale(float fontScale)", core)
+        core = (ROOT / "src" / "StudyLife.App.Core" / "AndroidTextScale.cs").read_text(encoding="utf-8")
+        self.assertIn("public static double FromSizes(double scaledPixels, double unscaledPixels)", core)
         self.assertNotRegex(core, r"(?m)^using (Android|Microsoft\.Maui)")  # a pure function, no platform code
 
 
