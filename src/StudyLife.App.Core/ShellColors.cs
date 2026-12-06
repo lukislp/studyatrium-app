@@ -14,7 +14,7 @@ public readonly record struct ShellRgb(byte R, byte G, byte B)
 /// system appearance, as the page does: the same two values as the client's <c>--bg</c> (css/base.css),
 /// so no dark flash or dark bands show in light mode and no light ones in dark mode. The launch screen
 /// follows the system appearance with the same two values: Resources (iOS, iPadOS, Mac Catalyst:
-/// LaunchScreen.storyboard and Launch.xcassets) and Platforms/Android/Resources (values and values-night
+/// UILaunchScreen in the Info.plists and Launch.xcassets) and Platforms/Android/Resources (values and values-night
 /// studylife_splash_background). The boot placeholder follows the appearance chosen in the app when there is
 /// one (wwwroot/js/boot-theme.js sets html[data-theme]), else the system. scripts/apple tests keep every
 /// place that repeats these values in step.

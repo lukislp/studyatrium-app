@@ -49,9 +49,16 @@
     <!-- Required for Mac App Store / TestFlight uploads. -->
     <key>LSApplicationCategoryType</key>
     <string>public.app-category.education</string>
-    <!-- Launch screen that follows the system appearance (Resources/LaunchScreen.storyboard). -->
-    <key>UILaunchStoryboardName</key>
-    <string>LaunchScreen</string>
+    <!-- Launch screen that follows the system appearance (Resources/Launch.xcassets); Mac Catalyst ignores it, the key keeps the two Info.plists alike. -->
+    <key>UILaunchScreen</key>
+    <dict>
+        <key>UIColorName</key>
+        <string>LaunchBackground</string>
+        <key>UIImageName</key>
+        <string>LaunchLogo</string>
+        <key>UIImageRespectsSafeAreaInsets</key>
+        <true/>
+    </dict>
     <key>UIDeviceFamily</key>
     <array>
         <integer>2</integer>
