@@ -29,4 +29,8 @@
     <string name="timer_action_reset">Restablecer el temporizador de enfoque</string>
     <string name="timer_until">hasta las {0}</string>
     <string name="timer_minutes">{0} min</string>
+    <string name="exact_alarm_title">Cambio exacto del temporizador</string>
+    <string name="exact_alarm_message">Para que la notificación del temporizador cambie puntualmente entre concentración y descanso, StudyAtrium necesita el permiso «Alarmas y recordatorios». Puedes permitirlo en la siguiente pantalla.</string>
+    <string name="exact_alarm_open">Abrir ajustes</string>
+    <string name="exact_alarm_not_now">Ahora no</string>
 </resources>

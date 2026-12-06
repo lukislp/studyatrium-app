@@ -29,4 +29,8 @@
     <string name="timer_action_reset">Resetează temporizatorul de concentrare</string>
     <string name="timer_until">până la {0}</string>
     <string name="timer_minutes">{0} min</string>
+    <string name="exact_alarm_title">Comutare exactă a cronometrului</string>
+    <string name="exact_alarm_message">Pentru ca notificarea cronometrului să treacă exact la timp între concentrare și pauză, StudyAtrium are nevoie de permisiunea „Alarme și mementouri”. O poți permite în ecranul următor.</string>
+    <string name="exact_alarm_open">Deschide setările</string>
+    <string name="exact_alarm_not_now">Nu acum</string>
 </resources>

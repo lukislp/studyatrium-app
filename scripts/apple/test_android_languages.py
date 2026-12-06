@@ -29,7 +29,7 @@ SHORTCUTS = ANDROID_RES / "xml" / "shortcuts.xml"
 SERVICES = loc.ROOT / "src" / "StudyLife.App" / "Services"
 # The C# files that read string resources of strings.xml.
 ANDROID = loc.ROOT / "src" / "StudyLife.App" / "Platforms" / "Android"
-CODE = [ANDROID / "NotificationTimerCard.cs", SERVICES / "NativeBridge.cs"]
+CODE = [ANDROID / "NotificationTimerCard.cs", ANDROID / "ExactAlarmPermission.cs", SERVICES / "NativeBridge.cs"]
 # The languages whose native texts are translated (a declared language with pending texts shows English).
 LANGUAGES = wl.native_text_languages()
 ANDROID_NS = "{http://schemas.android.com/apk/res/android}"
@@ -51,7 +51,9 @@ TIMER_NAMES = {
     "timer_action_pause", "timer_action_resume", "timer_action_reset", "timer_until", "timer_minutes",
 }
 CHANNEL_NAMES = {"notification_channel_description"}
-ALL_NAMES = SHORTCUT_NAMES | TIMER_NAMES | CHANNEL_NAMES
+# The one-time question for the "Alarms & reminders" permission (ExactAlarmPermission.cs).
+EXACT_ALARM_NAMES = {"exact_alarm_title", "exact_alarm_message", "exact_alarm_open", "exact_alarm_not_now"}
+ALL_NAMES = SHORTCUT_NAMES | TIMER_NAMES | CHANNEL_NAMES | EXACT_ALARM_NAMES
 
 # What the code used to type into the notification and the channels.
 OLD_LITERALS = ("Pausiert", "Fokus", "Runde", "noch ", "Sperrbildschirm", "Benachrichtigungen")
@@ -121,6 +123,26 @@ class AndroidStringsTests(unittest.TestCase):
                 self.assertEqual([], same)
 
 
+class AndroidExactAlarmPromptTests(unittest.TestCase):
+    def test_the_question_is_translated_and_short_enough_for_a_dialog(self):
+        english = parse("en")
+        for language in folders():
+            strings = parse(language)
+            with self.subTest(language=language):
+                self.assertLessEqual(len(strings["exact_alarm_title"]), 45)
+                self.assertLessEqual(len(strings["exact_alarm_open"]), 40)
+                self.assertLessEqual(len(strings["exact_alarm_not_now"]), 25)
+                self.assertLessEqual(len(strings["exact_alarm_message"]), 400)
+                if language != "en":
+                    for name in EXACT_ALARM_NAMES:
+                        self.assertNotEqual(english[name], strings[name], name)
+
+    def test_the_message_names_the_app_and_the_setting(self):
+        for language in folders():
+            with self.subTest(language=language):
+                self.assertIn("StudyAtrium", parse(language)["exact_alarm_message"])
+
+
 class AndroidShortcutTests(unittest.TestCase):
     @staticmethod
     def shortcuts():
@@ -167,7 +189,7 @@ class AndroidCodeTests(unittest.TestCase):
         used = set()
         for source in CODE:
             used |= set(re.findall(r"Resource\.String\.(\w+)", source.read_text(encoding="utf-8")))
-        self.assertEqual(TIMER_NAMES | CHANNEL_NAMES, used)
+        self.assertEqual(TIMER_NAMES | CHANNEL_NAMES | EXACT_ALARM_NAMES, used)
 
     def test_the_code_keeps_no_text_of_its_own(self):
         for source in CODE:

@@ -29,4 +29,8 @@
     <string name="timer_action_reset">Επαναφορά χρονομέτρου συγκέντρωσης</string>
     <string name="timer_until">έως {0}</string>
     <string name="timer_minutes">{0} λεπ.</string>
+    <string name="exact_alarm_title">Ακριβής εναλλαγή χρονομέτρου</string>
+    <string name="exact_alarm_message">Για να εναλλάσσεται η ειδοποίηση του χρονομέτρου ακριβώς στην ώρα της μεταξύ εστίασης και διαλείμματος, το StudyAtrium χρειάζεται την άδεια «Ξυπνητήρια και υπενθυμίσεις». Μπορείτε να την επιτρέψετε στην επόμενη οθόνη.</string>
+    <string name="exact_alarm_open">Άνοιγμα ρυθμίσεων</string>
+    <string name="exact_alarm_not_now">Όχι τώρα</string>
 </resources>

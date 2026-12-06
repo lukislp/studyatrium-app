@@ -41,6 +41,12 @@ public class MainActivity : MauiAppCompatActivity
         if (savedInstanceState is null) DispatchSharedText(Intent);
     }
 
+    protected override void OnResume()
+    {
+        base.OnResume();
+        NotificationTimerCard.Instance.OnAppResumed(this);
+    }
+
     protected override void OnNewIntent(Intent? intent)
     {
         base.OnNewIntent(intent);

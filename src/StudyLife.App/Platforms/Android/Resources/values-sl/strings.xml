@@ -29,4 +29,8 @@
     <string name="timer_action_reset">Ponastavi časovnik osredotočenosti</string>
     <string name="timer_until">do {0}</string>
     <string name="timer_minutes">{0} min</string>
+    <string name="exact_alarm_title">Natančno preklapljanje časovnika</string>
+    <string name="exact_alarm_message">Da obvestilo časovnika natančno ob pravem času preklopi med osredotočenostjo in odmorom, StudyAtrium potrebuje dovoljenje »Alarmi in opomniki«. Dovolite ga lahko na naslednjem zaslonu.</string>
+    <string name="exact_alarm_open">Odpri nastavitve</string>
+    <string name="exact_alarm_not_now">Ne zdaj</string>
 </resources>

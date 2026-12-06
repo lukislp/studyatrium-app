@@ -29,4 +29,8 @@
     <string name="timer_action_reset">Fokus-Timer zurücksetzen</string>
     <string name="timer_until">bis {0}</string>
     <string name="timer_minutes">{0} Min.</string>
+    <string name="exact_alarm_title">Timer wechselt pünktlich</string>
+    <string name="exact_alarm_message">Damit die Timer-Benachrichtigung pünktlich zwischen Fokus und Pause wechselt, braucht StudyAtrium die Berechtigung „Wecker &amp; Erinnerungen“. Du kannst sie auf der nächsten Seite erlauben.</string>
+    <string name="exact_alarm_open">Einstellungen öffnen</string>
+    <string name="exact_alarm_not_now">Nicht jetzt</string>
 </resources>

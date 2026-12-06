@@ -29,4 +29,8 @@
     <string name="timer_action_reset">Athshocraigh an t-amadóir fócais</string>
     <string name="timer_until">go dtí {0}</string>
     <string name="timer_minutes">{0} nóim</string>
+    <string name="exact_alarm_title">Athrú cruinn ama</string>
+    <string name="exact_alarm_message">Chun go n-athróidh fógra an ama go beacht ar am idir fócas agus sosa, teastaíonn cead “Aláraim agus meabhrúcháin” ó StudyAtrium. Is féidir leat é a cheadú ar an gcéad scáileán eile.</string>
+    <string name="exact_alarm_open">Oscail na socruithe</string>
+    <string name="exact_alarm_not_now">Ní anois</string>
 </resources>
