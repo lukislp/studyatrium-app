@@ -29,4 +29,8 @@
     <string name="timer_action_reset">Fókuszidőzítő visszaállítása</string>
     <string name="timer_until">eddig: {0}</string>
     <string name="timer_minutes">{0} perc</string>
+    <string name="exact_alarm_title">Pontos időzítő-váltás</string>
+    <string name="exact_alarm_message">Ahhoz, hogy az időzítő értesítése pontosan időben váltson a fókusz és a szünet között, a StudyAtriumnak szüksége van az „Ébresztők és emlékeztetők” engedélyre. A következő képernyőn engedélyezheted.</string>
+    <string name="exact_alarm_open">Beállítások megnyitása</string>
+    <string name="exact_alarm_not_now">Most nem</string>
 </resources>

@@ -29,4 +29,8 @@
     <string name="timer_action_reset">Atiestatīt fokusa taimeri</string>
     <string name="timer_until">līdz {0}</string>
     <string name="timer_minutes">{0} min</string>
+    <string name="exact_alarm_title">Precīza taimera pārslēgšana</string>
+    <string name="exact_alarm_message">Lai taimera paziņojums precīzi laikā pārslēgtos starp fokusu un pārtraukumu, StudyAtrium nepieciešama atļauja “Modinātāji un atgādinājumi”. To var atļaut nākamajā ekrānā.</string>
+    <string name="exact_alarm_open">Atvērt iestatījumus</string>
+    <string name="exact_alarm_not_now">Ne tagad</string>
 </resources>

@@ -29,4 +29,8 @@
     <string name="timer_action_reset">Скинути таймер фокусу</string>
     <string name="timer_until">до {0}</string>
     <string name="timer_minutes">{0} хв</string>
+    <string name="exact_alarm_title">Точне перемикання таймера</string>
+    <string name="exact_alarm_message">Щоб сповіщення таймера перемикалося між фокусом і перервою точно вчасно, StudyAtrium потрібен дозвіл «Будильники та нагадування». Його можна надати на наступному екрані.</string>
+    <string name="exact_alarm_open">Відкрити налаштування</string>
+    <string name="exact_alarm_not_now">Не зараз</string>
 </resources>

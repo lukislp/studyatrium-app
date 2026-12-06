@@ -29,4 +29,8 @@
     <string name="timer_action_reset">Reimposta il timer di concentrazione</string>
     <string name="timer_until">fino alle {0}</string>
     <string name="timer_minutes">{0} min</string>
+    <string name="exact_alarm_title">Cambio preciso del timer</string>
+    <string name="exact_alarm_message">Perché la notifica del timer passi puntualmente dalla concentrazione alla pausa, StudyAtrium ha bisogno dell\'autorizzazione «Sveglie e promemoria». Puoi consentirla nella schermata successiva.</string>
+    <string name="exact_alarm_open">Apri impostazioni</string>
+    <string name="exact_alarm_not_now">Non ora</string>
 </resources>

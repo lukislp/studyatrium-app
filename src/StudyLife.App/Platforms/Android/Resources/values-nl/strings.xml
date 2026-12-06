@@ -29,4 +29,8 @@
     <string name="timer_action_reset">Focustimer resetten</string>
     <string name="timer_until">tot {0}</string>
     <string name="timer_minutes">{0} min</string>
+    <string name="exact_alarm_title">Timer wisselt op tijd</string>
+    <string name="exact_alarm_message">Zodat de timermelding precies op tijd wisselt tussen focus en pauze, heeft StudyAtrium de toestemming “Wekkers en herinneringen” nodig. Je kunt die op het volgende scherm toestaan.</string>
+    <string name="exact_alarm_open">Instellingen openen</string>
+    <string name="exact_alarm_not_now">Niet nu</string>
 </resources>

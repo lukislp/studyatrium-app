@@ -29,4 +29,8 @@
     <string name="timer_action_reset">Нулиране на таймера за фокус</string>
     <string name="timer_until">до {0}</string>
     <string name="timer_minutes">{0} мин</string>
+    <string name="exact_alarm_title">Точно превключване на таймера</string>
+    <string name="exact_alarm_message">За да може известието на таймера да превключва точно навреме между фокус и почивка, StudyAtrium се нуждае от разрешението „Будилници и напомняния“. Можете да го разрешите на следващия екран.</string>
+    <string name="exact_alarm_open">Отваряне на настройките</string>
+    <string name="exact_alarm_not_now">Не сега</string>
 </resources>
