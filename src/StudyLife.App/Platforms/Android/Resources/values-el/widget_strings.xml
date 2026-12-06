@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Texts of the home screen widget (StudyTodayWidgetProvider.cs) for the language el. {0} and {1} are
      string.Format placeholders (the provider fills them in), not Android format specifiers.
-     The same keys exist in all 26 app languages; scripts/apple/test_widget_languages.py checks them. -->
+     The same keys exist in all 27 app languages; scripts/apple/test_widget_languages.py checks them. -->
 <resources>
     <string name="widget_label">Πρόοδος μελέτης</string>
     <string name="widget_header_today">Σήμερα</string>
@@ -11,7 +11,6 @@
     <string name="widget_studied">μελέτη</string>
     <string name="widget_studied_today">Μελέτη σήμερα: {0}</string>
     <string name="widget_study_until">Μελέτη έως {0}</string>
-    <string name="widget_week">Αυτή την εβδομάδα: {0}</string>
     <string name="widget_minutes">{0} λεπ.</string>
     <string name="widget_hours">{0}:{1:00} ώ.</string>
     <plurals name="widget_days">
@@ -19,4 +18,16 @@
         <item quantity="other">{0} ημέρες</item>
     </plurals>
     <string name="widget_until">έως {0}</string>
+    <string name="widget_label_courses">Πρόοδος μαθημάτων</string>
+    <string name="widget_courses_empty">Δεν υπάρχουν ακόμη ενεργά μαθήματα με χρόνο μελέτης</string>
+    <string name="widget_course_hours">{0} ώ.</string>
+    <string name="widget_start_focus">Έναρξη συγκέντρωσης</string>
+    <string name="widget_this_week">αυτή την εβδομάδα</string>
+    <string name="widget_next_session">Επόμενη συνεδρία</string>
+    <string name="widget_description_today">Ο σημερινός χρόνος μελέτης, η σειρά και η επόμενη συνεδρία.</string>
+    <string name="widget_description_courses">Πρόοδος ECTS και τα περισσότερο μελετημένα μαθήματα.</string>
+    <plurals name="widget_streak">
+        <item quantity="one">{0} ημέρα συνεχόμενα</item>
+        <item quantity="other">{0} ημέρες συνεχόμενα</item>
+    </plurals>
 </resources>

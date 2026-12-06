@@ -3,7 +3,8 @@ using Android.Content;
 namespace StudyLife.App;
 
 /// <summary>
-/// The buttons of the timer notification and the phase end alarms (TimerPhaseAlarm) arrive here: the
+/// The buttons of the timer notification, the phase end alarms and the alarm ahead of an upcoming session
+/// (TimerPhaseAlarm) arrive here: the
 /// Android counterpart of the Live Activity's App Intents (StudyLifeTimerToggleIntent,
 /// StudyLifeTimerResetIntent), which run in the app's process too. Not exported: only the app's own
 /// PendingIntents (notification actions, alarms) reach it.
@@ -15,6 +16,7 @@ public class TimerCardReceiver : BroadcastReceiver
     internal const string ActionReset = "studylife.timer.RESET";
     internal const string ActionPhaseEnd = "studylife.timer.PHASE_END";
     internal const string ActionWidgetPhaseEnd = "studylife.timer.WIDGET_PHASE_END";
+    internal const string ActionUpcomingSession = "studylife.upcoming.SHOW";
 
     public override void OnReceive(Context? context, Intent? intent)
     {
@@ -33,7 +35,10 @@ public class TimerCardReceiver : BroadcastReceiver
                     NotificationTimerCard.Instance.OnPhaseEnd(context);
                     break;
                 case ActionWidgetPhaseEnd:
-                    StudyTodayWidgetProvider.UpdateAll(context);
+                    AndroidHomeWidgets.UpdateAll(context);
+                    break;
+                case ActionUpcomingSession:
+                    NotificationUpcomingSessionCard.Instance.OnAlarm(context);
                     break;
             }
         }

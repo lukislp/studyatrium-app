@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Texts of the home screen widget (StudyTodayWidgetProvider.cs) for the language hr. {0} and {1} are
      string.Format placeholders (the provider fills them in), not Android format specifiers.
-     The same keys exist in all 26 app languages; scripts/apple/test_widget_languages.py checks them. -->
+     The same keys exist in all 27 app languages; scripts/apple/test_widget_languages.py checks them. -->
 <resources>
     <string name="widget_label">Napredak učenja</string>
     <string name="widget_header_today">Danas</string>
@@ -11,7 +11,6 @@
     <string name="widget_studied">naučeno</string>
     <string name="widget_studied_today">Danas naučeno: {0}</string>
     <string name="widget_study_until">Učenje do {0}</string>
-    <string name="widget_week">Ovaj tjedan: {0}</string>
     <string name="widget_minutes">{0} min</string>
     <string name="widget_hours">{0}:{1:00} h</string>
     <plurals name="widget_days">
@@ -20,4 +19,17 @@
         <item quantity="other">{0} dana</item>
     </plurals>
     <string name="widget_until">do {0}</string>
+    <string name="widget_label_courses">Napredak kolegija</string>
+    <string name="widget_courses_empty">Još nema aktivnih kolegija s vremenom učenja</string>
+    <string name="widget_course_hours">{0} h</string>
+    <string name="widget_start_focus">Pokreni fokus</string>
+    <string name="widget_this_week">ovaj tjedan</string>
+    <string name="widget_next_session">Sljedeća sesija</string>
+    <string name="widget_description_today">Današnje vrijeme učenja, niz i sljedeća sesija.</string>
+    <string name="widget_description_courses">Napredak ECTS bodova i najviše učeni kolegiji.</string>
+    <plurals name="widget_streak">
+        <item quantity="one">{0} dan zaredom</item>
+        <item quantity="few">{0} dana zaredom</item>
+        <item quantity="other">{0} dana zaredom</item>
+    </plurals>
 </resources>

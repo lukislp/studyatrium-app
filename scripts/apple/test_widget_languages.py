@@ -25,6 +25,10 @@ APP_PLIST = ROOT / "src" / "StudyLife.App" / "Platforms" / "iOS" / "Info.plist"
 LOCALES_CONFIG = ROOT / "src" / "StudyLife.App" / "Platforms" / "Android" / "Resources" / "xml" / "locales_config.xml"
 ANDROID_RES = ROOT / "src" / "StudyLife.App" / "Platforms" / "Android" / "Resources"
 PROVIDER = ROOT / "src" / "StudyLife.App" / "Platforms" / "Android" / "StudyTodayWidgetProvider.cs"
+COURSES_PROVIDER = ROOT / "src" / "StudyLife.App" / "Platforms" / "Android" / "CourseProgressWidgetProvider.cs"
+UPCOMING_CARD = ROOT / "src" / "StudyLife.App" / "Platforms" / "Android" / "NotificationUpcomingSessionCard.cs"
+WIDGET_LAYOUTS = [ANDROID_RES / "layout" / name for name in
+                  ("widget_study_today.xml", "widget_study_today_medium.xml", "widget_course_progress.xml")]
 PROJECT_YML = loc.NATIVE / "ios-signing" / "project.yml"
 WIDGET_SOURCE = loc.NATIVE / "ios-liveactivity" / "Widget" / "StudyTodayWidget.swift"
 
@@ -252,6 +256,77 @@ class AndroidWidgetStringsTests(unittest.TestCase):
                     {q: v.replace("\\'", "'") for q, v in plurals["widget_days"].items()},
                 )
 
+    # The texts the medium Today card, the course progress card, the widget picker and the upcoming session
+    # notification added: each is the iOS catalog's text of that key, in every language.
+    NEW_TEXTS = {
+        "widget_label_courses": "Course progress",
+        "widget_courses_empty": "No active courses with study time yet",
+        "widget_course_hours": "%@ h",
+        "widget_start_focus": "Start focus",
+        "widget_this_week": "this week",
+        "widget_next_session": "Next session",
+        "widget_description_today": "Today's study time, streak and next session.",
+        "widget_description_courses": "ECTS progress and most-studied courses.",
+    }
+
+    def test_the_new_widget_texts_are_the_ios_catalog_texts(self):
+        catalog = loc.load_catalog(loc.WIDGETS)
+        for language, folder in self.folders().items():
+            strings, plurals = self.parse(folder)
+            strings = {name: value.replace("\\'", "'").replace("&amp;", "&") for name, value in strings.items()}
+            for name, key in self.NEW_TEXTS.items():
+                with self.subTest(language=language, name=name):
+                    expected = key if language == "en" else catalog[key]["localizations"][language]["stringUnit"]["value"]
+                    self.assertEqual(expected.replace("%@", "{0}"), strings[name])
+            with self.subTest(language=language, name="widget_streak"):
+                plural = catalog["%lld days in a row"]["localizations"][language]
+                if language == "en":
+                    plural = catalog["%lld days in a row"]["localizations"]["en"]
+                streak = plural["variations"]["plural"]
+                self.assertEqual(
+                    {q: v["stringUnit"]["value"].replace("%lld", "{0}") for q, v in streak.items()},
+                    {q: v.replace("\\'", "'") for q, v in plurals["widget_streak"].items()},
+                )
+
+    def test_the_streak_texts_take_the_count_and_the_removed_week_text_is_gone(self):
+        for language, folder in self.folders().items():
+            strings, plurals = self.parse(folder)
+            with self.subTest(language=language):
+                self.assertNotIn("widget_week", strings)
+                self.assertIn("widget_streak", plurals)
+                for value in plurals["widget_streak"].values():
+                    self.assertEqual(["{0}"], BRACES.findall(value))
+
+    @staticmethod
+    def timer_strings():
+        root = ET.parse(ANDROID_RES / "values" / "strings.xml").getroot()
+        return {e.get("name"): e.text or "" for e in root.findall("string")}
+
+    def test_the_providers_and_the_notification_use_only_resources_that_exist(self):
+        strings, plurals = self.parse("values")
+        known = {**strings, **self.timer_strings()}
+        for source in (PROVIDER, COURSES_PROVIDER, UPCOMING_CARD):
+            text = source.read_text(encoding="utf-8")
+            for name in set(re.findall(r"Resource\.String\.(\w+)", text)):
+                with self.subTest(source=source.name, name=name):
+                    self.assertIn(name, known)
+            for name in set(re.findall(r"Resource\.Plurals\.(\w+)", text)):
+                with self.subTest(source=source.name, plural=name):
+                    self.assertIn(name, plurals)
+
+    def test_the_course_widget_shows_the_app_language_and_has_no_text_of_its_own(self):
+        text = COURSES_PROVIDER.read_text(encoding="utf-8")
+        for fragment in ("WidgetTexts.LocalizedContext(context, data.Language)", 'Label = "@string/widget_label_courses"'):
+            with self.subTest(fragment=fragment):
+                self.assertIn(fragment, text)
+        code = "\n".join(line.split("//")[0] for line in text.splitlines() if not line.lstrip().startswith("///"))
+        for number, line in enumerate(code.splitlines(), 1):
+            with self.subTest(line=number):
+                self.assertIsNone(
+                    re.search(r'"[^"\n]*\b(Lernfortschritt|Kurse?|Stunden|Fokus|App öffnen|heute)\b[^"\n]*"', line),
+                    line.strip(),
+                )
+
     def test_the_provider_uses_the_resources_and_the_app_language(self):
         text = PROVIDER.read_text(encoding="utf-8")
         for fragment in ("Resource.Plurals.widget_days", "LocalizedContext(context, s.Language)",
@@ -266,11 +341,12 @@ class AndroidWidgetStringsTests(unittest.TestCase):
                     line.strip(),
                 )
 
-    def test_the_layout_has_no_hard_coded_text(self):
-        layout = (ANDROID_RES / "layout" / "widget_study_today.xml").read_text(encoding="utf-8")
-        for value in re.findall(r'android:text="([^"]*)"', layout):
-            with self.subTest(text=value):
-                self.assertTrue(value.startswith("@string/"), value)
+    def test_the_layouts_have_no_hard_coded_text(self):
+        for path in WIDGET_LAYOUTS:
+            layout = path.read_text(encoding="utf-8")
+            for value in re.findall(r'android:text="([^"]*)"', layout):
+                with self.subTest(layout=path.name, text=value):
+                    self.assertTrue(value.startswith("@string/"), value)
 
 
 if __name__ == "__main__":

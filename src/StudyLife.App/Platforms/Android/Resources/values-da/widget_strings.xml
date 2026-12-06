@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Texts of the home screen widget (StudyTodayWidgetProvider.cs) for the language da. {0} and {1} are
      string.Format placeholders (the provider fills them in), not Android format specifiers.
-     The same keys exist in all 26 app languages; scripts/apple/test_widget_languages.py checks them. -->
+     The same keys exist in all 27 app languages; scripts/apple/test_widget_languages.py checks them. -->
 <resources>
     <string name="widget_label">Studiefremgang</string>
     <string name="widget_header_today">I dag</string>
@@ -11,7 +11,6 @@
     <string name="widget_studied">studeret</string>
     <string name="widget_studied_today">{0} studeret i dag</string>
     <string name="widget_study_until">Studietid indtil {0}</string>
-    <string name="widget_week">Denne uge: {0}</string>
     <string name="widget_minutes">{0} min</string>
     <string name="widget_hours">{0}:{1:00} t</string>
     <plurals name="widget_days">
@@ -19,4 +18,16 @@
         <item quantity="other">{0} dage</item>
     </plurals>
     <string name="widget_until">indtil {0}</string>
+    <string name="widget_label_courses">Fagfremgang</string>
+    <string name="widget_courses_empty">Endnu ingen aktive fag med studietid</string>
+    <string name="widget_course_hours">{0} t</string>
+    <string name="widget_start_focus">Start fokus</string>
+    <string name="widget_this_week">denne uge</string>
+    <string name="widget_next_session">Næste session</string>
+    <string name="widget_description_today">Dagens studietid, serie og næste session.</string>
+    <string name="widget_description_courses">ECTS-fremgang og mest studerede fag.</string>
+    <plurals name="widget_streak">
+        <item quantity="one">{0} dag i træk</item>
+        <item quantity="other">{0} dage i træk</item>
+    </plurals>
 </resources>

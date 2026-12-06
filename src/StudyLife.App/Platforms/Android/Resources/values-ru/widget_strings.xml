@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Texts of the home screen widget (StudyTodayWidgetProvider.cs) for the language ru. {0} and {1} are
      string.Format placeholders (the provider fills them in), not Android format specifiers.
-     The same keys exist in all 26 app languages; scripts/apple/test_widget_languages.py checks them. -->
+     The same keys exist in all 27 app languages; scripts/apple/test_widget_languages.py checks them. -->
 <resources>
     <string name="widget_label">Прогресс обучения</string>
     <string name="widget_header_today">Сегодня</string>
@@ -11,7 +11,6 @@
     <string name="widget_studied">изучено</string>
     <string name="widget_studied_today">Сегодня изучено: {0}</string>
     <string name="widget_study_until">Учёба до {0}</string>
-    <string name="widget_week">На этой неделе: {0}</string>
     <string name="widget_minutes">{0} мин</string>
     <string name="widget_hours">{0}:{1:00} ч.</string>
     <plurals name="widget_days">
@@ -21,4 +20,18 @@
         <item quantity="other">{0} дня</item>
     </plurals>
     <string name="widget_until">до {0}</string>
+    <string name="widget_label_courses">Прогресс по курсам</string>
+    <string name="widget_courses_empty">Пока нет активных курсов с учебным временем</string>
+    <string name="widget_course_hours">{0} ч.</string>
+    <string name="widget_start_focus">Начать фокус</string>
+    <string name="widget_this_week">на этой неделе</string>
+    <string name="widget_next_session">Следующая сессия</string>
+    <string name="widget_description_today">Учебное время за сегодня, серия и следующая сессия.</string>
+    <string name="widget_description_courses">Прогресс по ECTS и самые изучаемые курсы.</string>
+    <plurals name="widget_streak">
+        <item quantity="one">{0} день подряд</item>
+        <item quantity="few">{0} дня подряд</item>
+        <item quantity="many">{0} дней подряд</item>
+        <item quantity="other">{0} дня подряд</item>
+    </plurals>
 </resources>

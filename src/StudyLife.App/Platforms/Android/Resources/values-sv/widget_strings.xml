@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Texts of the home screen widget (StudyTodayWidgetProvider.cs) for the language sv. {0} and {1} are
      string.Format placeholders (the provider fills them in), not Android format specifiers.
-     The same keys exist in all 26 app languages; scripts/apple/test_widget_languages.py checks them. -->
+     The same keys exist in all 27 app languages; scripts/apple/test_widget_languages.py checks them. -->
 <resources>
     <string name="widget_label">Studieframsteg</string>
     <string name="widget_header_today">Idag</string>
@@ -11,7 +11,6 @@
     <string name="widget_studied">studerat</string>
     <string name="widget_studied_today">{0} studerat idag</string>
     <string name="widget_study_until">Studietid till {0}</string>
-    <string name="widget_week">Denna vecka: {0}</string>
     <string name="widget_minutes">{0} min</string>
     <string name="widget_hours">{0}:{1:00} h</string>
     <plurals name="widget_days">
@@ -19,4 +18,16 @@
         <item quantity="other">{0} dagar</item>
     </plurals>
     <string name="widget_until">till {0}</string>
+    <string name="widget_label_courses">Kursframsteg</string>
+    <string name="widget_courses_empty">Inga aktiva kurser med studietid ännu</string>
+    <string name="widget_course_hours">{0} h</string>
+    <string name="widget_start_focus">Starta fokus</string>
+    <string name="widget_this_week">denna vecka</string>
+    <string name="widget_next_session">Nästa pass</string>
+    <string name="widget_description_today">Dagens studietid, svit och nästa pass.</string>
+    <string name="widget_description_courses">Poängframsteg och mest studerade kurser.</string>
+    <plurals name="widget_streak">
+        <item quantity="one">{0} dags svit</item>
+        <item quantity="other">{0} dagars svit</item>
+    </plurals>
 </resources>

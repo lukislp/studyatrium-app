@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Texts of the home screen widget (StudyTodayWidgetProvider.cs) for the language ga. {0} and {1} are
      string.Format placeholders (the provider fills them in), not Android format specifiers.
-     The same keys exist in all 26 app languages; scripts/apple/test_widget_languages.py checks them. -->
+     The same keys exist in all 27 app languages; scripts/apple/test_widget_languages.py checks them. -->
 <resources>
     <string name="widget_label">Dul chun cinn staidéir</string>
     <string name="widget_header_today">Inniu</string>
@@ -11,7 +11,6 @@
     <string name="widget_studied">staidéarta</string>
     <string name="widget_studied_today">{0} staidéarta inniu</string>
     <string name="widget_study_until">Staidéar go dtí {0}</string>
-    <string name="widget_week">An tseachtain seo: {0}</string>
     <string name="widget_minutes">{0} nóim</string>
     <string name="widget_hours">{0}:{1:00} u</string>
     <plurals name="widget_days">
@@ -22,4 +21,19 @@
         <item quantity="other">{0} lá</item>
     </plurals>
     <string name="widget_until">go dtí {0}</string>
+    <string name="widget_label_courses">Dul chun cinn cúrsaí</string>
+    <string name="widget_courses_empty">Níl aon chúrsaí gníomhacha le ham staidéir fós</string>
+    <string name="widget_course_hours">{0} u</string>
+    <string name="widget_start_focus">Tosaigh fócas</string>
+    <string name="widget_this_week">an tseachtain seo</string>
+    <string name="widget_next_session">An chéad seisiún eile</string>
+    <string name="widget_description_today">Am staidéir an lae inniu, sraith agus an chéad seisiún eile.</string>
+    <string name="widget_description_courses">Dul chun cinn ECTS agus na cúrsaí is mó a ndearnadh staidéar orthu.</string>
+    <plurals name="widget_streak">
+        <item quantity="one">{0} lá as a chéile</item>
+        <item quantity="two">{0} lá as a chéile</item>
+        <item quantity="few">{0} lá as a chéile</item>
+        <item quantity="many">{0} lá as a chéile</item>
+        <item quantity="other">{0} lá as a chéile</item>
+    </plurals>
 </resources>

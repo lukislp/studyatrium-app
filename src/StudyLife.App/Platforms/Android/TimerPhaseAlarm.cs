@@ -18,6 +18,9 @@ internal static class TimerPhaseAlarm
     {
         Notification = 4720,
         Widget = 4721,
+        /// <summary>The alarm that shows the "next session starts soon" notification at its lead time
+        /// (NotificationUpcomingSessionCard): the same wake-up mechanism, a different moment.</summary>
+        Upcoming = 4722,
     }
 
     /// <summary>The window of an inexact alarm. Android 12+ stretches it to its own minimum (10 minutes) for
@@ -70,7 +73,12 @@ internal static class TimerPhaseAlarm
     private static PendingIntent PendingFor(Context context, Target target)
     {
         var intent = new Intent(context, typeof(TimerCardReceiver));
-        intent.SetAction(target == Target.Widget ? TimerCardReceiver.ActionWidgetPhaseEnd : TimerCardReceiver.ActionPhaseEnd);
+        intent.SetAction(target switch
+        {
+            Target.Widget => TimerCardReceiver.ActionWidgetPhaseEnd,
+            Target.Upcoming => TimerCardReceiver.ActionUpcomingSession,
+            _ => TimerCardReceiver.ActionPhaseEnd,
+        });
         return PendingIntent.GetBroadcast(context, (int)target, intent,
             PendingIntentFlags.Immutable | PendingIntentFlags.UpdateCurrent)!;
     }

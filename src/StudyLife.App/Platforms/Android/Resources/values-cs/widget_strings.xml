@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Texts of the home screen widget (StudyTodayWidgetProvider.cs) for the language cs. {0} and {1} are
      string.Format placeholders (the provider fills them in), not Android format specifiers.
-     The same keys exist in all 26 app languages; scripts/apple/test_widget_languages.py checks them. -->
+     The same keys exist in all 27 app languages; scripts/apple/test_widget_languages.py checks them. -->
 <resources>
     <string name="widget_label">Studijní pokrok</string>
     <string name="widget_header_today">Dnes</string>
@@ -11,7 +11,6 @@
     <string name="widget_studied">nastudováno</string>
     <string name="widget_studied_today">Dnes nastudováno: {0}</string>
     <string name="widget_study_until">Studium do {0}</string>
-    <string name="widget_week">Tento týden: {0}</string>
     <string name="widget_minutes">{0} min</string>
     <string name="widget_hours">{0}:{1:00} h</string>
     <plurals name="widget_days">
@@ -21,4 +20,18 @@
         <item quantity="other">{0} dní</item>
     </plurals>
     <string name="widget_until">do {0}</string>
+    <string name="widget_label_courses">Postup v předmětech</string>
+    <string name="widget_courses_empty">Zatím žádné aktivní předměty se studijním časem</string>
+    <string name="widget_course_hours">{0} h</string>
+    <string name="widget_start_focus">Spustit soustředění</string>
+    <string name="widget_this_week">tento týden</string>
+    <string name="widget_next_session">Další sezení</string>
+    <string name="widget_description_today">Dnešní studijní čas, série a další studijní blok.</string>
+    <string name="widget_description_courses">Postup v ECTS a nejvíce studované předměty.</string>
+    <plurals name="widget_streak">
+        <item quantity="one">{0} den v řadě</item>
+        <item quantity="few">{0} dny v řadě</item>
+        <item quantity="many">{0} dne v řadě</item>
+        <item quantity="other">{0} dní v řadě</item>
+    </plurals>
 </resources>
