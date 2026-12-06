@@ -54,6 +54,12 @@ public sealed class AppClientPlatform : IClientPlatform
     /// default is false); the shell clears an earlier stored choice itself (AppRoot).</summary>
     public bool TextSizeFromSystem => TextSizePolicy.FromSystem(Name);
 
+    /// <summary>Android only (ChartTextPolicy): the chart summary goes into the table caption, because
+    /// TalkBack skips the hidden table cells when a second hidden text sits next to the table. iOS keeps
+    /// the figcaption, so VoiceOver output is unchanged. Read by studylife releases that have the member
+    /// (the interface default is false).</summary>
+    public bool ChartSummaryInTableCaption => ChartTextPolicy.SummaryInTableCaption(Name);
+
     public Task OpenLanguageSettingsAsync() => SystemAppLanguage.OpenSettingsAsync();
 
     public async Task<string?> ReadBundledNoticesAsync()
