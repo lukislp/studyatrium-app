@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Widget picker entry "study progress" at the iOS systemMedium family (StudyTodayWidget in
+     StudyTodayWidget.swift): added at 4 x 2 cells (StudyTodayMediumWidgetProvider). The entries of one widget differ only in the
+     size they are added at (HomeWidgetCatalog in App.Core, which AndroidWidgetGuardTests compares with these files):
+     every card can be resized in both directions down to 110dp x 110dp and has no upper bound, and the layout follows
+     the box (TodayWidgetPlan / CourseWidgetPlan.LayoutFor). minWidth/minHeight are the launcher grid's 70 x n - 30
+     dp for launchers before Android 12; from Android 12 the target cells apply. There is deliberately no
+     maxResizeWidth/Height: the former cap of 110 dp is one row on a tablet's larger cells and
+     contradicted the 2 x 2 target cells. previewLayout shows the card's own layout in the Android 12+ picker.
+     updatePeriodMillis 30 min = a fallback refresh cadence close to the system's minimum interval; the actual
+     updates are triggered by the app via HomeWidgetSnapshot/UpdateAll. The description is the iOS widget's. -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="250dp"
+    android:minHeight="110dp"
+    android:minResizeWidth="110dp"
+    android:minResizeHeight="110dp"
+    android:targetCellWidth="4"
+    android:targetCellHeight="2"
+    android:description="@string/widget_description_today"
+    android:updatePeriodMillis="1800000"
+    android:initialLayout="@layout/widget_study_today_medium"
+    android:previewLayout="@layout/widget_study_today_medium"
+    android:resizeMode="horizontal|vertical"
+    android:widgetCategory="home_screen" />

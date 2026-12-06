@@ -5,9 +5,9 @@ using Android.Content;
 namespace StudyLife.App;
 
 /// <summary>
-/// What the Android home screen widgets (StudyTodayWidgetProvider, CourseProgressWidgetProvider) and the
-/// "next session starts soon" notification share: the resources in the app's language, the tap targets and the
-/// snapshot file. The texts live in Resources/values*/widget_strings.xml (the app's 27 languages).
+/// What the Android home screen widgets (StudyTodayWidgetProvider, CourseProgressWidgetProvider and their medium/large
+/// picker entries) and the "next session starts soon" notification share: the resources in the app's language, the
+/// tap targets and the snapshot file. The texts live in Resources/values*/widget_strings.xml (the app's 27 languages).
 /// </summary>
 internal static class WidgetTexts
 {
@@ -76,14 +76,23 @@ internal static class WidgetTexts
             PendingIntentFlags.Immutable | PendingIntentFlags.UpdateCurrent)!;
     }
 
-    /// <summary>The widget's width in dp from the options the launcher reports (the narrower of the two
-    /// orientations, so a widget never gets a layout that is too wide for either).</summary>
-    internal static double MinWidthDp(AppWidgetManager manager, int appWidgetId, double fallback) =>
-        Option(manager, appWidgetId, AppWidgetManager.OptionAppwidgetMinWidth, fallback);
+    /// <summary>The widget's box in dp from the options the launcher reports: the narrower width and the lower height
+    /// of the two orientations, so a widget never gets a layout that is too large for either. Before Android 12 the
+    /// providers pick their layout from it; <paramref name="fallback"/> is the picker entry's default size.</summary>
+    internal static StudyLife.App.Core.WidgetBox Box(AppWidgetManager manager, int appWidgetId, StudyLife.App.Core.WidgetBox fallback) =>
+        new(Option(manager, appWidgetId, AppWidgetManager.OptionAppwidgetMinWidth, fallback.WidthDp),
+            Option(manager, appWidgetId, AppWidgetManager.OptionAppwidgetMinHeight, fallback.HeightDp));
 
-    /// <summary>The widget's height in dp from the options the launcher reports.</summary>
-    internal static double MinHeightDp(AppWidgetManager manager, int appWidgetId, double fallback) =>
-        Option(manager, appWidgetId, AppWidgetManager.OptionAppwidgetMinHeight, fallback);
+    /// <summary>Redraws every card of one provider (one picker entry) through its own OnUpdate.</summary>
+    internal static void UpdateAll<TProvider>(Context context) where TProvider : AppWidgetProvider, new()
+    {
+        var manager = AppWidgetManager.GetInstance(context);
+        if (manager is null) return;
+        var component = new ComponentName(context, Java.Lang.Class.FromType(typeof(TProvider)));
+        var ids = manager.GetAppWidgetIds(component);
+        if (ids is { Length: > 0 })
+            new TProvider().OnUpdate(context, manager, ids);
+    }
 
     private static double Option(AppWidgetManager manager, int appWidgetId, string key, double fallback)
     {

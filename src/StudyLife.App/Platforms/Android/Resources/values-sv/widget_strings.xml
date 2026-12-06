@@ -10,6 +10,7 @@
     <string name="widget_open_app">Öppna StudyAtrium för att ladda data</string>
     <string name="widget_studied">studerat</string>
     <string name="widget_studied_today">{0} studerat idag</string>
+    <string name="widget_so_far_today">{0} hittills idag</string>
     <string name="widget_study_until">Studietid till {0}</string>
     <string name="widget_minutes">{0} min</string>
     <string name="widget_hours">{0}:{1:00} h</string>

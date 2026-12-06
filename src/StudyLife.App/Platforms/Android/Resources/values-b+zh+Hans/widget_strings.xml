@@ -10,6 +10,7 @@
     <string name="widget_open_app">打开 StudyAtrium 以加载数据</string>
     <string name="widget_studied">已学习</string>
     <string name="widget_studied_today">今天已学习 {0}</string>
+    <string name="widget_so_far_today">今天已学 {0}</string>
     <string name="widget_study_until">学习时间至 {0}</string>
     <string name="widget_minutes">{0} 分钟</string>
     <string name="widget_hours">{0}:{1:00} 小时</string>

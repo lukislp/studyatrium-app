@@ -7,13 +7,38 @@ namespace StudyLife.App.Core.Tests;
 /// decide it, and the reader of the course data.</summary>
 public class HomeWidgetPlanTests
 {
+    // The boxes (dp) a launcher gives a card: a phone's 2 x 2 and 4 x 2, a tablet's (SM-X916B, One UI) 2 x 2, 4 x 2
+    // and 4 x 4, a narrow 2 x 4 and a box below the smallest grid point.
     [Theory]
-    [InlineData(110, TodayWidgetSize.Small)]
-    [InlineData(199.9, TodayWidgetSize.Small)]
-    [InlineData(200, TodayWidgetSize.Medium)]
-    [InlineData(250, TodayWidgetSize.Medium)]
-    public void TheTodayWidget_ChoosesItsSizeByWidth(double widthDp, TodayWidgetSize expected) =>
-        Assert.Equal(expected, TodayWidgetPlan.SizeFor(widthDp));
+    [InlineData(110, 110, TodayWidgetSize.Small, 1.0)]
+    [InlineData(160, 170, TodayWidgetSize.Small, 1.25)]
+    [InlineData(340, 170, TodayWidgetSize.Medium, 1.0)]
+    [InlineData(380, 290, TodayWidgetSize.Small, 2.25)]
+    [InlineData(780, 290, TodayWidgetSize.Medium, 2.0)]
+    [InlineData(780, 600, TodayWidgetSize.Small, 3.0)]
+    [InlineData(160, 400, TodayWidgetSize.Small, 1.25)]
+    [InlineData(80, 60, TodayWidgetSize.Small, 1.0)]
+    public void TheTodayWidget_TakesItsFamilyFromTheShapeAndGrowsWithTheBox(double w, double h, TodayWidgetSize size, double scale) =>
+        Assert.Equal(new TodayWidgetLayout(size, scale), TodayWidgetPlan.LayoutFor(new WidgetBox(w, h), fontScale: 1));
+
+    [Fact]
+    public void ATwoByTwoCardOnATabletsLargeCells_StaysTheSmallCard()
+    {
+        // The card the owner added on the tablet: square, so the small layout, not the medium one the old
+        // width-only rule (200 dp) picked for it.
+        Assert.Equal(TodayWidgetSize.Small, TodayWidgetPlan.LayoutFor(new WidgetBox(380, 290), 1).Size);
+        Assert.Equal(TodayWidgetSize.Medium, TodayWidgetPlan.LayoutFor(new WidgetBox(380, 200), 1).Size);
+    }
+
+    [Fact]
+    public void ALargeSystemFont_KeepsItsSizeButDoesNotPushAGrownCardOutOfItsBox()
+    {
+        var box = new WidgetBox(380, 290);
+        Assert.Equal(2.25, TodayWidgetPlan.LayoutFor(box, 1).Scale);
+        Assert.Equal(1.5, TodayWidgetPlan.LayoutFor(box, 1.5).Scale);
+        // Never smaller than the base layout: the sp sizes carry the font scale on their own.
+        Assert.Equal(1.0, TodayWidgetPlan.LayoutFor(new WidgetBox(110, 110), 2).Scale);
+    }
 
     [Theory]
     [InlineData(1.0, false)]
@@ -63,12 +88,14 @@ public class HomeWidgetPlanTests
     }
 
     [Theory]
-    [InlineData(110, CourseWidgetSize.Medium)]
-    [InlineData(199, CourseWidgetSize.Medium)]
-    [InlineData(200, CourseWidgetSize.Large)]
-    [InlineData(250, CourseWidgetSize.Large)]
-    public void TheCourseWidget_ChoosesItsSizeByHeight(double heightDp, CourseWidgetSize expected) =>
-        Assert.Equal(expected, CourseWidgetPlan.SizeFor(heightDp));
+    [InlineData(250, 110, CourseWidgetSize.Medium, 1.0)]
+    [InlineData(340, 170, CourseWidgetSize.Medium, 1.0)]
+    [InlineData(340, 360, CourseWidgetSize.Large, 1.0)]
+    [InlineData(780, 290, CourseWidgetSize.Large, 1.0)]
+    [InlineData(780, 600, CourseWidgetSize.Large, 1.5)]
+    [InlineData(600, 200, CourseWidgetSize.Medium, 1.25)]
+    public void TheCourseWidget_TakesItsFamilyFromTheHeightAndGrowsWithTheBox(double w, double h, CourseWidgetSize size, double scale) =>
+        Assert.Equal(new CourseWidgetLayout(size, scale), CourseWidgetPlan.LayoutFor(new WidgetBox(w, h), fontScale: 1));
 
     [Theory]
     [InlineData(CourseWidgetSize.Medium, false, 2)]

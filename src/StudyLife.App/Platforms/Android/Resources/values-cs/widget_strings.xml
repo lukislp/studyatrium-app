@@ -10,6 +10,7 @@
     <string name="widget_open_app">Otevřete StudyAtrium, abyste načetli data</string>
     <string name="widget_studied">nastudováno</string>
     <string name="widget_studied_today">Dnes nastudováno: {0}</string>
+    <string name="widget_so_far_today">dnes zatím {0}</string>
     <string name="widget_study_until">Studium do {0}</string>
     <string name="widget_minutes">{0} min</string>
     <string name="widget_hours">{0}:{1:00} h</string>

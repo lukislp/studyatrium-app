@@ -10,6 +10,7 @@
     <string name="widget_open_app">Oscail StudyAtrium chun sonraí a luchtú</string>
     <string name="widget_studied">staidéarta</string>
     <string name="widget_studied_today">{0} staidéarta inniu</string>
+    <string name="widget_so_far_today">{0} go dtí seo inniu</string>
     <string name="widget_study_until">Staidéar go dtí {0}</string>
     <string name="widget_minutes">{0} nóim</string>
     <string name="widget_hours">{0}:{1:00} u</string>

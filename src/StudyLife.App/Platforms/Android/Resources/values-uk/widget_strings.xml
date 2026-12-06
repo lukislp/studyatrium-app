@@ -10,6 +10,7 @@
     <string name="widget_open_app">Відкрийте StudyAtrium, щоб завантажити дані</string>
     <string name="widget_studied">вивчено</string>
     <string name="widget_studied_today">Сьогодні вивчено: {0}</string>
+    <string name="widget_so_far_today">сьогодні поки що {0}</string>
     <string name="widget_study_until">Навчання до {0}</string>
     <string name="widget_minutes">{0} хв</string>
     <string name="widget_hours">{0}:{1:00} год</string>

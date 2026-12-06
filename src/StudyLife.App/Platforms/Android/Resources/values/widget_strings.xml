@@ -10,6 +10,7 @@
     <string name="widget_open_app">Open StudyAtrium to load data</string>
     <string name="widget_studied">studied</string>
     <string name="widget_studied_today">{0} studied today</string>
+    <string name="widget_so_far_today">{0} so far today</string>
     <string name="widget_study_until">Study time until {0}</string>
     <string name="widget_minutes">{0} min</string>
     <string name="widget_hours">{0}:{1:00} h</string>

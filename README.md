@@ -87,7 +87,7 @@ CI and releases, never a local build.
 | Focus timer in the notification shade (ongoing notification, Live Update on Android 16) | ✗ | ✓ (Android; counts the phase down, Pause/Resume and Reset, switches phases on its own - see [Android focus timer notification](#android-focus-timer-notification)) |
 | Siri/Shortcuts "Open Focus" | ✗ | ✓ (iOS 18 and later, navigates straight to the focus page, also with the app closed; on iOS 16.2 and 17 Siri asks you to open the app) |
 | Siri/Shortcuts streak, today, this week | ✗ | ✓ (iOS, answered from the widget snapshot, also with the app closed; see [Siri and Shortcuts](#siri-and-shortcuts)) |
-| Home screen widget (today's study time, streak) | ✗ | ✓ (iOS/Android) |
+| Home screen widgets: study progress (today's study time, streak, next session; small and medium) and course progress (ECTS, most-studied courses; medium and large) | ✗ | ✓ (iOS/Android; on Android the same four picker entries, resizable, the layout follows the size) |
 | Share sheet → new note | ✗ | ✓ (share any text from another app directly into a StudyAtrium note) |
 | Study readiness score + sleep consistency (Dashboard) | ✗ | ✓ (iOS, via Apple HealthKit - Heart Rate Variability + Sleep Analysis, read-only, on-device only) |
 | Movement-break reminder (Focus Timer) | ✗ | ✓ (iOS, via Apple HealthKit step count, read-only) |

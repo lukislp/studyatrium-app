@@ -10,6 +10,7 @@
     <string name="widget_open_app">Nyisd meg a StudyAtriumot az adatok betöltéséhez</string>
     <string name="widget_studied">tanulás</string>
     <string name="widget_studied_today">{0} tanulás ma</string>
+    <string name="widget_so_far_today">ma eddig {0}</string>
     <string name="widget_study_until">Tanulás eddig: {0}</string>
     <string name="widget_minutes">{0} perc</string>
     <string name="widget_hours">{0}:{1:00} óra</string>
