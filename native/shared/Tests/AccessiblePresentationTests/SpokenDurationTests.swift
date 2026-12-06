@@ -34,6 +34,59 @@ final class SpokenDurationTests: XCTestCase {
     }
 }
 
+/// The compact duration of the watch app and the complications: the units come from the system for the
+/// language, never from a hard-coded "h" / "min".
+final class ShownDurationTests: XCTestCase {
+    private func shown(_ minutes: Int, _ id: String) -> String {
+        ShownDuration.string(minutes: minutes, locale: Locale(identifier: id))
+    }
+
+    func testEnglishIsCompactAndKeepsBothParts() {
+        let text = shown(125, "en_US")
+        XCTAssertTrue(text.contains("2") && text.contains("5"), text)
+        XCTAssertTrue(text.contains("h") && text.contains("m"), text)
+        XCTAssertFalse(text.contains(":"), "no clock time: \(text)")
+    }
+
+    func testGermanUsesTheGermanAbbreviations() {
+        XCTAssertTrue(shown(125, "de_DE").contains("Std"), shown(125, "de_DE"))
+        XCTAssertTrue(shown(45, "de_DE").contains("Min"), shown(45, "de_DE"))
+    }
+
+    func testFrenchUsesHAndMin() {
+        let text = shown(125, "fr_FR")
+        XCTAssertTrue(text.contains("h") && text.contains("min"), text)
+    }
+
+    func testSimplifiedChineseUsesChineseUnits() {
+        let text = shown(125, "zh-Hans")
+        XCTAssertTrue(text.unicodeScalars.contains { (0x4E00...0x9FFF).contains($0.value) }, text)
+        XCTAssertFalse(text.lowercased().contains("min"), text)
+    }
+
+    func testTheLongLanguagesStayShort() {
+        for id in ["fi_FI", "hu_HU", "el_GR", "de_DE", "fr_FR", "ru_RU"] {
+            let text = shown(125, id)
+            XCTAssertTrue(text.contains("2") && text.contains("5"), "\(id): \(text)")
+            XCTAssertLessThanOrEqual(text.count, 18, "\(id): \(text)")
+        }
+    }
+
+    func testAWholeHourDropsTheMinutesAndNothingIsZeroMinutes() {
+        XCTAssertFalse(shown(120, "en_US").contains("0"), shown(120, "en_US"))
+        XCTAssertTrue(shown(0, "en_US").contains("0"))
+        XCTAssertEqual(shown(-5, "en_US"), shown(0, "en_US"))
+    }
+
+    func testHoursWithAFractionAreRoundedToWholeMinutes() {
+        XCTAssertEqual(ShownDuration.string(hours: 12.5, locale: Locale(identifier: "en_US")), shown(750, "en_US"))
+    }
+
+    func testTheShownTextIsNotTheSpokenText() {
+        let english = Locale(identifier: "en_US")
+        XCTAssertNotEqual(ShownDuration.string(minutes: 125, locale: english), SpokenDuration.string(minutes: 125, locale: english))
+    }
+}
 /// The palette's numbers: the muted text keeps its contrast on the background.
 final class StudyPaletteTests: XCTestCase {
     private func luminance(_ rgb: UInt32) -> Double {

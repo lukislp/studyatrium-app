@@ -91,7 +91,7 @@ struct StudyLifeWatchComplicationView: View {
                     .statRowAccessibility()
                 } else {
                     VStack(spacing: 0) {
-                        Text(formatWatchMinutes(snapshot.todayMinutes))
+                        Text(ShownDuration.string(minutes: snapshot.todayMinutes))
                             .scaledFont(13, weight: .semibold, relativeTo: .footnote, monospacedDigit: true, minimumScaleFactor: 0.7)
                         Text("today").scaledFont(9, relativeTo: .caption2, minimumScaleFactor: 0.6)
                     }
@@ -112,7 +112,7 @@ struct StudyLifeWatchComplicationView: View {
                     GlyphLabel("✦") { Text(verbatim: "StudyAtrium") }
                         .font(.caption2.weight(.semibold))
                         .studyAccentable()
-                    Text("Today \(formatWatchMinutes(snapshot.todayMinutes))").font(.caption2)
+                    Text("Today \(ShownDuration.string(minutes: snapshot.todayMinutes))").font(.caption2)
                         .accessibilityLabel(spokenToday(snapshot))
                 }
                 if snapshot.streakDays > 0 {
@@ -132,7 +132,7 @@ struct StudyLifeWatchComplicationView: View {
                 }
             } else {
                 Label {
-                    Text(formatWatchMinutes(snapshot.todayMinutes))
+                    Text(ShownDuration.string(minutes: snapshot.todayMinutes))
                         + (snapshot.streakDays > 0
                            ? Text(" · \(snapshot.streakDays) ") + Text(Image(systemName: "flame.fill"))
                            : Text(""))
@@ -144,7 +144,7 @@ struct StudyLifeWatchComplicationView: View {
                                     : spokenToday(snapshot))
             }
         default:
-            Text(formatWatchMinutes(snapshot.todayMinutes))
+            Text(ShownDuration.string(minutes: snapshot.todayMinutes))
                 .spokenDuration(minutes: snapshot.todayMinutes)
         }
     }

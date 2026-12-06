@@ -61,7 +61,7 @@ struct ContentView: View {
         } else {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Today").font(.caption).foregroundStyle(.secondary)
-                Text(formatWatchMinutes(snapshot.todayMinutes))
+                Text(ShownDuration.string(minutes: snapshot.todayMinutes))
                     .scaledFont(26, weight: .light, relativeTo: .title2, monospacedDigit: true)
                     .spokenDuration(minutes: snapshot.todayMinutes)
             }
@@ -90,7 +90,7 @@ struct ContentView: View {
                     Text("Today").foregroundStyle(.secondary)
                 }
                 .font(.caption)
-                Text(formatWatchMinutes(snapshot.todayMinutes))
+                Text(ShownDuration.string(minutes: snapshot.todayMinutes))
                     .scaledFont(26, weight: .light, relativeTo: .title2, monospacedDigit: true)
                     .foregroundStyle(snapshot.todayMinutes > 0 ? palette.accent : .secondary)
                     .studyAccentable()
@@ -158,7 +158,7 @@ struct ContentView: View {
             }
             VStack(alignment: .leading, spacing: 2) {
                 Text("Week").font(.caption2).foregroundStyle(.secondary)
-                Text(formatWatchMinutes(snapshot.weekMinutes)).font(.caption2)
+                Text(ShownDuration.string(minutes: snapshot.weekMinutes)).font(.caption2)
                     .spokenDuration(minutes: snapshot.weekMinutes)
             }
             .statRowAccessibility()
@@ -186,7 +186,7 @@ struct ContentView: View {
                 HStack {
                     Text(entry.title).font(.caption2).lineLimit(1)
                     Spacer(minLength: 4)
-                    Text(formatWatchMinutes(entry.minutes)).font(.caption2).foregroundStyle(.secondary)
+                    Text(ShownDuration.string(minutes: entry.minutes)).font(.caption2).foregroundStyle(.secondary)
                         .spokenDuration(minutes: entry.minutes)
                 }
                 .statRowAccessibility()
