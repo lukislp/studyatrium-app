@@ -132,6 +132,8 @@ verify() {
   grep -q "versionCode='$code'" <<< "$badging" || fail "$apk has the wrong versionCode (expected $code)."
   grep -q "versionName='$version'" <<< "$badging" || fail "$apk has the wrong versionName (expected $version)."
 
+  verify_text_tables "$apk"
+
   local apk_sha256
   apk_sha256="$(sha256sum "$apk" | cut -d' ' -f1)"
   if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
@@ -147,6 +149,24 @@ verify() {
     } >> "$GITHUB_STEP_SUMMARY"
   fi
   echo "Signer certificate SHA-256: $cert_sha256"
+}
+
+# The UI texts: Toolbelt.Blazor.I18nText reads one JSON table per text class and language, and the app
+# (Platforms/Android/AndroidTextTables.cs) copies them out of the package's assets at start. A package
+# without them shows every text as its key, as release 1.19.5 did (there the tables were packed but never
+# read). So the tables must be in the APK at the path the app copies from: a few well-known ones in English
+# (the fallback) and German, and the bulk of one table per text class and language.
+verify_text_tables() {
+  local apk="$1" prefix="assets/wwwroot/_content/i18ntext/StudyLife.Client.I18nText." listing
+  listing="$(unzip -Z1 "$apk")" || fail "Cannot list $apk."
+  local table
+  for table in IndexText.en IndexText.de AppFirstRunText.en AppFirstRunText.de; do
+    grep -qxF "$prefix$table.json" <<< "$listing" || fail "$apk lacks the UI text table $prefix$table.json."
+  done
+  local count
+  count="$(grep -c -F "$prefix" <<< "$listing" || true)"
+  [ "$count" -ge 700 ] || fail "$apk holds only $count UI text tables (one per text class and language is over 700)."
+  echo "UI text tables in the APK: $count"
 }
 
 case "${1:-}" in

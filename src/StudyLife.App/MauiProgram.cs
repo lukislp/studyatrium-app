@@ -97,6 +97,11 @@ public static class MauiProgram
         // Service registration mirrors StudyLife.Client/Program.cs (WASM) - same services,
         // same lifetimes. Only difference: the BaseAddress doesn't come from the browser host,
         // but from the first-run dialog (ServerUrlStore/Preferences).
+#if ANDROID
+        // The library reads its text tables as files; in the APK they are assets. Copy them out first (release 1.19.5
+        // showed the keys instead of the texts on Android), see AndroidTextTables.
+        AndroidTextTables.Install();
+#endif
         builder.Services.AddI18nText(options => options.PersistenceLevel = PersistanceLevel.SessionAndLocal);
 
         // A store screenshot run (simulator builds made for it only, see StoreScreenshotSession) sets the

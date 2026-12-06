@@ -24,6 +24,7 @@
 
     <ItemGroup>
         <ProjectReference Include="..\..\studylife\src\StudyLife.Client\StudyLife.Client.csproj" />
+        <ProjectReference Include="..\..\src\StudyLife.App.Core\StudyLife.App.Core.csproj" />
     </ItemGroup>
 
 </Project>
