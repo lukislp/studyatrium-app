@@ -4,7 +4,6 @@ using Android.Appwidget;
 using Android.Content;
 using Android.Content.Res;
 using Android.OS;
-using Android.Util;
 using Android.Widget;
 using StudyLife.App.Core;
 
@@ -80,10 +79,10 @@ public class CourseProgressWidgetProvider : AppWidgetProvider
     [System.Runtime.Versioning.SupportedOSPlatform("android31.0")]
     private static RemoteViews Responsive(Context context)
     {
-        var sizes = new Dictionary<SizeF, RemoteViews>
+        var sizes = new Dictionary<global::Android.Util.SizeF, RemoteViews>
         {
-            [new SizeF(WidthDp, MediumHeightDp)] = BuildViews(context, CourseWidgetSize.Medium),
-            [new SizeF(WidthDp, LargeHeightDp)] = BuildViews(context, CourseWidgetSize.Large),
+            [new global::Android.Util.SizeF(WidthDp, MediumHeightDp)] = BuildViews(context, CourseWidgetSize.Medium),
+            [new global::Android.Util.SizeF(WidthDp, LargeHeightDp)] = BuildViews(context, CourseWidgetSize.Large),
         };
         return new RemoteViews(sizes);
     }

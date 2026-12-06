@@ -3,7 +3,6 @@ using Android.App;
 using Android.Appwidget;
 using Android.Content;
 using Android.OS;
-using Android.Util;
 using Android.Widget;
 using StudyLife.App.Core;
 
@@ -77,10 +76,10 @@ public class StudyTodayWidgetProvider : AppWidgetProvider
     [System.Runtime.Versioning.SupportedOSPlatform("android31.0")]
     private static RemoteViews Responsive(Context context)
     {
-        var sizes = new Dictionary<SizeF, RemoteViews>
+        var sizes = new Dictionary<global::Android.Util.SizeF, RemoteViews>
         {
-            [new SizeF(SmallWidthDp, HeightDp)] = BuildViews(context, TodayWidgetSize.Small),
-            [new SizeF(MediumWidthDp, HeightDp)] = BuildViews(context, TodayWidgetSize.Medium),
+            [new global::Android.Util.SizeF(SmallWidthDp, HeightDp)] = BuildViews(context, TodayWidgetSize.Small),
+            [new global::Android.Util.SizeF(MediumWidthDp, HeightDp)] = BuildViews(context, TodayWidgetSize.Medium),
         };
         return new RemoteViews(sizes);
     }
