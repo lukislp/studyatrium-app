@@ -21,4 +21,5 @@
         <item quantity="many">{0} lá</item>
         <item quantity="other">{0} lá</item>
     </plurals>
+    <string name="widget_until">go dtí {0}</string>
 </resources>

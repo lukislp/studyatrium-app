@@ -18,4 +18,5 @@
         <item quantity="one">{0} Tag</item>
         <item quantity="other">{0} Tage</item>
     </plurals>
+    <string name="widget_until">bis {0}</string>
 </resources>

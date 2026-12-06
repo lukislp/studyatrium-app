@@ -10,6 +10,14 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Local notifications (timer/session) from Android 13 onward -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Focus timer notification (NotificationTimerCard.cs): Android 16 may promote it to a Live Update (status
+         bar chip, lock screen); a normal, install-time permission the user can switch off per app. -->
+    <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
+    <!-- Phase end alarm of the timer notification and the widget (TimerPhaseAlarm.cs): exact on Android 12 and 13
+         (granted with the declaration), from Android 14 only when the user allows "Alarms and reminders";
+         without it the alarm is inexact and both surfaces avoid counting below zero. Not USE_EXACT_ALARM:
+         that one is reserved for alarm clock and calendar apps. -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <!-- Package visibility for Custom Tabs (WebAuthenticator/passkey login) from Android 11 onward -->
     <queries>

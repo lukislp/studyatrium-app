@@ -20,4 +20,5 @@
         <item quantity="many">{0} dni</item>
         <item quantity="other">{0} dnia</item>
     </plurals>
+    <string name="widget_until">do {0}</string>
 </resources>

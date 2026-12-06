@@ -18,4 +18,5 @@
         <item quantity="one">{0} ден</item>
         <item quantity="other">{0} дни</item>
     </plurals>
+    <string name="widget_until">до {0}</string>
 </resources>

@@ -21,4 +21,5 @@
         <item quantity="many">{0} jum</item>
         <item quantity="other">{0} jum</item>
     </plurals>
+    <string name="widget_until">sa {0}</string>
 </resources>

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- App shortcuts (xml/shortcuts.xml), the focus timer notification (AndroidTimerNotification.cs) and the
+<!-- App shortcuts (xml/shortcuts.xml), the focus timer notification (NotificationTimerCard.cs) and the
      notification channels (NativeBridge.cs) for the language English (the default). {0} and {1} are string.Format placeholders
      (the code fills them in), not Android format specifiers.
      The same keys exist in all 26 app languages; scripts/apple/test_android_languages.py checks them.
@@ -24,4 +24,9 @@
     <string name="timer_channel_name">Focus timer</string>
     <string name="timer_channel_description">Running focus timer on the lock screen</string>
     <string name="notification_channel_description">Timer and session notifications</string>
+    <string name="timer_action_pause">Pause timer</string>
+    <string name="timer_action_resume">Resume timer</string>
+    <string name="timer_action_reset">Reset focus timer</string>
+    <string name="timer_until">until {0}</string>
+    <string name="timer_minutes">{0} min</string>
 </resources>

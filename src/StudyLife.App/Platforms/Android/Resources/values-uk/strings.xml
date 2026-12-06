@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- App shortcuts (xml/shortcuts.xml), the focus timer notification (AndroidTimerNotification.cs) and the
+<!-- App shortcuts (xml/shortcuts.xml), the focus timer notification (NotificationTimerCard.cs) and the
      notification channels (NativeBridge.cs) for the language uk. {0} and {1} are string.Format placeholders
      (the code fills them in), not Android format specifiers.
      The same keys exist in all 26 app languages; scripts/apple/test_android_languages.py checks them.
@@ -24,4 +24,9 @@
     <string name="timer_channel_name">Таймер фокусу</string>
     <string name="timer_channel_description">Запущений таймер фокусу на екрані блокування</string>
     <string name="notification_channel_description">Сповіщення таймера та сесій</string>
+    <string name="timer_action_pause">Призупинити таймер</string>
+    <string name="timer_action_resume">Відновити таймер</string>
+    <string name="timer_action_reset">Скинути таймер фокусу</string>
+    <string name="timer_until">до {0}</string>
+    <string name="timer_minutes">{0} хв</string>
 </resources>

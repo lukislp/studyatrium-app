@@ -84,6 +84,7 @@ CI and releases, never a local build.
 | Passkey login | ✓ (Safari) | ✓ via system browser sheet (see below) |
 | Username + password sign-in (when the server allows it) | ✓ | ✓ directly in the app, no browser sheet (see below) |
 | Lock screen / Dynamic Island focus timer (Live Activity) | ✗ | ✓ (iOS; local updates on any tier, remote push updates while the app is fully closed need paid signing - see below) |
+| Focus timer in the notification shade (ongoing notification, Live Update on Android 16) | ✗ | ✓ (Android; counts the phase down, Pause/Resume and Reset, switches phases on its own - see [Android focus timer notification](#android-focus-timer-notification)) |
 | Siri/Shortcuts "Open Focus" | ✗ | ✓ (iOS 18 and later, navigates straight to the focus page, also with the app closed; on iOS 16.2 and 17 Siri asks you to open the app) |
 | Siri/Shortcuts streak, today, this week | ✗ | ✓ (iOS, answered from the widget snapshot, also with the app closed; see [Siri and Shortcuts](#siri-and-shortcuts)) |
 | Home screen widget (today's study time, streak) | ✗ | ✓ (iOS/Android) |
@@ -848,6 +849,38 @@ buffered until .NET has registered the handler, exactly like the pause button. T
 app process, so no timer is loaded then: Reset ends the card and deletes the server-side push token
 directly, and no push brings the card back. Pause/resume does nothing in that state.
 
+### Android focus timer notification
+
+The Android counterpart of the Live Activity. The port is `ITimerLiveCard` in `src/StudyLife.App.Core/TimerCard.cs`;
+`TimerLiveActivityCoordinator` (`Services/TimerLiveActivity.cs`) maps the timer's ticks onto it through
+`LiveActivityPlan` and knows no platform. `TimerLiveCards.ForThisDevice` picks the adapter: `LiveActivityTimerCard`
+(the Swift bridge, a no-op where there is none) or `Platforms/Android/NotificationTimerCard.cs`.
+
+- **What it shows:** the timer's name, the phase (Focus, Break, Paused), "Round x of y" and the phase end as a time
+  of day; the system chronometer counts the phase down (it keeps counting while Android freezes the app). While
+  paused it shows the frozen remainder. TalkBack hears name, phase, round and the minutes left in words (the
+  ticker). The words are the Live Activity's (`scripts/apple/test_android_languages.py`).
+- **Buttons:** Pause/Resume and Reset, as on the Live Activity. They are broadcasts to `TimerCardReceiver` in the app
+  process, which raises the port's events; the coordinator calls `TimerService.Pause/Start/Reset` like the focus
+  page. If the app was swiped away there is no timer in the process: Reset ends the card, and Pause/Resume redraws
+  it without that button (on iOS the button does nothing in that state).
+- **Phase ends without the app:** an alarm at each phase end (`TimerPhaseAlarm.cs`) wakes the receiver, which works the
+  next phase out of the stored state (`TimerCardSchedule`, the same steps as the timer: focus, break, next round,
+  finished) and draws it, or ends the card when the timer has finished. The alarm is exact when the app may set
+  exact alarms (Android 12 and 13 by default, from 14 when the user allows "Alarms and reminders"); otherwise
+  Android may deliver it minutes late, and the notification times out at the phase end, so it never counts below
+  zero: it is then gone until the alarm draws the next phase or the app is opened.
+- **Android 16:** the notification asks to be promoted to a Live Update (`POST_PROMOTED_NOTIFICATIONS`): status bar
+  chip with the countdown, the rounds as a segmented progress bar (`Notification.ProgressStyle`, filled up to the
+  last update). Older versions show the same as a normal ongoing notification.
+- **Silent and allowed:** its own low-importance channel (no sound, no vibration, alerted once). It appears only while
+  notifications are allowed (the `POST_NOTIFICATIONS` permission the app asks for its reminders) and the channel is on.
+- **Ends** when the timer is reset, finishes or the mode changes, and on sign-out (`NativeLocalCopies`).
+- **The home screen widget** uses the same schedule: the snapshot carries the round and the phase lengths, an alarm
+  at the phase end redraws it, and without exact alarms it shows the phase end as a time of day instead of a
+  chronometer.
+- **Not covered:** a pause or reset on another device (watch, phone, browser) does not reach this notification until
+  this app runs again; there is no remote push on Android (no FCM).
 ### Accessibility of the Live Activity, widgets and watch
 
 `native/shared/AccessiblePresentation.swift` is the one file for how the Live Activity, the home and lock
@@ -1579,7 +1612,7 @@ separately from the web UI:
   watch, Siri and the Live Activity, and for the two Spotlight texts of the app's `Localizable.strings`
   (`spotlight.note.untitled`, `spotlight.course.description`, read by `SpotlightIndexer.cs`).
   `scripts/apple/test_android_languages.py` checks `Platforms/Android/Resources/values*/strings.xml`: the app
-  shortcuts (`xml/shortcuts.xml`), the focus timer notification (`AndroidTimerNotification.cs`) and the
+  shortcuts (`xml/shortcuts.xml`), the focus timer notification (`Platforms/Android/NotificationTimerCard.cs`) and the
   notification channels (`NativeBridge.cs`) exist in all 27 languages with the same names and placeholders, the
   shortcut labels fit a launcher, the C# code keeps no text of its own, and the notification uses the words of
   the Live Activity catalog.

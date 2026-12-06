@@ -17,4 +17,5 @@
     <plurals name="widget_days">
         <item quantity="other">{0} 天</item>
     </plurals>
+    <string name="widget_until">至 {0}</string>
 </resources>

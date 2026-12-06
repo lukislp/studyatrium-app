@@ -18,4 +18,5 @@
         <item quantity="one">{0} nap</item>
         <item quantity="other">{0} nap</item>
     </plurals>
+    <string name="widget_until">eddig: {0}</string>
 </resources>

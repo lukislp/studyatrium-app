@@ -18,4 +18,5 @@
         <item quantity="one">{0} dag</item>
         <item quantity="other">{0} dage</item>
     </plurals>
+    <string name="widget_until">indtil {0}</string>
 </resources>

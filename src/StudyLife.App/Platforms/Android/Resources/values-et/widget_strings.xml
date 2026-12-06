@@ -18,4 +18,5 @@
         <item quantity="one">{0} päev</item>
         <item quantity="other">{0} päeva</item>
     </plurals>
+    <string name="widget_until">kuni {0}</string>
 </resources>
