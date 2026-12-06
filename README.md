@@ -881,6 +881,33 @@ The Android counterpart of the Live Activity. The port is `ITimerLiveCard` in `s
   chronometer.
 - **Not covered:** a pause or reset on another device (watch, phone, browser) does not reach this notification until
   this app runs again; there is no remote push on Android (no FCM).
+
+### Android widgets and the upcoming session card
+
+Android offers the widgets iOS has, from the same snapshot (`HomeWidgetSnapshot`, no server call of its own):
+
+| iOS | Android |
+| --- | --- |
+| `StudyTodayWidget`, systemSmall and systemMedium (`StudyLifeToday`) | `StudyTodayWidgetProvider`: 2x2 cells (`widget_study_today`) and 4x2 cells (`widget_study_today_medium`, with the "Start focus" button, week, streak and the running or next session) |
+| `CourseProgressWidget`, systemMedium and systemLarge (`StudyLifeCourses`) | `CourseProgressWidgetProvider` (`widget_course_progress`): ECTS bar and two courses (4x2) or four (4x4) |
+| Live Activity "next session" (`UpcomingSessionActivity`) | `NotificationUpcomingSessionCard`: an ongoing silent notification with the countdown |
+
+- **Sizes:** from Android 12 the provider hands the launcher both layouts as a `RemoteViews` size map; before that it
+  picks by the widget's width (Today) or height (courses). Which rows a size shows (and that a large system font drops
+  the secondary rows, like an accessibility Dynamic Type size on iOS) is `TodayWidgetPlan` / `CourseWidgetPlan` in
+  `src/StudyLife.App.Core/HomeWidgetPlan.cs`, unit tested.
+- **Upcoming session:** the port is `IUpcomingSessionCard` and `UpcomingSessionCoordinator` applies `UpcomingSessionPlan`
+  (`src/StudyLife.App.Core/UpcomingSessionCard.cs`): shown 15 minutes before a planned session (the lead the iOS Live
+  Activity uses, `HomeWidgetSnapshot.UpcomingActivityLeadMinutes`; a test keeps them equal), not while a focus timer runs,
+  gone at the start or when the session is cancelled or moved. iOS can only start its card while the app is awake; on
+  Android an alarm (`TimerPhaseAlarm`, target `Upcoming`) shows it at the lead from what the card stored, also after
+  the app was swiped away. It is lost on a reboot until the app is opened. The iOS bridge call in `HomeWidgetSnapshot` is
+  not touched.
+- **Accessibility:** each widget is one element with one spoken sentence; the "Start focus" button is the one control of its
+  own (48 dp). Text is in sp and wraps, colours are the card's tokens (`values/colors.xml`, contrast checked in
+  `scripts/apple/test_android_widget_accessibility.py`), nothing is conveyed by colour alone. The texts are the iOS
+  catalog's, in the 27 languages (`widget_strings.xml`, `scripts/apple/test_widget_languages.py`).
+
 ### Accessibility of the Live Activity, widgets and watch
 
 `native/shared/AccessiblePresentation.swift` is the one file for how the Live Activity, the home and lock

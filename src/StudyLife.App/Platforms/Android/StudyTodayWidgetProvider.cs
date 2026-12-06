@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Text.Json;
 using Android.App;
 using Android.Appwidget;
@@ -21,22 +20,33 @@ namespace StudyLife.App;
 /// and phase lengths, the widget works out the phase that runs now (TimerCardSchedule) and an
 /// alarm at the phase end (TimerPhaseAlarm) redraws it, so it switches to the break, the next
 /// round or the finished state without the app and never counts below zero.
-/// The texts live in Resources/values*/widget_strings.xml (the app's 26 languages). The widget shows the
-/// app's language like the iOS widgets do: the snapshot carries it ("language"), see LocalizedContext.
+/// Two sizes like the iOS families: small (layout widget_study_today) and medium (widget_study_today_medium, with
+/// the "Start focus" button, the week, the streak and the running or next session). From Android 12 the launcher
+/// picks the layout from the widget's real size (RemoteViews with a size map), before that the widget's width
+/// does. Which rows a size shows is TodayWidgetPlan (App.Core), unit tested.
+/// The texts live in Resources/values*/widget_strings.xml (the app's 27 languages). The widget shows the
+/// app's language like the iOS widgets do: the snapshot carries it ("language"), see WidgetTexts.LocalizedContext.
 /// </summary>
 [BroadcastReceiver(Label = "@string/widget_label", Exported = true)]
 [IntentFilter(new[] { "android.appwidget.action.APPWIDGET_UPDATE" })]
 [MetaData("android.appwidget.provider", Resource = "@xml/studylife_widget_info")]
 public class StudyTodayWidgetProvider : AppWidgetProvider
 {
+    /// <summary>The widths (dp) a 2-cell and a 4-cell widget are laid out for (the size map of Android 12+).</summary>
+    private const float SmallWidthDp = 110, MediumWidthDp = 250, HeightDp = 110;
+
     public override void OnUpdate(Context? context, AppWidgetManager? appWidgetManager, int[]? appWidgetIds)
     {
         if (context is null || appWidgetManager is null || appWidgetIds is null) return;
-        foreach (var id in appWidgetIds)
-        {
-            try { appWidgetManager.UpdateAppWidget(id, BuildViews(context)); }
-            catch { /* Widget rendering is best effort - never crash the app/the receiver */ }
-        }
+        foreach (var id in appWidgetIds) Update(context, appWidgetManager, id);
+    }
+
+    /// <summary>The widget was resized: before Android 12 the layout follows the width.</summary>
+    public override void OnAppWidgetOptionsChanged(Context? context, AppWidgetManager? appWidgetManager, int appWidgetId, Bundle? newOptions)
+    {
+        base.OnAppWidgetOptionsChanged(context, appWidgetManager, appWidgetId, newOptions);
+        if (context is null || appWidgetManager is null) return;
+        Update(context, appWidgetManager, appWidgetId);
     }
 
     /// <summary>Called by HomeWidgetSnapshot after every snapshot write.</summary>
@@ -50,20 +60,41 @@ public class StudyTodayWidgetProvider : AppWidgetProvider
             new StudyTodayWidgetProvider().OnUpdate(context, manager, ids);
     }
 
-    private static RemoteViews BuildViews(Context context)
+    private static void Update(Context context, AppWidgetManager manager, int id)
     {
-        var views = new RemoteViews(context.PackageName, Resource.Layout.widget_study_today);
+        try { manager.UpdateAppWidget(id, ViewsFor(context, manager, id)); }
+        catch { /* Widget rendering is best effort - never crash the app/the receiver */ }
+    }
 
-        // Tapping opens the app (like the iOS widget).
-        var launchIntent = context.PackageManager?.GetLaunchIntentForPackage(context.PackageName!);
-        if (launchIntent is not null)
+    private static RemoteViews ViewsFor(Context context, AppWidgetManager manager, int id)
+    {
+        if (OperatingSystem.IsAndroidVersionAtLeast(31)) return Responsive(context);
+        var size = TodayWidgetPlan.SizeFor(WidgetTexts.MinWidthDp(manager, id, MediumWidthDp));
+        return BuildViews(context, size);
+    }
+
+    [System.Runtime.Versioning.SupportedOSPlatform("android31.0")]
+    private static RemoteViews Responsive(Context context)
+    {
+        var sizes = new Dictionary<global::Android.Util.SizeF, RemoteViews>
         {
-            launchIntent.SetFlags(ActivityFlags.NewTask | ActivityFlags.ClearTop);
-            var pending = PendingIntent.GetActivity(context, 4712, launchIntent,
-                PendingIntentFlags.Immutable | PendingIntentFlags.UpdateCurrent);
-            // One tap target for the whole card (TalkBack: one stop), not one per text.
-            views.SetOnClickPendingIntent(Resource.Id.widget_root, pending);
-        }
+            [new global::Android.Util.SizeF(SmallWidthDp, HeightDp)] = BuildViews(context, TodayWidgetSize.Small),
+            [new global::Android.Util.SizeF(MediumWidthDp, HeightDp)] = BuildViews(context, TodayWidgetSize.Medium),
+        };
+        return new RemoteViews(sizes);
+    }
+
+    private static RemoteViews BuildViews(Context context, TodayWidgetSize size)
+    {
+        var medium = size == TodayWidgetSize.Medium;
+        var views = new RemoteViews(context.PackageName,
+            medium ? Resource.Layout.widget_study_today_medium : Resource.Layout.widget_study_today);
+
+        // Small: one tap goes straight to the focus page. Medium: the tap opens the app and the explicit
+        // "Start focus" button opens the focus page (the same split as the iOS widget). One tap target for
+        // the whole card (TalkBack: one stop), not one per text; the medium button is its own control.
+        var pending = medium ? WidgetTexts.LaunchApp(context) : WidgetTexts.FocusPage(context);
+        if (pending is not null) views.SetOnClickPendingIntent(Resource.Id.widget_root, pending);
 
         var snapshot = LoadBakedSnapshot();
         if (snapshot is null)
@@ -72,21 +103,21 @@ public class StudyTodayWidgetProvider : AppWidgetProvider
             TimerPhaseAlarm.Cancel(context, TimerPhaseAlarm.Target.Widget);
             views.SetViewVisibility(Resource.Id.widget_chrono, global::Android.Views.ViewStates.Gone);
             views.SetViewVisibility(Resource.Id.widget_value, global::Android.Views.ViewStates.Gone);
+            views.SetViewVisibility(Resource.Id.widget_footer, global::Android.Views.ViewStates.Gone);
+            if (medium) HideMediumRows(views);
             var openApp = context.GetString(Resource.String.widget_open_app);
             views.SetTextViewText(Resource.Id.widget_header, "StudyAtrium");
             views.SetTextViewText(Resource.Id.widget_subtitle, openApp);
-            views.SetTextViewText(Resource.Id.widget_footer, "");
             views.SetContentDescription(Resource.Id.widget_root, WidgetDescription.Compose("StudyAtrium", openApp));
             return views;
         }
 
         var s = snapshot.Value;
-        var texts = LocalizedContext(context, s.Language);
+        var texts = WidgetTexts.LocalizedContext(context, s.Language);
         var now = DateTimeOffset.Now;
-        var week = string.Format(texts.GetString(Resource.String.widget_week)!, FormatMinutes(texts, s.WeekMinutes));
-        var footer = s.StreakDays > 0
-            ? $"🔥 {Days(texts, s.StreakDays)} · {week}"
-            : week;
+        var sessionRunning = s.CurrentTitle is not null && s.CurrentEndsAt is { } runningEnd && runningEnd > now;
+        var hasNext = s.NextTitle is not null && s.NextStartsAt is { } nextAt && nextAt > now;
+        var rows = TodayWidgetPlan.Rows(size, sessionRunning, hasNext, TodayWidgetPlan.IsLargeText(WidgetTexts.FontScale(context)));
 
         // What TalkBack reads for the whole card (set once at the end): the texts the branch shows, in order.
         // The ticking Chronometer is left out - a value that changes every second would only be noise.
@@ -125,7 +156,7 @@ public class StudyTodayWidgetProvider : AppWidgetProvider
             spokenSubtitle = StudiedToday(texts, s.TodayMinutes);
             views.SetTextViewText(Resource.Id.widget_subtitle, spokenSubtitle);
         }
-        else if (s.CurrentTitle is not null && s.CurrentEndsAt is { } currentEnd && currentEnd > now)
+        else if (sessionRunning)
         {
             // Planned study session is running: the day's study time counts up live (the
             // Chronometer base is shifted into the past by the time already studied). Keeps
@@ -138,7 +169,7 @@ public class StudyTodayWidgetProvider : AppWidgetProvider
             views.SetChronometer(Resource.Id.widget_chrono,
                 SystemClock.ElapsedRealtime() - (long)TimeSpan.FromMinutes(s.TodayMinutes).TotalMilliseconds,
                 null, true);
-            spokenSubtitle = string.Format(texts.GetString(Resource.String.widget_study_until)!, currentEnd.ToLocalTime().ToString("HH:mm"));
+            spokenSubtitle = string.Format(texts.GetString(Resource.String.widget_study_until)!, s.CurrentEndsAt!.Value.ToLocalTime().ToString("HH:mm"));
             views.SetTextViewText(Resource.Id.widget_subtitle, spokenSubtitle);
         }
         else
@@ -151,13 +182,75 @@ public class StudyTodayWidgetProvider : AppWidgetProvider
             views.SetViewVisibility(Resource.Id.widget_value, global::Android.Views.ViewStates.Visible);
             views.SetTextViewText(Resource.Id.widget_value, spokenValue);
             views.SetTextViewText(Resource.Id.widget_subtitle, spokenSubtitle);
-            if (s.NextTitle is not null && s.NextStartsAt is { } nextStart && nextStart > now)
-                footer += $" · → {FormatNext(nextStart, s.Language)} {s.NextTitle}";
         }
-        views.SetTextViewText(Resource.Id.widget_footer, footer);
+
+        var spokenRows = new List<string>();
+        if (medium)
+            spokenRows.AddRange(FillMediumRows(views, texts, context, s, rows, now));
+        else
+            spokenRows.AddRange(FillSmallRow(views, texts, s, rows));
         views.SetContentDescription(Resource.Id.widget_root,
-            WidgetDescription.Compose(spokenHeader, spokenValue, spokenSubtitle, footer));
+            WidgetDescription.Compose([spokenHeader, spokenValue, spokenSubtitle, .. spokenRows]));
         return views;
+    }
+
+    /// <summary>The small card's row: the streak ("5 days"), shown at zero too like on iOS.</summary>
+    private static IEnumerable<string> FillSmallRow(RemoteViews views, Context texts, BakedSnapshot s, IReadOnlyList<TodayRow> rows)
+    {
+        if (!rows.Contains(TodayRow.Streak))
+        {
+            views.SetViewVisibility(Resource.Id.widget_footer, global::Android.Views.ViewStates.Gone);
+            yield break;
+        }
+        var streak = $"🔥 {Days(texts, s.StreakDays)}";
+        views.SetViewVisibility(Resource.Id.widget_footer, global::Android.Views.ViewStates.Visible);
+        views.SetTextViewText(Resource.Id.widget_footer, streak);
+        yield return streak;
+    }
+
+    /// <summary>The medium card: the "Start focus" button and the rows the plan names. Rows the plan leaves out
+    /// are gone; the button is a control of its own, so it also stays with a large font.</summary>
+    private static IEnumerable<string> FillMediumRows(RemoteViews views, Context texts, Context context, BakedSnapshot s,
+        IReadOnlyList<TodayRow> rows, DateTimeOffset now)
+    {
+        var startFocus = texts.GetString(Resource.String.widget_start_focus);
+        views.SetTextViewText(Resource.Id.widget_start_focus, startFocus);
+        views.SetContentDescription(Resource.Id.widget_start_focus, startFocus);
+        views.SetOnClickPendingIntent(Resource.Id.widget_start_focus, WidgetTexts.FocusPage(context));
+        views.SetViewVisibility(Resource.Id.widget_start_focus, global::Android.Views.ViewStates.Visible);
+
+        var spoken = new List<string>();
+        string? Show(int viewId, TodayRow row, Func<string> text)
+        {
+            if (!rows.Contains(row))
+            {
+                views.SetViewVisibility(viewId, global::Android.Views.ViewStates.Gone);
+                return null;
+            }
+            var value = text();
+            views.SetTextViewText(viewId, value);
+            views.SetViewVisibility(viewId, global::Android.Views.ViewStates.Visible);
+            return value;
+        }
+
+        if (Show(Resource.Id.widget_row_week, TodayRow.Week,
+                () => $"{FormatMinutes(texts, s.WeekMinutes)} {texts.GetString(Resource.String.widget_this_week)}") is { } week)
+            spoken.Add(week);
+        if (Show(Resource.Id.widget_row_streak, TodayRow.Streak, () => $"🔥 {Streak(texts, s.StreakDays)}") is { } streak)
+            spoken.Add(streak);
+        // The running session takes the place of the next one in the same row.
+        var sessionRow = rows.Contains(TodayRow.CurrentSession) ? TodayRow.CurrentSession : TodayRow.NextSession;
+        if (Show(Resource.Id.widget_row_session, sessionRow, () => sessionRow == TodayRow.CurrentSession
+                ? $"▶ {s.CurrentTitle} · {string.Format(texts.GetString(Resource.String.widget_until)!, s.CurrentEndsAt!.Value.ToLocalTime().ToString("HH:mm"))}"
+                : $"→ {FormatNext(s.NextStartsAt!.Value, now, s.Language)} {s.NextTitle}") is { } session)
+            spoken.Add(session);
+        return spoken;
+    }
+
+    private static void HideMediumRows(RemoteViews views)
+    {
+        foreach (var id in new[] { Resource.Id.widget_start_focus, Resource.Id.widget_row_week, Resource.Id.widget_row_streak, Resource.Id.widget_row_session })
+            views.SetViewVisibility(id, global::Android.Views.ViewStates.Gone);
     }
 
     private readonly record struct BakedSnapshot(
@@ -173,8 +266,7 @@ public class StudyTodayWidgetProvider : AppWidgetProvider
     {
         try
         {
-            var path = Path.Combine(Microsoft.Maui.Storage.FileSystem.AppDataDirectory,
-                StudyLife.App.Services.HomeWidgetSnapshot.SnapshotFileName);
+            var path = WidgetTexts.SnapshotPath;
             if (!File.Exists(path)) return null;
             using var doc = JsonDocument.Parse(File.ReadAllBytes(path));
             var root = doc.RootElement;
@@ -222,27 +314,7 @@ public class StudyTodayWidgetProvider : AppWidgetProvider
         }
     }
 
-    /// <summary>A context whose resources are in the app's language from the snapshot ("de", "pt-BR", ...),
-    /// the way the iOS widgets pick it. Without one (an older snapshot) the context is returned as it is:
-    /// the system / per-app language; a language without widget strings shows the English default.</summary>
-    private static Context LocalizedContext(Context context, string? language)
-    {
-        if (string.IsNullOrEmpty(language) || language.Length < 2) return context;
-        try
-        {
-            var configuration = new global::Android.Content.Res.Configuration(context.Resources!.Configuration);
-            // The client's one Chinese table ("zh") is the resource folder values-b+zh+Hans (Simplified Chinese).
-            var tag = language.StartsWith("zh", StringComparison.OrdinalIgnoreCase) ? "zh-Hans" : language[..2].ToLowerInvariant();
-            configuration.SetLocale(Java.Util.Locale.ForLanguageTag(tag));
-            return context.CreateConfigurationContext(configuration) ?? context;
-        }
-        catch
-        {
-            return context;
-        }
-    }
-
-    private static string FormatMinutes(Context texts, int minutes) =>
+    internal static string FormatMinutes(Context texts, int minutes) =>
         minutes >= 60
             ? string.Format(texts.GetString(Resource.String.widget_hours)!, minutes / 60, minutes % 60)
             : string.Format(texts.GetString(Resource.String.widget_minutes)!, minutes);
@@ -254,24 +326,15 @@ public class StudyTodayWidgetProvider : AppWidgetProvider
     private static string Days(Context texts, int days) =>
         string.Format(texts.Resources!.GetQuantityString(Resource.Plurals.widget_days, days), days);
 
-    private static string FormatNext(DateTimeOffset start, string? language)
+    /// <summary>"1 day in a row" / "5 days in a row" (widget_streak), likewise.</summary>
+    private static string Streak(Context texts, int days) =>
+        string.Format(texts.Resources!.GetQuantityString(Resource.Plurals.widget_streak, days), days);
+
+    private static string FormatNext(DateTimeOffset start, DateTimeOffset now, string? language)
     {
         var local = start.ToLocalTime();
-        return local.Date == DateTime.Now.Date
+        return TodayWidgetPlan.NextIsToday(start, now)
             ? local.ToString("HH:mm")
-            : local.ToString("ddd HH:mm", CultureFor(language));
-    }
-
-    /// <summary>The culture for the weekday names; the app language when .NET knows it, else the current one.</summary>
-    private static CultureInfo CultureFor(string? language)
-    {
-        try
-        {
-            return string.IsNullOrEmpty(language) ? CultureInfo.CurrentCulture : CultureInfo.GetCultureInfo(language);
-        }
-        catch (CultureNotFoundException)
-        {
-            return CultureInfo.CurrentCulture;
-        }
+            : local.ToString("ddd HH:mm", WidgetTexts.CultureFor(language));
     }
 }

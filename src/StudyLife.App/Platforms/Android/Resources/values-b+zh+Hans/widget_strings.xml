@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Texts of the home screen widget (StudyTodayWidgetProvider.cs) for the language zh-Hans (Simplified Chinese). {0} and {1} are
      string.Format placeholders (the provider fills them in), not Android format specifiers.
-     The same keys exist in all 26 app languages; scripts/apple/test_widget_languages.py checks them. -->
+     The same keys exist in all 27 app languages; scripts/apple/test_widget_languages.py checks them. -->
 <resources>
     <string name="widget_label">学习进度</string>
     <string name="widget_header_today">今天</string>
@@ -11,11 +11,21 @@
     <string name="widget_studied">已学习</string>
     <string name="widget_studied_today">今天已学习 {0}</string>
     <string name="widget_study_until">学习时间至 {0}</string>
-    <string name="widget_week">本周：{0}</string>
     <string name="widget_minutes">{0} 分钟</string>
     <string name="widget_hours">{0}:{1:00} 小时</string>
     <plurals name="widget_days">
         <item quantity="other">{0} 天</item>
     </plurals>
     <string name="widget_until">至 {0}</string>
+    <string name="widget_label_courses">课程进度</string>
+    <string name="widget_courses_empty">还没有已记录学习时间的进行中课程</string>
+    <string name="widget_course_hours">{0} 小时</string>
+    <string name="widget_start_focus">开始专注</string>
+    <string name="widget_this_week">本周</string>
+    <string name="widget_next_session">下一个学习时段</string>
+    <string name="widget_description_today">今天的学习时间、连续学习天数和下一个学习时段。</string>
+    <string name="widget_description_courses">ECTS 学分进度和学习时间最多的课程。</string>
+    <plurals name="widget_streak">
+        <item quantity="other">连续 {0} 天</item>
+    </plurals>
 </resources>

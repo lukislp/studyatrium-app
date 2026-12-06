@@ -15,4 +15,9 @@
     <color name="widget_text_muted">#8f8c86</color>
     <color name="widget_text_accent">#cc785c</color>
     <color name="widget_text_primary">#e8e6e0</color>
+    <!-- The "Start focus" button of the medium widget: the accent at 15 percent over the card (the accent text on it
+         still reaches 4.5:1, checked by the accessibility tests). The divider and the bar track are the muted text
+         at 40 percent; they are decoration, the numbers beside them carry the meaning. -->
+    <color name="widget_button_background">#2a1e1b</color>
+    <color name="widget_divider">#42403e</color>
 </resources>

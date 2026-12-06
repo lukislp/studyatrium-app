@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Texts of the home screen widget (StudyTodayWidgetProvider.cs) for the language nl. {0} and {1} are
      string.Format placeholders (the provider fills them in), not Android format specifiers.
-     The same keys exist in all 26 app languages; scripts/apple/test_widget_languages.py checks them. -->
+     The same keys exist in all 27 app languages; scripts/apple/test_widget_languages.py checks them. -->
 <resources>
     <string name="widget_label">Studievoortgang</string>
     <string name="widget_header_today">Vandaag</string>
@@ -11,7 +11,6 @@
     <string name="widget_studied">gestudeerd</string>
     <string name="widget_studied_today">{0} gestudeerd vandaag</string>
     <string name="widget_study_until">Studietijd tot {0}</string>
-    <string name="widget_week">Deze week: {0}</string>
     <string name="widget_minutes">{0} min</string>
     <string name="widget_hours">{0}:{1:00} u</string>
     <plurals name="widget_days">
@@ -19,4 +18,16 @@
         <item quantity="other">{0} dagen</item>
     </plurals>
     <string name="widget_until">tot {0}</string>
+    <string name="widget_label_courses">Vakvoortgang</string>
+    <string name="widget_courses_empty">Nog geen actieve vakken met studietijd</string>
+    <string name="widget_course_hours">{0} u</string>
+    <string name="widget_start_focus">Focus starten</string>
+    <string name="widget_this_week">deze week</string>
+    <string name="widget_next_session">Volgende sessie</string>
+    <string name="widget_description_today">Studietijd van vandaag, reeks en volgende sessie.</string>
+    <string name="widget_description_courses">ECTS-voortgang en meest bestudeerde vakken.</string>
+    <plurals name="widget_streak">
+        <item quantity="one">{0} dag op rij</item>
+        <item quantity="other">{0} dagen op rij</item>
+    </plurals>
 </resources>

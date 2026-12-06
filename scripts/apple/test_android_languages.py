@@ -244,5 +244,41 @@ class AndroidCodeTests(unittest.TestCase):
                 self.assertEqual(widget_catalog_text("Start focus", language), strings["shortcut_focus_long"].replace("\\'", "'"))
 
 
+class AndroidUpcomingSessionCardTests(unittest.TestCase):
+    """The "next session starts soon" notification (NotificationUpcomingSessionCard.cs) speaks the app's languages
+    with the iOS Live Activity's words: its label and its channel name are the catalog's "Next session"."""
+
+    CARD = ANDROID / "NotificationUpcomingSessionCard.cs"
+
+    @staticmethod
+    def widget_strings(language: str) -> dict[str, str]:
+        root = ET.parse(ANDROID_RES / folders()[language] / "widget_strings.xml").getroot()
+        return {e.get("name"): e.text or "" for e in root.findall("string")}
+
+    def test_the_label_and_the_channel_name_are_the_live_activitys_words_in_every_language(self):
+        for language in folders():
+            with self.subTest(language=language):
+                text = self.widget_strings(language)["widget_next_session"].replace("\\'", "'")
+                self.assertEqual(widget_catalog_text("Next session", language), text)
+
+    def test_the_card_reads_only_resources_that_exist_and_keeps_no_text_of_its_own(self):
+        text = self.CARD.read_text(encoding="utf-8")
+        english = self.widget_strings("en") | parse("en")
+        for name in set(re.findall(r"Resource\.String\.(\w+)", text)):
+            with self.subTest(name=name):
+                self.assertIn(name, english)
+        # Every user-visible text is a resource; the only literals are ids, the middle dot and the extra name.
+        code = "\n".join(line.split("//")[0] for line in text.splitlines() if not line.lstrip().startswith("///"))
+        literals = [lit for lit in re.findall(r'"([^"\n]*)"', code) if re.search(r"[^\W\d_]{3,}", lit)]
+        allowed = {"studylife-upcoming", "studylife_upcoming_card", "title", "startsAt", "android.requestPromotedOngoing",
+                   "appicon", "mipmap", "android36.0"}
+        self.assertEqual([], [lit for lit in literals if lit not in allowed and not lit.startswith("{label}")])
+
+    def test_the_card_uses_the_same_lead_and_start_rules_as_the_plan(self):
+        text = self.CARD.read_text(encoding="utf-8")
+        self.assertIn("UpcomingSessionPlan.IsDue(", text)
+        self.assertIn("UpcomingSessionPlan.SecondsUntil(", text)
+
+
 if __name__ == "__main__":
     unittest.main()

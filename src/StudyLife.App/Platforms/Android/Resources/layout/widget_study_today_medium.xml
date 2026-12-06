@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Medium size of the study-progress widget (iOS systemMedium): the big number on the left (the same views as
+     widget_study_today.xml), a divider, and on the right the "Start focus" button, this week, the streak and the
+     running or next session. StudyTodayWidgetProvider fills the views and hides the rows TodayWidgetPlan leaves out.
+     Accessibility: the card is one element with one composed, localised content description (set on widget_root),
+     so its texts are hidden from TalkBack. The "Start focus" button is the one control of its own (it opens the
+     focus page, the card opens the app) and is a 48 dp target. No text is limited to one line: with a large
+     system font the texts wrap, and the plan drops the rows from a large font on. Colours come from values/colors.xml. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="horizontal"
+    android:background="@drawable/widget_background"
+    android:importantForAccessibility="yes"
+    android:padding="14dp">
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:orientation="vertical"
+        android:importantForAccessibility="no">
+
+        <TextView
+            android:id="@+id/widget_header"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:importantForAccessibility="no"
+            android:textSize="12sp"
+            android:textColor="@color/widget_text_muted"
+            android:text="@string/widget_header_today" />
+
+        <Chronometer
+            android:id="@+id/widget_chrono"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:importantForAccessibility="no"
+            android:visibility="gone"
+            android:textSize="30sp"
+            android:textColor="@color/widget_text_accent"
+            android:fontFamily="sans-serif-light" />
+
+        <TextView
+            android:id="@+id/widget_value"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:importantForAccessibility="no"
+            android:textSize="30sp"
+            android:textColor="@color/widget_text_accent"
+            android:fontFamily="sans-serif-light"
+            tools:text="0 min" />
+
+        <TextView
+            android:id="@+id/widget_subtitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:importantForAccessibility="no"
+            android:textSize="12sp"
+            android:textColor="@color/widget_text_muted"
+            android:text="@string/widget_studied" />
+
+        <TextView
+            android:id="@+id/widget_footer"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:importantForAccessibility="no"
+            android:visibility="gone"
+            android:textSize="12sp"
+            android:textColor="@color/widget_text_primary" />
+    </LinearLayout>
+
+    <View
+        android:layout_width="1dp"
+        android:layout_height="match_parent"
+        android:layout_marginStart="12dp"
+        android:layout_marginEnd="12dp"
+        android:importantForAccessibility="no"
+        android:background="@color/widget_divider" />
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1.3"
+        android:orientation="vertical"
+        android:importantForAccessibility="no">
+
+        <TextView
+            android:id="@+id/widget_start_focus"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
+            android:gravity="center_vertical"
+            android:paddingStart="14dp"
+            android:paddingEnd="14dp"
+            android:importantForAccessibility="yes"
+            android:background="@drawable/widget_button_background"
+            android:textSize="12sp"
+            android:textStyle="bold"
+            android:textColor="@color/widget_text_accent"
+            android:text="@string/widget_start_focus" />
+
+        <TextView
+            android:id="@+id/widget_row_week"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:importantForAccessibility="no"
+            android:textSize="12sp"
+            android:textColor="@color/widget_text_primary" />
+
+        <TextView
+            android:id="@+id/widget_row_streak"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:importantForAccessibility="no"
+            android:textSize="12sp"
+            android:textColor="@color/widget_text_primary" />
+
+        <TextView
+            android:id="@+id/widget_row_session"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:importantForAccessibility="no"
+            android:textSize="12sp"
+            android:textColor="@color/widget_text_muted" />
+    </LinearLayout>
+</LinearLayout>

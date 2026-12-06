@@ -59,7 +59,8 @@ public static class HomeWidgetSnapshot
 #else
             var path = Path.Combine(Microsoft.Maui.Storage.FileSystem.AppDataDirectory, SnapshotFileName);
             if (File.Exists(path)) File.Delete(path);
-            StudyTodayWidgetProvider.UpdateAll(global::Android.App.Application.Context);
+            AndroidHomeWidgets.UpdateAll(global::Android.App.Application.Context);
+            AndroidUpcomingSession.End();
 #endif
         }
         catch { /* best effort - see the summary */ }
@@ -139,7 +140,17 @@ public static class HomeWidgetSnapshot
             // directory is enough; afterwards re-render all widget instances directly.
             var dir = Microsoft.Maui.Storage.FileSystem.AppDataDirectory;
             await File.WriteAllBytesAsync(Path.Combine(dir, SnapshotFileName), snapshot.Json);
-            StudyTodayWidgetProvider.UpdateAll(global::Android.App.Application.Context);
+            AndroidHomeWidgets.UpdateAll(global::Android.App.Application.Context);
+
+            // "Next session starts soon" card (the Android counterpart of the Live Activity above, same lead and
+            // same skip while a focus timer runs - UpcomingSessionPlan): a notification, scheduled by an alarm
+            // when the session is further ahead than the lead so it appears while the app sleeps.
+            var upcoming = snapshot.Next is { } nextSession
+                ? new StudyLife.App.Core.UpcomingSession(
+                    string.IsNullOrWhiteSpace(nextSession.Topic) ? nextSession.CourseName : nextSession.Topic!,
+                    new DateTimeOffset(nextSession.StartTime))
+                : null;
+            AndroidUpcomingSession.Apply(upcoming, timer is { IsRunning: true }, new DateTimeOffset(snapshot.Now));
 #endif
         }
         catch { /* Widget update is best effort - app functionality doesn't depend on it */ }

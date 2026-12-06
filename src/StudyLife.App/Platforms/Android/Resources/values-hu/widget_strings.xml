@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Texts of the home screen widget (StudyTodayWidgetProvider.cs) for the language hu. {0} and {1} are
      string.Format placeholders (the provider fills them in), not Android format specifiers.
-     The same keys exist in all 26 app languages; scripts/apple/test_widget_languages.py checks them. -->
+     The same keys exist in all 27 app languages; scripts/apple/test_widget_languages.py checks them. -->
 <resources>
     <string name="widget_label">Tanulási előrehaladás</string>
     <string name="widget_header_today">Ma</string>
@@ -11,7 +11,6 @@
     <string name="widget_studied">tanulás</string>
     <string name="widget_studied_today">{0} tanulás ma</string>
     <string name="widget_study_until">Tanulás eddig: {0}</string>
-    <string name="widget_week">Ezen a héten: {0}</string>
     <string name="widget_minutes">{0} perc</string>
     <string name="widget_hours">{0}:{1:00} óra</string>
     <plurals name="widget_days">
@@ -19,4 +18,16 @@
         <item quantity="other">{0} nap</item>
     </plurals>
     <string name="widget_until">eddig: {0}</string>
+    <string name="widget_label_courses">Kurzusok előrehaladása</string>
+    <string name="widget_courses_empty">Még nincs aktív kurzus tanulási idővel</string>
+    <string name="widget_course_hours">{0} óra</string>
+    <string name="widget_start_focus">Fókusz indítása</string>
+    <string name="widget_this_week">ezen a héten</string>
+    <string name="widget_next_session">Következő alkalom</string>
+    <string name="widget_description_today">A mai tanulási idő, sorozat és a következő alkalom.</string>
+    <string name="widget_description_courses">Kredit-előmenetel és a legtöbbet tanult kurzusok.</string>
+    <plurals name="widget_streak">
+        <item quantity="one">{0} napos sorozat</item>
+        <item quantity="other">{0} napos sorozat</item>
+    </plurals>
 </resources>

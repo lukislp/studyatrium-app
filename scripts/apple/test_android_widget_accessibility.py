@@ -24,6 +24,10 @@ APP = ROOT / "src" / "StudyLife.App"
 ANDROID = APP / "Platforms" / "Android"
 RES = ANDROID / "Resources"
 LAYOUT = RES / "layout" / "widget_study_today.xml"
+LAYOUT_MEDIUM = RES / "layout" / "widget_study_today_medium.xml"
+LAYOUT_COURSES = RES / "layout" / "widget_course_progress.xml"
+STYLES = RES / "values" / "widget_styles.xml"
+COURSES_PROVIDER = ANDROID / "CourseProgressWidgetProvider.cs"
 COLORS = RES / "values" / "colors.xml"
 BACKGROUND = RES / "drawable" / "widget_background.xml"
 PROVIDER = ANDROID / "StudyTodayWidgetProvider.cs"
@@ -51,8 +55,8 @@ def colours() -> dict[str, str]:
     return {c.get("name"): c.text.strip() for c in ET.parse(COLORS).getroot().iter("color")}
 
 
-def widget_views() -> dict[str, ET.Element]:
-    root = ET.parse(LAYOUT).getroot()
+def widget_views(layout=LAYOUT) -> dict[str, ET.Element]:
+    root = ET.parse(layout).getroot()
     return {v.get(NS + "id").split("/")[-1]: v for v in root.iter() if v.get(NS + "id")} | {"__root__": root}
 
 
@@ -99,6 +103,81 @@ class WidgetLayoutTests(unittest.TestCase):
         self.assertLessEqual(used, defined)
 
 
+class WidgetSizesLayoutTests(unittest.TestCase):
+    """The medium Today layout and the course progress layout follow the same rules as the small one: the card
+    is the one element, the texts scale with the font and wrap, colours come from the tokens."""
+
+    LAYOUTS = {"medium": LAYOUT_MEDIUM, "courses": LAYOUT_COURSES}
+
+    def test_the_card_is_the_one_accessible_element_and_the_texts_are_hidden(self):
+        for name, layout in self.LAYOUTS.items():
+            views = widget_views(layout)
+            with self.subTest(layout=name):
+                self.assertEqual("@+id/widget_root", views["__root__"].get(NS + "id"))
+                self.assertEqual("yes", views["__root__"].get(NS + "importantForAccessibility"))
+                for view_id, view in views.items():
+                    if view_id in ("__root__", "widget_start_focus") or view.tag in ("LinearLayout", "View"):
+                        continue
+                    if view.get("style"):
+                        continue  # hidden by its style, which test_the_course_rows_hide_their_parts checks
+                    self.assertEqual("no", view.get(NS + "importantForAccessibility"), view_id)
+
+    def test_the_start_focus_button_is_the_one_extra_control_and_a_48dp_target(self):
+        button = widget_views(LAYOUT_MEDIUM)["widget_start_focus"]
+        self.assertEqual("yes", button.get(NS + "importantForAccessibility"))
+        self.assertEqual("48dp", button.get(NS + "minHeight"))
+        self.assertEqual("@string/widget_start_focus", button.get(NS + "text"))
+
+    def test_the_course_rows_hide_their_parts_from_talkback_through_the_styles(self):
+        styles = ET.parse(STYLES).getroot()
+        for style in styles.findall("style"):
+            items = {i.get("name"): (i.text or "") for i in style.findall("item")}
+            with self.subTest(style=style.get("name")):
+                self.assertEqual("no", items["android:importantForAccessibility"])
+
+    def test_no_text_is_limited_to_one_line_and_sizes_are_in_sp(self):
+        for name, layout in self.LAYOUTS.items():
+            for view_id, view in widget_views(layout).items():
+                with self.subTest(layout=name, view=view_id):
+                    self.assertIsNone(view.get(NS + "maxLines"))
+                    self.assertIsNone(view.get(NS + "singleLine"))
+                    self.assertNotEqual("end", view.get(NS + "ellipsize"))
+                    if view.get(NS + "textSize"):
+                        self.assertTrue(view.get(NS + "textSize").endswith("sp"))
+        for item in ET.parse(STYLES).getroot().iter("item"):
+            if item.get("name") == "android:textSize":
+                with self.subTest(item=item.text):
+                    self.assertTrue(item.text.endswith("sp"))
+
+    def test_colours_come_from_the_tokens_only_and_are_all_defined(self):
+        defined = set(colours())
+        for source in (LAYOUT_MEDIUM, LAYOUT_COURSES, STYLES, RES / "drawable" / "widget_button_background.xml",
+                       RES / "drawable" / "widget_dot.xml", RES / "drawable" / "widget_progress.xml"):
+            code = re.sub(r"<!--.*?-->", "", source.read_text(encoding="utf-8"), flags=re.S)
+            with self.subTest(source=source.name):
+                self.assertEqual([], HEX.findall(code))
+                used = set(re.findall(r"@color/(\w+)", code))
+                self.assertLessEqual(used, defined)
+        for source in (LAYOUT_MEDIUM, LAYOUT_COURSES):
+            for view_id, view in widget_views(source).items():
+                colour = view.get(NS + "textColor")
+                if colour:
+                    with self.subTest(layout=source.name, view=view_id):
+                        self.assertRegex(colour, r"^@color/widget_")
+
+    def test_the_course_layout_has_four_rows_with_all_parts(self):
+        views = widget_views(LAYOUT_COURSES)
+        for index in range(4):
+            for part in ("row", "dot", "name", "bar", "hours"):
+                self.assertIn(f"widget_course_{part}_{index}", views)
+
+    def test_both_providers_describe_every_state_as_one_localised_sentence(self):
+        text = COURSES_PROVIDER.read_text(encoding="utf-8")
+        descriptions = re.findall(r"SetContentDescription\(\s*Resource\.Id\.widget_root,\s*WidgetDescription\.Compose\(", text)
+        self.assertEqual(2, len(descriptions))  # the empty state and the card
+        self.assertEqual(["widget_root"], re.findall(r"SetOnClickPendingIntent\(\s*Resource\.Id\.(\w+)", text))
+
+
 class WidgetContrastTests(unittest.TestCase):
     def test_every_widget_text_colour_reaches_4_5_to_1_on_the_card(self):
         palette = colours()
@@ -106,6 +185,18 @@ class WidgetContrastTests(unittest.TestCase):
         for name in ("widget_text_muted", "widget_text_accent", "widget_text_primary"):
             with self.subTest(colour=name):
                 self.assertGreaterEqual(contrast(palette[name], card), 4.5)
+
+    def test_the_start_focus_text_reaches_4_5_to_1_on_its_button(self):
+        palette = colours()
+        self.assertGreaterEqual(contrast(palette["widget_text_accent"], palette["widget_button_background"]), 4.5)
+
+    def test_the_button_is_the_accent_at_15_percent_over_the_card(self):
+        palette = colours()
+        accent, card = palette["widget_text_accent"].lstrip("#"), palette["widget_background"].lstrip("#")
+        blended = "#" + "".join(
+            f"{round(0.15 * int(accent[i:i + 2], 16) + 0.85 * int(card[i:i + 2], 16)):02x}" for i in (0, 2, 4)
+        )
+        self.assertEqual(blended, palette["widget_button_background"].lower())
 
     def test_the_muted_text_is_the_ios_muted_colour(self):
         self.assertEqual("#8f8c86", colours()["widget_text_muted"].lower())
@@ -139,9 +230,9 @@ class WidgetProviderTests(unittest.TestCase):
     def setUp(self):
         self.source = PROVIDER.read_text(encoding="utf-8")
 
-    def test_only_the_card_has_a_click_target(self):
+    def test_only_the_card_and_the_start_focus_button_have_a_click_target(self):
         clicks = re.findall(r"SetOnClickPendingIntent\(\s*Resource\.Id\.(\w+)", self.source)
-        self.assertEqual(["widget_root"], clicks)
+        self.assertEqual(["widget_root", "widget_start_focus"], clicks)
 
     def test_every_state_sets_the_content_description_from_the_localised_texts(self):
         descriptions = re.findall(r"SetContentDescription\(\s*Resource\.Id\.widget_root,\s*(WidgetDescription\.Compose\()", self.source)

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Texts of the home screen widget (StudyTodayWidgetProvider.cs) for the language it. {0} and {1} are
      string.Format placeholders (the provider fills them in), not Android format specifiers.
-     The same keys exist in all 26 app languages; scripts/apple/test_widget_languages.py checks them. -->
+     The same keys exist in all 27 app languages; scripts/apple/test_widget_languages.py checks them. -->
 <resources>
     <string name="widget_label">Progresso di studio</string>
     <string name="widget_header_today">Oggi</string>
@@ -11,7 +11,6 @@
     <string name="widget_studied">studiato</string>
     <string name="widget_studied_today">{0} studiati oggi</string>
     <string name="widget_study_until">Studio fino alle {0}</string>
-    <string name="widget_week">Questa settimana: {0}</string>
     <string name="widget_minutes">{0} min</string>
     <string name="widget_hours">{0}:{1:00} h</string>
     <plurals name="widget_days">
@@ -20,4 +19,17 @@
         <item quantity="other">{0} giorni</item>
     </plurals>
     <string name="widget_until">fino alle {0}</string>
+    <string name="widget_label_courses">Progresso dei corsi</string>
+    <string name="widget_courses_empty">Ancora nessun corso attivo con tempo di studio</string>
+    <string name="widget_course_hours">{0} h</string>
+    <string name="widget_start_focus">Avvia focus</string>
+    <string name="widget_this_week">questa settimana</string>
+    <string name="widget_next_session">Prossima sessione</string>
+    <string name="widget_description_today">Tempo di studio di oggi, serie e prossima sessione.</string>
+    <string name="widget_description_courses">Progresso CFU e corsi più studiati.</string>
+    <plurals name="widget_streak">
+        <item quantity="one">{0} giorno consecutivo</item>
+        <item quantity="many">{0} giorni consecutivi</item>
+        <item quantity="other">{0} giorni consecutivi</item>
+    </plurals>
 </resources>
