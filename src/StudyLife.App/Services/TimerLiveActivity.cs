@@ -45,19 +45,12 @@ public static class TimerLiveActivity
 #endif
     }
 
-    /// <summary>Removes the focus timer's lock screen card of this device, whatever the platform: the
-    /// iOS Live Activity (every activity of the type, also one that survived an app restart) or
-    /// Android's ongoing timer notification. Part of the local wipe on sign-out (NativeLocalCopies);
-    /// the server-side push token goes separately (BeforeSignOutHandler, and the server drops it with
-    /// the session).</summary>
-    public static void EndOnThisDevice()
-    {
-#if ANDROID
-        AndroidTimerNotification.End();
-#else
-        End();
-#endif
-    }
+    /// <summary>Removes the focus timer's lock screen card of this device, whatever the platform (the
+    /// card of <see cref="TimerLiveCards.ForThisDevice"/>): the iOS Live Activity (every activity of the
+    /// type, also one that survived an app restart) or Android's ongoing timer notification. Part of the
+    /// local wipe on sign-out (NativeLocalCopies); the server-side push token goes separately
+    /// (BeforeSignOutHandler, and the server drops it with the session).</summary>
+    public static void EndOnThisDevice() => TimerLiveCards.ForThisDevice.End();
 
     /// <summary>Fires when the pause/resume button on the Live Activity card was pressed
     /// (StudyLifeTimerToggleIntent runs in the app process and calls back here through the
@@ -209,7 +202,61 @@ public static class TimerLiveActivity
 }
 
 /// <summary>
-/// Translates TimerService events into Live Activity calls. OnTick fires every second -
+/// The iOS adapter of the timer card port: the Live Activity through the Swift bridge
+/// (<see cref="TimerLiveActivity"/>). On every build without the bridge (Windows, Mac Catalyst,
+/// a Mac build without native/ios-liveactivity/build.sh) <see cref="IsSupported"/> is false and
+/// everything is a no-op.
+/// </summary>
+public sealed class LiveActivityTimerCard : ITimerLiveCard
+{
+    public static LiveActivityTimerCard Instance { get; } = new();
+
+    private LiveActivityTimerCard()
+    {
+        TimerLiveActivity.RegisterToggleHandler();
+        TimerLiveActivity.RegisterResetHandler();
+    }
+
+    public bool IsSupported => TimerLiveActivity.IsSupported;
+
+    public void Show(TimerCardState state) =>
+        TimerLiveActivity.Update(state.Title, state.EndsAt, state.IsBreak, state.IsPaused, state.SecondsLeft,
+            state.PhaseTotalSeconds, state.Round, state.TotalRounds);
+
+    public void End() => TimerLiveActivity.End();
+
+    public bool HasActive => TimerLiveActivity.HasActive;
+
+    public string LastError => TimerLiveActivity.LastError;
+
+    public event Action? ToggleRequested
+    {
+        add => TimerLiveActivity.ToggleRequested += value;
+        remove => TimerLiveActivity.ToggleRequested -= value;
+    }
+
+    public event Action? ResetRequested
+    {
+        add => TimerLiveActivity.ResetRequested += value;
+        remove => TimerLiveActivity.ResetRequested -= value;
+    }
+}
+
+/// <summary>The composition root of the timer card: the one place that picks this platform's adapter
+/// of <see cref="ITimerLiveCard"/> (Android: the ongoing notification, everywhere else: the Live
+/// Activity adapter, a no-op where there is no bridge).</summary>
+public static class TimerLiveCards
+{
+#if ANDROID
+    public static ITimerLiveCard ForThisDevice => StudyLife.App.NotificationTimerCard.Instance;
+#else
+    public static ITimerLiveCard ForThisDevice => LiveActivityTimerCard.Instance;
+#endif
+}
+
+/// <summary>
+/// Translates TimerService events into calls of the timer card port (<see cref="ITimerLiveCard"/>:
+/// the iOS Live Activity or the Android ongoing notification). OnTick fires every second -
 /// but an update only happens on state changes (phase/round/pause) or when the computed
 /// phase end drifts (>3s), since the countdown on the lock screen counts on its own.
 /// "Idle" (reset/LoadMode base state: not running, round 1, full focus time)
@@ -218,18 +265,21 @@ public static class TimerLiveActivity
 public sealed class TimerLiveActivityCoordinator : IDisposable
 {
     private readonly TimerService _timer;
+    private readonly ITimerLiveCard _card;
     private readonly HttpClient? _http;
     private readonly Func<bool> _isSignedIn;
     private LiveActivityShown? _shown;
     private bool _selfCheckDone;
     private int _tokenRegistered;
 
+    /// <param name="card">The card of this device; null = <see cref="TimerLiveCards.ForThisDevice"/>.</param>
     /// <param name="isSignedIn">Whether a session is signed in. Signed out, the card stays off even if
     /// the local timer keeps ticking (LiveActivityPlan); the sign-out wipe itself ends a shown card
     /// right away (NativeLocalCopies). Null = always signed in.</param>
-    public TimerLiveActivityCoordinator(TimerService timer, HttpClient? http = null, Func<bool>? isSignedIn = null)
+    public TimerLiveActivityCoordinator(TimerService timer, HttpClient? http = null, Func<bool>? isSignedIn = null, ITimerLiveCard? card = null)
     {
         _timer = timer;
+        _card = card ?? TimerLiveCards.ForThisDevice;
         _http = http;
         _isSignedIn = isSignedIn ?? (() => true);
         _timer.OnTick += HandleTick;
@@ -237,13 +287,12 @@ public sealed class TimerLiveActivityCoordinator : IDisposable
         // LoadMode (mode switch, also the automatic one when the focus page opens) stops a running
         // timer WITHOUT firing OnTick - without this the card of the stopped timer stays forever.
         _timer.OnModeChanged += HandleModeChanged;
-        TimerLiveActivity.RegisterToggleHandler();
-        TimerLiveActivity.ToggleRequested += HandleToggleRequested;
-        TimerLiveActivity.RegisterResetHandler();
-        TimerLiveActivity.ResetRequested += HandleResetRequested;
+        _card.ToggleRequested += HandleToggleRequested;
+        _card.ResetRequested += HandleResetRequested;
 
-        // Only makes sense with the push entitlement (paid profile) - free signing never gets
-        // a token from ActivityKit, so the handler would stay inert anyway.
+        // The Live Activity push token is an iOS matter of the paid profile (free signing never gets
+        // a token from ActivityKit, other platforms have no Live Activity): without the entitlement
+        // the handler would stay inert anyway.
         if (AppleSigningInfo.HasPushEntitlement)
         {
             TimerLiveActivity.RegisterPushTokenHandler();
@@ -256,8 +305,8 @@ public sealed class TimerLiveActivityCoordinator : IDisposable
         _timer.OnTick -= HandleTick;
         _timer.OnSessionComplete -= HandleComplete;
         _timer.OnModeChanged -= HandleModeChanged;
-        TimerLiveActivity.ToggleRequested -= HandleToggleRequested;
-        TimerLiveActivity.ResetRequested -= HandleResetRequested;
+        _card.ToggleRequested -= HandleToggleRequested;
+        _card.ResetRequested -= HandleResetRequested;
         TimerLiveActivity.PushTokenReceived -= HandlePushTokenReceived;
     }
 
@@ -281,7 +330,8 @@ public sealed class TimerLiveActivityCoordinator : IDisposable
     /// <summary>Deletes the registered token on the server (DELETE api/timerstate/liveactivity-token) once
     /// the activity is over, so the server does not keep a token for a finished card. Best effort and
     /// silent towards the user: failures are only logged, an older server without the endpoint (404/405)
-    /// is not even logged. Only runs if a token was registered in this process (idle ticks call it too).</summary>
+    /// is not even logged. Only runs if a token was registered in this process (idle ticks call it too;
+    /// never on Android, which registers no token).</summary>
     private void DeleteRegisteredToken()
     {
         if (_http == null || Interlocked.Exchange(ref _tokenRegistered, 0) == 0) return;
@@ -300,7 +350,7 @@ public sealed class TimerLiveActivityCoordinator : IDisposable
         });
     }
 
-    /// <summary>Pause/resume from the Live Activity button: same semantics as the buttons on
+    /// <summary>Pause/resume from the card's button: same semantics as the buttons on
     /// the focus page. TimerService is thread-safe; the events then update the card
     /// and UI via the normal OnTick/OnPaused flow.</summary>
     private void HandleToggleRequested()
@@ -309,11 +359,11 @@ public sealed class TimerLiveActivityCoordinator : IDisposable
         else if (_timer.CurrentMode != null && _timer.SecondsLeft > 0) _timer.Start();
     }
 
-    /// <summary>Reset from the Live Activity button: the same <see cref="TimerService.Reset"/> as the Reset
+    /// <summary>Reset from the card's button: the same <see cref="TimerService.Reset"/> as the Reset
     /// button on the focus page (idle tick ends the card and deletes the token, and a running timer
     /// pushes its idle state for THIS device's session to the server). No timer loaded in this process
-    /// (app was swiped away, iOS launched it only for the intent): there is nothing to reset, so the
-    /// card is ended directly and the server-side token dropped, so no push brings it back.</summary>
+    /// (iOS launched the app only for the intent): there is nothing to reset, so the card is ended
+    /// directly and a server-side token dropped, so no push brings it back.</summary>
     private void HandleResetRequested()
     {
         if (_timer.CurrentMode != null)
@@ -322,41 +372,46 @@ public sealed class TimerLiveActivityCoordinator : IDisposable
             return;
         }
         _shown = null;
-        if (!TimerLiveActivity.IsSupported) return;
-        TimerLiveActivity.End();
-        Volatile.Write(ref _tokenRegistered, 0);
-        DeleteTokenOnServer();
+        if (!_card.IsSupported) return;
+        _card.End();
+        if (Interlocked.Exchange(ref _tokenRegistered, 0) != 0 || AppleSigningInfo.HasPushEntitlement)
+            DeleteTokenOnServer();
     }
 
     private void HandleTick(int secondsLeft, bool isBreak, int round, bool isRunning)
     {
-#if ANDROID
-        HandleTickAndroid(secondsLeft, isBreak, round, isRunning);
-#else
-        // Not supported (Mac Catalyst, iPad, iOS 15, Live Activities switched off in Settings,
-        // or a build without the Swift bridge) is a normal state, not an error: the timer simply
-        // runs without a lock screen card, and nothing is shown or reported.
-        if (!TimerLiveActivity.IsSupported) return;
         var mode = _timer.CurrentMode;
         if (mode == null) return;
 
         var signedIn = _isSignedIn();
         var step = LiveActivityPlan.OnTick(isRunning, isBreak, round, secondsLeft, mode.FocusMinutes, _shown, DateTimeOffset.Now, signedIn);
-        _shown = step.Shown;
-        switch (step.Action)
+        if (step.Action == LiveActivityAction.None)
         {
-            case LiveActivityAction.End:
-                if (signedIn) EndCard();
-                else EndCardAfterSignOut();
-                return;
-            case LiveActivityAction.None:
-                return;
+            _shown = step.Shown;
+            return;
+        }
+        // Not supported (no Live Activities on this device or switched off, notifications not allowed on
+        // Android, or a build without the Swift bridge) is a normal state, not an error: the timer simply
+        // runs without a lock screen card, and nothing is shown or reported. Asked only when something
+        // changes, not on every tick.
+        if (!_card.IsSupported)
+        {
+            _shown = null;
+            return;
+        }
+        _shown = step.Shown;
+        if (step.Action == LiveActivityAction.End)
+        {
+            if (signedIn) EndCard();
+            else EndCardAfterSignOut();
+            return;
         }
 
-        TimerLiveActivity.Update(mode.Name, step.EndsAt, isBreak, step.IsPaused, secondsLeft, PhaseTotalSeconds(mode, isBreak), round, mode.Rounds);
+        _card.Show(new TimerCardState(mode.Name, step.EndsAt, isBreak, step.IsPaused, secondsLeft, round, mode.Rounds,
+            mode.FocusMinutes * 60, mode.BreakMinutes * 60));
         if (step.IsPaused) return;
 
-        // One-time self-check per app run - only reports REAL failures (activity fails to come
+        // One-time self-check per app run - only reports REAL failures (the card fails to come
         // up although the platform said it is supported); the success case stays silent.
         if (!_selfCheckDone)
         {
@@ -364,19 +419,15 @@ public sealed class TimerLiveActivityCoordinator : IDisposable
             _ = Task.Run(async () =>
             {
                 await Task.Delay(TimeSpan.FromSeconds(3));
-                if (TimerLiveActivity.HasActive) return;
-                var error = TimerLiveActivity.LastError;
+                if (_card.HasActive) return;
+                var error = _card.LastError;
                 DeveloperDiagnostics.Error("LiveActivity", "live_activity_failed",
                     error.Length > 0
                         ? $"request error: {error}"
                         : "Live Activity did not come up (no error reported)");
             });
         }
-#endif
     }
-
-    private static int PhaseTotalSeconds(StudyLife.Client.Models.TimerMode mode, bool isBreak)
-        => (isBreak ? mode.BreakMinutes : mode.FocusMinutes) * 60;
 
     private void HandleComplete() => EndCard();
 
@@ -384,17 +435,13 @@ public sealed class TimerLiveActivityCoordinator : IDisposable
 
     /// <summary>Ends the card (reset/idle, complete, mode switch, stop). Always called, even when
     /// nothing was shown from this process: a card that survived an app restart is cleaned up too
-    /// (the Swift side ends every activity of the type). Deletes the server-side push token.</summary>
+    /// (the Swift side ends every activity of the type, Android cancels its notification and alarm).
+    /// Deletes the server-side push token.</summary>
     public void EndCard()
     {
         _shown = null;
-#if ANDROID
-        AndroidTimerNotification.End();
-#else
-        if (!TimerLiveActivity.IsSupported) return;
-        TimerLiveActivity.End();
+        _card.End();
         DeleteRegisteredToken();
-#endif
     }
 
     /// <summary>Ends a card the local timer would still show after a sign-out, WITHOUT the token
@@ -404,28 +451,6 @@ public sealed class TimerLiveActivityCoordinator : IDisposable
     {
         _shown = null;
         Volatile.Write(ref _tokenRegistered, 0);
-        TimerLiveActivity.EndOnThisDevice();
+        _card.End();
     }
-
-#if ANDROID
-    /// <summary>Same state logic as the iOS branch, target is the chronometer notification.</summary>
-    private void HandleTickAndroid(int secondsLeft, bool isBreak, int round, bool isRunning)
-    {
-        var mode = _timer.CurrentMode;
-        if (mode == null) return;
-
-        var step = LiveActivityPlan.OnTick(isRunning, isBreak, round, secondsLeft, mode.FocusMinutes, _shown, DateTimeOffset.Now, _isSignedIn());
-        _shown = step.Shown;
-        switch (step.Action)
-        {
-            case LiveActivityAction.End:
-                AndroidTimerNotification.End();
-                return;
-            case LiveActivityAction.None:
-                return;
-        }
-
-        AndroidTimerNotification.Update(mode.Name, step.EndsAt, isBreak, step.IsPaused, secondsLeft, round, mode.Rounds);
-    }
-#endif
 }

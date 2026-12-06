@@ -19,4 +19,5 @@
         <item quantity="one">{0} diena</item>
         <item quantity="other">{0} dienas</item>
     </plurals>
+    <string name="widget_until">līdz {0}</string>
 </resources>

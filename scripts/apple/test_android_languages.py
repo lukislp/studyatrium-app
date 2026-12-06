@@ -10,8 +10,9 @@ test_widget_languages.py):
 * the app shortcuts (`xml/shortcuts.xml`) take every label from those resources, and the labels fit a launcher,
 * the C# code that shows the notification and creates the channels reads resources that exist and keeps no
   German or English text of its own,
-* the words the notification shares with the Live Activity (focus, break, paused, round) are the ones of the
-  Live Activity catalog, so the lock screens of both platforms say the same.
+* the words the notification shares with the Live Activity (focus, break, paused, round, the button names, the
+  phase end and the minutes left) are the ones of the Live Activity catalog, so the lock screens of both platforms
+  say the same.
 
 No Android SDK is needed.
 """
@@ -27,7 +28,8 @@ ANDROID_RES = wl.ANDROID_RES
 SHORTCUTS = ANDROID_RES / "xml" / "shortcuts.xml"
 SERVICES = loc.ROOT / "src" / "StudyLife.App" / "Services"
 # The C# files that read string resources of strings.xml.
-CODE = [SERVICES / "AndroidTimerNotification.cs", SERVICES / "NativeBridge.cs"]
+ANDROID = loc.ROOT / "src" / "StudyLife.App" / "Platforms" / "Android"
+CODE = [ANDROID / "NotificationTimerCard.cs", SERVICES / "NativeBridge.cs"]
 # The languages whose native texts are translated (a declared language with pending texts shows English).
 LANGUAGES = wl.native_text_languages()
 ANDROID_NS = "{http://schemas.android.com/apk/res/android}"
@@ -46,6 +48,7 @@ SHORTCUT_NAMES = {
 TIMER_NAMES = {
     "timer_phase_focus", "timer_phase_break", "timer_phase_paused", "timer_round", "timer_remaining",
     "timer_channel_name", "timer_channel_description",
+    "timer_action_pause", "timer_action_resume", "timer_action_reset", "timer_until", "timer_minutes",
 }
 CHANNEL_NAMES = {"notification_channel_description"}
 ALL_NAMES = SHORTCUT_NAMES | TIMER_NAMES | CHANNEL_NAMES
@@ -185,6 +188,31 @@ class AndroidCodeTests(unittest.TestCase):
                 numbered = iter(range(2))
                 round_text = re.sub(r"\{#\}", lambda m: "{%d}" % next(numbered), round_text)
                 self.assertEqual(round_text, strings["timer_round"].replace("\\'", "'"))
+
+    def test_the_buttons_and_times_use_the_live_activity_words(self):
+        # The notification's buttons say what the Live Activity's buttons say (their spoken names on iOS), and
+        # the phase end and the minutes left read like the iOS widgets.
+        pairs = {
+            "timer_action_pause": "Pause timer",
+            "timer_action_resume": "Resume timer",
+            "timer_action_reset": "Reset focus timer",
+            "timer_until": "until %@",
+            "timer_minutes": "%lld min",
+        }
+        for language in folders():
+            strings = parse(language)
+            for name, key in pairs.items():
+                with self.subTest(language=language, name=name):
+                    expected = widget_catalog_text(key, language).replace("%@", "{0}").replace("%lld", "{0}")
+                    self.assertEqual(expected, strings[name].replace("\\'", "'").replace("&amp;", "&"))
+
+    def test_the_widget_phase_end_uses_the_live_activity_words(self):
+        for language in folders():
+            root = ET.parse(ANDROID_RES / folders()[language] / "widget_strings.xml").getroot()
+            strings = {e.get("name"): e.text or "" for e in root.findall("string")}
+            with self.subTest(language=language):
+                expected = widget_catalog_text("until %@", language).replace("%@", "{0}")
+                self.assertEqual(expected, strings["widget_until"].replace("\\'", "'"))
 
     def test_the_focus_shortcut_uses_the_live_activity_words(self):
         for language in folders():

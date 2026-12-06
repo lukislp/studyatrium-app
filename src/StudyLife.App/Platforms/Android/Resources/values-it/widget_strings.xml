@@ -19,4 +19,5 @@
         <item quantity="many">{0} giorni</item>
         <item quantity="other">{0} giorni</item>
     </plurals>
+    <string name="widget_until">fino alle {0}</string>
 </resources>

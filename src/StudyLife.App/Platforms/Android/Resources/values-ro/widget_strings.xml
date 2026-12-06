@@ -19,4 +19,5 @@
         <item quantity="few">{0} zile</item>
         <item quantity="other">{0} de zile</item>
     </plurals>
+    <string name="widget_until">până la {0}</string>
 </resources>

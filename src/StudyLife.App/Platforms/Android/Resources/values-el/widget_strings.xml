@@ -18,4 +18,5 @@
         <item quantity="one">{0} ημέρα</item>
         <item quantity="other">{0} ημέρες</item>
     </plurals>
+    <string name="widget_until">έως {0}</string>
 </resources>

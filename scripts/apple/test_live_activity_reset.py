@@ -77,15 +77,20 @@ class DotNetWiringTests(unittest.TestCase):
         self.assertIn("private static void OnNativeReset() => ResetRequested?.Invoke();", self.text)
 
     def test_the_coordinator_subscribes_and_unsubscribes(self):
-        self.assertIn("TimerLiveActivity.RegisterResetHandler();", self.text)
-        self.assertIn("TimerLiveActivity.ResetRequested += HandleResetRequested;", self.text)
-        self.assertIn("TimerLiveActivity.ResetRequested -= HandleResetRequested;", self.text)
+        # The Live Activity adapter registers the native callback and forwards its event; the coordinator
+        # subscribes to the port (ITimerLiveCard), the same for the Android notification.
+        adapter = block(self.text, "public sealed class LiveActivityTimerCard", "public static class TimerLiveCards")
+        self.assertIn("TimerLiveActivity.RegisterResetHandler();", adapter)
+        self.assertIn("add => TimerLiveActivity.ResetRequested += value;", adapter)
+        self.assertIn("remove => TimerLiveActivity.ResetRequested -= value;", adapter)
+        self.assertIn("_card.ResetRequested += HandleResetRequested;", self.text)
+        self.assertIn("_card.ResetRequested -= HandleResetRequested;", self.text)
 
     def test_reset_reuses_the_timer_service_reset_and_has_no_second_implementation(self):
         handler = block(self.text, "private void HandleResetRequested()", "private void HandleTick")
         self.assertIn("_timer.Reset();", handler)
         # Without a loaded timer the card and the server token are cleaned up directly.
-        self.assertIn("TimerLiveActivity.End();", handler)
+        self.assertIn("_card.End();", handler)
         self.assertIn("DeleteTokenOnServer();", handler)
         # No own state handling: that is TimerService's job (the focus page calls the same method).
         for forbidden in (".Stop()", ".Pause()", ".Start()", "PutAsJsonAsync"):

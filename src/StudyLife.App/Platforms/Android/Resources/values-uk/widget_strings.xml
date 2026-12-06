@@ -20,4 +20,5 @@
         <item quantity="many">{0} днів</item>
         <item quantity="other">{0} дня</item>
     </plurals>
+    <string name="widget_until">до {0}</string>
 </resources>

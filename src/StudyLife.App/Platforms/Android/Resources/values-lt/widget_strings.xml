@@ -20,4 +20,5 @@
         <item quantity="many">{0} dienos</item>
         <item quantity="other">{0} dienų</item>
     </plurals>
+    <string name="widget_until">iki {0}</string>
 </resources>

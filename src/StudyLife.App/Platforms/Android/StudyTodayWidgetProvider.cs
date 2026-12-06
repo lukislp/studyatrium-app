@@ -17,9 +17,10 @@ namespace StudyLife.App;
 /// expired data). Live counting is handled by the system Chronometer (same principle as the
 /// timer notification): countdown while a focus timer is running, counting up the day's study
 /// time during an ongoing study session - both keep ticking without the app being awake.
-/// Limitation compared to iOS: there is no precomputed timeline, so a state change (phase end)
-/// only becomes visible on the next update (app contact or the 30-minute system tick from
-/// studylife_widget_info.xml).
+/// There is no precomputed timeline as on iOS; instead the snapshot carries the timer's round
+/// and phase lengths, the widget works out the phase that runs now (TimerCardSchedule) and an
+/// alarm at the phase end (TimerPhaseAlarm) redraws it, so it switches to the break, the next
+/// round or the finished state without the app and never counts below zero.
 /// The texts live in Resources/values*/widget_strings.xml (the app's 26 languages). The widget shows the
 /// app's language like the iOS widgets do: the snapshot carries it ("language"), see LocalizedContext.
 /// </summary>
@@ -67,6 +68,8 @@ public class StudyTodayWidgetProvider : AppWidgetProvider
         var snapshot = LoadBakedSnapshot();
         if (snapshot is null)
         {
+            // No snapshot (signed out, first start): no timer either, so no phase end alarm.
+            TimerPhaseAlarm.Cancel(context, TimerPhaseAlarm.Target.Widget);
             views.SetViewVisibility(Resource.Id.widget_chrono, global::Android.Views.ViewStates.Gone);
             views.SetViewVisibility(Resource.Id.widget_value, global::Android.Views.ViewStates.Gone);
             var openApp = context.GetString(Resource.String.widget_open_app);
@@ -89,17 +92,36 @@ public class StudyTodayWidgetProvider : AppWidgetProvider
         // The ticking Chronometer is left out - a value that changes every second would only be noise.
         string? spokenHeader, spokenValue = null, spokenSubtitle;
 
-        if (s.TimerEndsAt is { } timerEnd && timerEnd > now && s.TimerRunning)
+        // The phase that runs now: the snapshot holds the phase of the last write, the schedule steps on to
+        // the following phases (focus, break, next round) or to the end of the timer (null).
+        var timer = s.Timer is { } stored ? TimerCardSchedule.At(stored, now) : null;
+        if (timer is null) TimerPhaseAlarm.Cancel(context, TimerPhaseAlarm.Target.Widget);
+
+        if (timer is not null)
         {
-            // Focus timer is running: the system Chronometer counts down the phase itself
-            // (SetChronometerCountDown from API 24 - our minimum is above that).
-            spokenHeader = texts.GetString(s.TimerIsBreak ? Resource.String.widget_header_break : Resource.String.widget_header_focus);
+            // Focus timer is running. An alarm at the phase end draws the next phase, also while the app sleeps.
+            // When it rings on time, the system Chronometer counts the phase down itself (SetChronometerCountDown
+            // from API 24 - our minimum is above that); when Android may deliver it minutes late (no exact alarm
+            // permission), the widget shows the phase end as a time of day instead - a chronometer would count
+            // into negative values meanwhile.
+            var onTime = TimerPhaseAlarm.Schedule(context, TimerPhaseAlarm.Target.Widget, timer.EndsAt);
+            spokenHeader = texts.GetString(timer.IsBreak ? Resource.String.widget_header_break : Resource.String.widget_header_focus);
             views.SetTextViewText(Resource.Id.widget_header, spokenHeader);
-            views.SetViewVisibility(Resource.Id.widget_value, global::Android.Views.ViewStates.Gone);
-            views.SetViewVisibility(Resource.Id.widget_chrono, global::Android.Views.ViewStates.Visible);
-            views.SetChronometerCountDown(Resource.Id.widget_chrono, true);
-            views.SetChronometer(Resource.Id.widget_chrono,
-                SystemClock.ElapsedRealtime() + (long)(timerEnd - now).TotalMilliseconds, null, true);
+            if (onTime)
+            {
+                views.SetViewVisibility(Resource.Id.widget_value, global::Android.Views.ViewStates.Gone);
+                views.SetViewVisibility(Resource.Id.widget_chrono, global::Android.Views.ViewStates.Visible);
+                views.SetChronometerCountDown(Resource.Id.widget_chrono, true);
+                views.SetChronometer(Resource.Id.widget_chrono,
+                    SystemClock.ElapsedRealtime() + (long)(timer.EndsAt - now).TotalMilliseconds, null, true);
+            }
+            else
+            {
+                spokenValue = string.Format(texts.GetString(Resource.String.widget_until)!, timer.EndsAt.ToLocalTime().ToString("HH:mm"));
+                views.SetViewVisibility(Resource.Id.widget_chrono, global::Android.Views.ViewStates.Gone);
+                views.SetViewVisibility(Resource.Id.widget_value, global::Android.Views.ViewStates.Visible);
+                views.SetTextViewText(Resource.Id.widget_value, spokenValue);
+            }
             spokenSubtitle = StudiedToday(texts, s.TodayMinutes);
             views.SetTextViewText(Resource.Id.widget_subtitle, spokenSubtitle);
         }
@@ -142,7 +164,7 @@ public class StudyTodayWidgetProvider : AppWidgetProvider
         int TodayMinutes, int WeekMinutes, int StreakDays,
         string? NextTitle, DateTimeOffset? NextStartsAt,
         string? CurrentTitle, DateTimeOffset? CurrentEndsAt,
-        bool TimerRunning, bool TimerIsBreak, DateTimeOffset? TimerEndsAt,
+        TimerCardState? Timer,
         string? Language);
 
     /// <summary>Counterpart to loadSnapshot+baked in StudyTodayWidget.swift: read the raw JSON,
@@ -187,9 +209,12 @@ public class StudyTodayWidgetProvider : AppWidgetProvider
                 todayMinutes, weekMinutes, GetInt("streakDays"),
                 GetString("nextTitle"), GetEpoch("nextStartsAt"),
                 currentEnd is { } ce && ce > now ? GetString("currentTitle") : null, currentEnd,
-                root.TryGetProperty("timerRunning", out var tr) && tr.GetBoolean(),
-                root.TryGetProperty("timerIsBreak", out var tb) && tb.GetBoolean(),
-                GetEpoch("timerEndsAt"), GetString("language"));
+                TimerCardSchedule.FromWidgetSnapshot(
+                    root.TryGetProperty("timerRunning", out var tr) && tr.GetBoolean(),
+                    root.TryGetProperty("timerIsBreak", out var tb) && tb.GetBoolean(),
+                    GetEpoch("timerEndsAt"), GetInt("timerRound"), GetInt("timerRounds"),
+                    GetInt("timerFocusSeconds"), GetInt("timerBreakSeconds")),
+                GetString("language"));
         }
         catch
         {

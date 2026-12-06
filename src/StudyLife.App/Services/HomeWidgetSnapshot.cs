@@ -308,6 +308,15 @@ public static class HomeWidgetSnapshot
                 json.WriteBoolean("timerIsBreak", timer.IsBreak);
                 json.WriteNumber("timerEndsAt",
                     DateTimeOffset.UtcNow.AddSeconds(timer.SecondsLeft).ToUnixTimeSeconds());
+                // Round and phase lengths: the Android widget works out the following phases itself when
+                // an alarm wakes it at the phase end (TimerCardSchedule.FromWidgetSnapshot).
+                if (timer.CurrentMode is { } timerMode)
+                {
+                    json.WriteNumber("timerRound", timer.CurrentRound);
+                    json.WriteNumber("timerRounds", timerMode.Rounds);
+                    json.WriteNumber("timerFocusSeconds", timerMode.FocusMinutes * 60);
+                    json.WriteNumber("timerBreakSeconds", timerMode.BreakMinutes * 60);
+                }
             }
             json.WriteStartArray("modes");
             foreach (var mode in modes)
