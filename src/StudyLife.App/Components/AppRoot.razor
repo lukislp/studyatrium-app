@@ -172,9 +172,9 @@ else if (_needsServerUrl)
     {
         // Text size: the system alone decides it on iOS and Android (TextSizePolicy). A choice stored by an
         // earlier version of the in-app picker is cleared now, so it cannot override the system size. Then
-        // Dynamic Type (iOS): the page learns the system text size, before anything is drawn from it, and
+        // the system text size (Dynamic Type on iOS, the font size on Android): the page learns it, before anything is drawn from it, and
         // again after every reload (this component starts again then). Later changes arrive from the platform
-        // (Platforms/iOS/WebViewTextScale). Android follows the system font size through WebView.TextZoom instead.
+        // (Platforms/iOS and Platforms/Android/WebViewTextScale).
         await ClearStoredTextSizeAsync();
         await ApplySystemTextScaleAsync();
 
@@ -221,7 +221,7 @@ else if (_needsServerUrl)
     /// without that script, or any other failure, leaves the text at its normal size.</summary>
     private async Task ApplySystemTextScaleAsync()
     {
-#if IOS
+#if IOS || ANDROID
         try { await JS.InvokeVoidAsync("setSystemTextScale", WebViewTextScale.Current); }
         catch { /* no text-size.js in this page: the text stays at normal size */ }
 #else

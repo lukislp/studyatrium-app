@@ -56,9 +56,8 @@ public enum ContentSizeCategory
 /// AccessibilityExtraExtraExtraLarge (AX5) 53  2.00 (3.12 clamped)
 /// </code>
 ///
-/// Android does not use this: its WebView follows the system font size through Settings.TextZoom
-/// (<see cref="WebViewTextZoom"/>), and the shell never calls setSystemTextScale there, so the two
-/// mechanisms cannot add up.
+/// Android measures its own factor (<see cref="AndroidTextScale"/>) and reports it the same way, with the
+/// WebView's text zoom pinned at 100 %, so layout and text grow together as here.
 /// </summary>
 public static class DynamicTypeScale
 {

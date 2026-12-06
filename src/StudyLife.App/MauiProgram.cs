@@ -81,16 +81,15 @@ public static class MauiProgram
             });
 #endif
 #if ANDROID
-        // Remember the WebView reference for the native print dialog (PrintManager), and set its text zoom
-        // from the system font size explicitly (WebViewTextZoom) instead of relying on implicit zoom.
-        // MainActivity applies it again when the font size changes (it handles ConfigChanges.FontScale itself).
+        // Remember the WebView reference for the native print dialog (PrintManager), and
+        // pin its text zoom at 100 % and report the system font size to the page (WebViewTextScale, as on iOS).
+        // MainActivity reports it again when the font size changes (it handles ConfigChanges.FontScale itself).
         Microsoft.AspNetCore.Components.WebView.Maui.BlazorWebViewHandler.BlazorWebViewMapper
             .AppendToMapping("StudyLifePrint", (handler, view) =>
             {
                 NativeBridge.SetWebView(handler.PlatformView);
                 NativeBridge.DisableZoom();
-                NativeBridge.ApplyTextZoom(
-                    handler.PlatformView.Context?.Resources?.Configuration?.FontScale ?? 1f);
+                WebViewTextScale.Install(handler.PlatformView);
             });
 #endif
 

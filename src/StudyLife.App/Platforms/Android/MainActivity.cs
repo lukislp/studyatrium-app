@@ -25,12 +25,12 @@ namespace StudyLife.App;
 public class MainActivity : MauiAppCompatActivity
 {
     /// <summary>A change of the system font size (ConfigChanges.FontScale above) is handled here instead of
-    /// recreating the activity - that would restart Blazor and lose the page state. The WebView's text zoom
-    /// follows the new font scale (WebViewTextZoom).</summary>
+    /// recreating the activity - that would restart Blazor and lose the page state. The page learns the new
+    /// text scale (WebViewTextScale).</summary>
     public override void OnConfigurationChanged(global::Android.Content.Res.Configuration newConfig)
     {
         base.OnConfigurationChanged(newConfig);
-        NativeBridge.ApplyTextZoom(newConfig.FontScale);
+        WebViewTextScale.Apply(WebViewTextScale.For(newConfig));
     }
 
     protected override void OnCreate(Bundle? savedInstanceState)
