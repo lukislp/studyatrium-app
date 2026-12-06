@@ -29,4 +29,8 @@
     <string name="timer_action_reset">Nollaa tarkennusajastin</string>
     <string name="timer_until">kello {0} asti</string>
     <string name="timer_minutes">{0} min</string>
+    <string name="exact_alarm_title">Ajastin vaihtuu täsmällisesti</string>
+    <string name="exact_alarm_message">Jotta ajastimen ilmoitus vaihtuu keskittymisen ja tauon välillä täsmälleen oikeaan aikaan, StudyAtrium tarvitsee luvan ”Herätykset ja muistutukset”. Voit sallia sen seuraavassa näkymässä.</string>
+    <string name="exact_alarm_open">Avaa asetukset</string>
+    <string name="exact_alarm_not_now">Ei nyt</string>
 </resources>

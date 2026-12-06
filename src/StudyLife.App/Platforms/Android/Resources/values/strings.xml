@@ -29,4 +29,8 @@
     <string name="timer_action_reset">Reset focus timer</string>
     <string name="timer_until">until {0}</string>
     <string name="timer_minutes">{0} min</string>
+    <string name="exact_alarm_title">Exact timer switching</string>
+    <string name="exact_alarm_message">So the timer notification can switch from focus to break exactly on time, StudyAtrium needs the “Alarms &amp; reminders” permission. You can allow it on the next screen.</string>
+    <string name="exact_alarm_open">Open settings</string>
+    <string name="exact_alarm_not_now">Not now</string>
 </resources>

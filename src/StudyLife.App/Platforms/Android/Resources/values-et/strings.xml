@@ -29,4 +29,8 @@
     <string name="timer_action_reset">Lähtesta fookustaimer</string>
     <string name="timer_until">kuni {0}</string>
     <string name="timer_minutes">{0} min</string>
+    <string name="exact_alarm_title">Taimeri täpne vahetus</string>
+    <string name="exact_alarm_message">Et taimeri teavitus vahetuks keskendumise ja pausi vahel täpselt õigel ajal, vajab StudyAtrium luba „Äratused ja meeldetuletused“. Saad selle lubada järgmisel ekraanil.</string>
+    <string name="exact_alarm_open">Ava seaded</string>
+    <string name="exact_alarm_not_now">Mitte praegu</string>
 </resources>

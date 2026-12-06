@@ -29,4 +29,8 @@
     <string name="timer_action_reset">Repor o temporizador de foco</string>
     <string name="timer_until">até {0}</string>
     <string name="timer_minutes">{0} min</string>
+    <string name="exact_alarm_title">Troca exata do temporizador</string>
+    <string name="exact_alarm_message">Para que a notificação do temporizador alterne com exatidão entre foco e pausa, o StudyAtrium precisa da permissão «Alarmes e lembretes». Pode permiti-la no ecrã seguinte.</string>
+    <string name="exact_alarm_open">Abrir definições</string>
+    <string name="exact_alarm_not_now">Agora não</string>
 </resources>

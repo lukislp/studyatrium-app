@@ -29,4 +29,8 @@
     <string name="timer_action_reset">Iš naujo nustatyti fokusavimo laikmatį</string>
     <string name="timer_until">iki {0}</string>
     <string name="timer_minutes">{0} min</string>
+    <string name="exact_alarm_title">Tikslus laikmačio perjungimas</string>
+    <string name="exact_alarm_message">Kad laikmačio pranešimas tiksliai laiku persijungtų tarp susitelkimo ir pertraukos, „StudyAtrium“ reikia leidimo „Žadintuvai ir priminimai“. Galite jį leisti kitame ekrane.</string>
+    <string name="exact_alarm_open">Atidaryti nustatymus</string>
+    <string name="exact_alarm_not_now">Ne dabar</string>
 </resources>

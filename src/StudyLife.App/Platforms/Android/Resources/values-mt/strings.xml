@@ -29,4 +29,8 @@
     <string name="timer_action_reset">Irrisettja t-timer tal-fokus</string>
     <string name="timer_until">sa {0}</string>
     <string name="timer_minutes">{0} min</string>
+    <string name="exact_alarm_title">Tibdil preċiż tat-timer</string>
+    <string name="exact_alarm_message">Biex in-notifika tat-timer tinbidel eżatt fil-ħin bejn il-fokus u l-pawża, StudyAtrium teħtieġ il-permess “Alarms u tfakkiriet”. Tista\' tippermettih fl-iskrin li jmiss.</string>
+    <string name="exact_alarm_open">Iftaħ is-settings</string>
+    <string name="exact_alarm_not_now">Mhux issa</string>
 </resources>

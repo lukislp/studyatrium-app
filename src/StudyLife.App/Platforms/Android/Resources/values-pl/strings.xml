@@ -29,4 +29,8 @@
     <string name="timer_action_reset">Zresetuj minutnik skupienia</string>
     <string name="timer_until">do {0}</string>
     <string name="timer_minutes">{0} min</string>
+    <string name="exact_alarm_title">Dokładne przełączanie minutnika</string>
+    <string name="exact_alarm_message">Aby powiadomienie minutnika przełączało się dokładnie na czas między skupieniem a przerwą, StudyAtrium potrzebuje uprawnienia „Alarmy i przypomnienia”. Możesz je zezwolić na następnym ekranie.</string>
+    <string name="exact_alarm_open">Otwórz ustawienia</string>
+    <string name="exact_alarm_not_now">Nie teraz</string>
 </resources>
