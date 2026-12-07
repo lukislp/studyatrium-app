@@ -19,7 +19,7 @@ permissions:
 
 jobs:
   review:
-    uses: lukislp/ci-workflows/.github/workflows/dependency-review.yml@bfb654f78ca5c51b596a236fca97c234a9791054 # v1.11.14
+    uses: lukislp/ci-workflows/.github/workflows/dependency-review.yml@ec8dd0747bb782dc108e49bd43ec1b43538401de # v1.11.16
     # Third-party code under the GPL, AGPL or LGPL families cannot go through the App Store (see
     # README "License"). The shared workflow takes SPDX ids without wildcards, so every id of the
     # three families is listed. THIRD-PARTY-NOTICES.md and the test-licences job cover the NuGet
