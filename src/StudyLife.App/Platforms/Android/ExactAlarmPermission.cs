@@ -50,6 +50,8 @@ public sealed class ExactAlarmPermission : IExactAlarmPermission
 
     private static void OpenSettings(Activity activity)
     {
+        if (!OperatingSystem.IsAndroidVersionAtLeast(31)) return;
+
         try
         {
             var intent = new Intent(Settings.ActionRequestScheduleExactAlarm,

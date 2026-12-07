@@ -22,11 +22,11 @@ public static class HomeWidgetSnapshot
     public const string SnapshotFileName = StudySnapshotContract.FileName;
     private const int UpcomingActivityLeadMinutes = 15;
 
+#if IOS
     /// <summary>Which planned session the "next session starts soon" Live Activity currently
     /// shows (null = none) - a plain static field is enough since UpdateAsync is called fresh
     /// from several AppRoot.razor call sites and this only needs to de-dup repeat calls for the
     /// SAME session, not persist across app restarts (ActivityKit itself already survives those).</summary>
-#if IOS
     private static DateTime? _upcomingActivityStartsAt;
 #endif
 
