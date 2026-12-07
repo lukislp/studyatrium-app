@@ -267,6 +267,7 @@ class AndroidWidgetStringsTests(unittest.TestCase):
         "widget_next_session": "Next session",
         "widget_description_today": "Today's study time, streak and next session.",
         "widget_description_courses": "ECTS progress and most-studied courses.",
+        "widget_so_far_today": "%@ so far today",
     }
 
     def test_the_new_widget_texts_are_the_ios_catalog_texts(self):

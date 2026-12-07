@@ -3,6 +3,7 @@ using Android.App;
 using Android.Appwidget;
 using Android.Content;
 using Android.OS;
+using Android.Util;
 using Android.Widget;
 using StudyLife.App.Core;
 
@@ -20,10 +21,13 @@ namespace StudyLife.App;
 /// and phase lengths, the widget works out the phase that runs now (TimerCardSchedule) and an
 /// alarm at the phase end (TimerPhaseAlarm) redraws it, so it switches to the break, the next
 /// round or the finished state without the app and never counts below zero.
-/// Two sizes like the iOS families: small (layout widget_study_today) and medium (widget_study_today_medium, with
-/// the "Start focus" button, the week, the streak and the running or next session). From Android 12 the launcher
-/// picks the layout from the widget's real size (RemoteViews with a size map), before that the widget's width
-/// does. Which rows a size shows is TodayWidgetPlan (App.Core), unit tested.
+/// Two picker entries like the two home screen families of the iOS widget: this provider adds the card at 2 x 2 cells
+/// (systemSmall), <see cref="StudyTodayMediumWidgetProvider"/> at 4 x 2 (systemMedium). Both can be resized freely and
+/// draw the same way: the box decides the layout (TodayWidgetPlan.LayoutFor, App.Core, unit tested) - the small one
+/// (widget_study_today) or the medium one with the "Start focus" button, the week, the streak and the running or next
+/// session (widget_study_today_medium) - and how much the text grows with the box. From Android 12 the launcher
+/// applies the layout for the real size itself (RemoteViews with a size map over ResponsiveWidget.Grid), before that
+/// the provider picks it from the size the launcher reports. Which rows a size shows is TodayWidgetPlan.Rows.
 /// The texts live in Resources/values*/widget_strings.xml (the app's 27 languages). The widget shows the
 /// app's language like the iOS widgets do: the snapshot carries it ("language"), see WidgetTexts.LocalizedContext.
 /// </summary>
@@ -32,61 +36,83 @@ namespace StudyLife.App;
 [MetaData("android.appwidget.provider", Resource = "@xml/studylife_widget_info")]
 public class StudyTodayWidgetProvider : AppWidgetProvider
 {
-    /// <summary>The widths (dp) a 2-cell and a 4-cell widget are laid out for (the size map of Android 12+).</summary>
-    private const float SmallWidthDp = 110, MediumWidthDp = 250, HeightDp = 110;
+    /// <summary>The picker entry this provider stands for (its default size before Android 12 knows the real one).</summary>
+    protected virtual HomeWidgetEntry Entry => HomeWidgetCatalog.All[0];
 
     public override void OnUpdate(Context? context, AppWidgetManager? appWidgetManager, int[]? appWidgetIds)
     {
         if (context is null || appWidgetManager is null || appWidgetIds is null) return;
-        foreach (var id in appWidgetIds) Update(context, appWidgetManager, id);
+        foreach (var id in appWidgetIds) Update(context, appWidgetManager, id, Entry);
     }
 
-    /// <summary>The widget was resized: before Android 12 the layout follows the width.</summary>
+    /// <summary>The widget was resized: before Android 12 the layout follows the size.</summary>
     public override void OnAppWidgetOptionsChanged(Context? context, AppWidgetManager? appWidgetManager, int appWidgetId, Bundle? newOptions)
     {
         base.OnAppWidgetOptionsChanged(context, appWidgetManager, appWidgetId, newOptions);
         if (context is null || appWidgetManager is null) return;
-        Update(context, appWidgetManager, appWidgetId);
+        Update(context, appWidgetManager, appWidgetId, Entry);
     }
 
-    /// <summary>Called by HomeWidgetSnapshot after every snapshot write.</summary>
+    /// <summary>Called by HomeWidgetSnapshot after every snapshot write: redraws the cards of both picker entries.</summary>
     public static void UpdateAll(Context context)
     {
-        var manager = AppWidgetManager.GetInstance(context);
-        if (manager is null) return;
-        var component = new ComponentName(context, Java.Lang.Class.FromType(typeof(StudyTodayWidgetProvider)));
-        var ids = manager.GetAppWidgetIds(component);
-        if (ids is { Length: > 0 })
-            new StudyTodayWidgetProvider().OnUpdate(context, manager, ids);
+        WidgetTexts.UpdateAll<StudyTodayWidgetProvider>(context);
+        WidgetTexts.UpdateAll<StudyTodayMediumWidgetProvider>(context);
     }
 
-    private static void Update(Context context, AppWidgetManager manager, int id)
+    private static void Update(Context context, AppWidgetManager manager, int id, HomeWidgetEntry entry)
     {
-        try { manager.UpdateAppWidget(id, ViewsFor(context, manager, id)); }
+        try { manager.UpdateAppWidget(id, ViewsFor(context, manager, id, entry)); }
         catch { /* Widget rendering is best effort - never crash the app/the receiver */ }
     }
 
-    private static RemoteViews ViewsFor(Context context, AppWidgetManager manager, int id)
+    private static RemoteViews ViewsFor(Context context, AppWidgetManager manager, int id, HomeWidgetEntry entry)
     {
-        if (OperatingSystem.IsAndroidVersionAtLeast(31)) return Responsive(context);
-        var size = TodayWidgetPlan.SizeFor(WidgetTexts.MinWidthDp(manager, id, MediumWidthDp));
-        return BuildViews(context, size);
+        // The snapshot is read and the phase end alarm set once; every layout below only draws it.
+        var content = Resolve(context);
+        var fontScale = WidgetTexts.FontScale(context);
+        if (OperatingSystem.IsAndroidVersionAtLeast(31)) return Responsive(context, content, fontScale);
+        var box = WidgetTexts.Box(manager, id, new WidgetBox(entry.MinWidthDp, entry.MinHeightDp));
+        return BuildViews(context, content, TodayWidgetPlan.LayoutFor(box, fontScale), fontScale);
     }
 
+    /// <summary>One layout per box of the grid; the launcher applies the one for the widget's real size and switches
+    /// on a resize without asking the app.</summary>
     [System.Runtime.Versioning.SupportedOSPlatform("android31.0")]
-    private static RemoteViews Responsive(Context context)
+    private static RemoteViews Responsive(Context context, TodayContent content, double fontScale)
     {
-        var sizes = new Dictionary<global::Android.Util.SizeF, RemoteViews>
-        {
-            [new global::Android.Util.SizeF(SmallWidthDp, HeightDp)] = BuildViews(context, TodayWidgetSize.Small),
-            [new global::Android.Util.SizeF(MediumWidthDp, HeightDp)] = BuildViews(context, TodayWidgetSize.Medium),
-        };
+        var sizes = new Dictionary<global::Android.Util.SizeF, RemoteViews>();
+        foreach (var box in ResponsiveWidget.Grid)
+            sizes[new global::Android.Util.SizeF((float)box.WidthDp, (float)box.HeightDp)] =
+                BuildViews(context, content, TodayWidgetPlan.LayoutFor(box, fontScale), fontScale);
         return new RemoteViews(sizes);
     }
 
-    private static RemoteViews BuildViews(Context context, TodayWidgetSize size)
+    /// <summary>What every layout of one update shows: the snapshot recomputed to now and the phase of the focus
+    /// timer that runs now (null: none), with whether its end alarm rings on time.</summary>
+    private sealed record TodayContent(BakedSnapshot? Snapshot, TimerCardState? Timer, bool TimerOnTime, DateTimeOffset Now);
+
+    private static TodayContent Resolve(Context context)
     {
-        var medium = size == TodayWidgetSize.Medium;
+        var now = DateTimeOffset.Now;
+        var snapshot = LoadBakedSnapshot();
+        // The phase that runs now: the snapshot holds the phase of the last write, the schedule steps on to
+        // the following phases (focus, break, next round) or to the end of the timer (null).
+        var timer = snapshot?.Timer is { } stored ? TimerCardSchedule.At(stored, now) : null;
+        if (timer is null)
+        {
+            // No snapshot (signed out, first start) or no timer: no phase end alarm.
+            TimerPhaseAlarm.Cancel(context, TimerPhaseAlarm.Target.Widget);
+            return new TodayContent(snapshot, null, false, now);
+        }
+        // An alarm at the phase end draws the next phase, also while the app sleeps.
+        var onTime = TimerPhaseAlarm.Schedule(context, TimerPhaseAlarm.Target.Widget, timer.EndsAt);
+        return new TodayContent(snapshot, timer, onTime, now);
+    }
+
+    private static RemoteViews BuildViews(Context context, TodayContent content, TodayWidgetLayout layout, double fontScale)
+    {
+        var medium = layout.Size == TodayWidgetSize.Medium;
         var views = new RemoteViews(context.PackageName,
             medium ? Resource.Layout.widget_study_today_medium : Resource.Layout.widget_study_today);
 
@@ -95,12 +121,11 @@ public class StudyTodayWidgetProvider : AppWidgetProvider
         // the whole card (TalkBack: one stop), not one per text; the medium button is its own control.
         var pending = medium ? WidgetTexts.LaunchApp(context) : WidgetTexts.FocusPage(context);
         if (pending is not null) views.SetOnClickPendingIntent(Resource.Id.widget_root, pending);
+        ApplyScale(views, layout);
 
-        var snapshot = LoadBakedSnapshot();
+        var snapshot = content.Snapshot;
         if (snapshot is null)
         {
-            // No snapshot (signed out, first start): no timer either, so no phase end alarm.
-            TimerPhaseAlarm.Cancel(context, TimerPhaseAlarm.Target.Widget);
             views.SetViewVisibility(Resource.Id.widget_chrono, global::Android.Views.ViewStates.Gone);
             views.SetViewVisibility(Resource.Id.widget_value, global::Android.Views.ViewStates.Gone);
             views.SetViewVisibility(Resource.Id.widget_footer, global::Android.Views.ViewStates.Gone);
@@ -114,28 +139,23 @@ public class StudyTodayWidgetProvider : AppWidgetProvider
 
         var s = snapshot.Value;
         var texts = WidgetTexts.LocalizedContext(context, s.Language);
-        var now = DateTimeOffset.Now;
+        var now = content.Now;
         var sessionRunning = s.CurrentTitle is not null && s.CurrentEndsAt is { } runningEnd && runningEnd > now;
         var hasNext = s.NextTitle is not null && s.NextStartsAt is { } nextAt && nextAt > now;
-        var rows = TodayWidgetPlan.Rows(size, sessionRunning, hasNext, TodayWidgetPlan.IsLargeText(WidgetTexts.FontScale(context)));
+        var rows = TodayWidgetPlan.Rows(layout.Size, sessionRunning, hasNext, TodayWidgetPlan.IsLargeText(fontScale));
 
         // What TalkBack reads for the whole card (set once at the end): the texts the branch shows, in order.
         // The ticking Chronometer is left out - a value that changes every second would only be noise.
         string? spokenHeader, spokenValue = null, spokenSubtitle;
 
-        // The phase that runs now: the snapshot holds the phase of the last write, the schedule steps on to
-        // the following phases (focus, break, next round) or to the end of the timer (null).
-        var timer = s.Timer is { } stored ? TimerCardSchedule.At(stored, now) : null;
-        if (timer is null) TimerPhaseAlarm.Cancel(context, TimerPhaseAlarm.Target.Widget);
-
+        var timer = content.Timer;
         if (timer is not null)
         {
-            // Focus timer is running. An alarm at the phase end draws the next phase, also while the app sleeps.
-            // When it rings on time, the system Chronometer counts the phase down itself (SetChronometerCountDown
-            // from API 24 - our minimum is above that); when Android may deliver it minutes late (no exact alarm
-            // permission), the widget shows the phase end as a time of day instead - a chronometer would count
-            // into negative values meanwhile.
-            var onTime = TimerPhaseAlarm.Schedule(context, TimerPhaseAlarm.Target.Widget, timer.EndsAt);
+            // Focus timer is running. When the phase end alarm rings on time, the system Chronometer counts the
+            // phase down itself (SetChronometerCountDown from API 24 - our minimum is above that); when Android may
+            // deliver it minutes late (no exact alarm permission), the widget shows the phase end as a time of day
+            // instead - a chronometer would count into negative values meanwhile.
+            var onTime = content.TimerOnTime;
             spokenHeader = texts.GetString(timer.IsBreak ? Resource.String.widget_header_break : Resource.String.widget_header_focus);
             views.SetTextViewText(Resource.Id.widget_header, spokenHeader);
             if (onTime)
@@ -153,7 +173,8 @@ public class StudyTodayWidgetProvider : AppWidgetProvider
                 views.SetViewVisibility(Resource.Id.widget_value, global::Android.Views.ViewStates.Visible);
                 views.SetTextViewText(Resource.Id.widget_value, spokenValue);
             }
-            spokenSubtitle = StudiedToday(texts, s.TodayMinutes);
+            // "45 min so far today", the iOS card's line under the running countdown.
+            spokenSubtitle = string.Format(texts.GetString(Resource.String.widget_so_far_today)!, FormatMinutes(texts, s.TodayMinutes));
             views.SetTextViewText(Resource.Id.widget_subtitle, spokenSubtitle);
         }
         else if (sessionRunning)
@@ -192,6 +213,21 @@ public class StudyTodayWidgetProvider : AppWidgetProvider
         views.SetContentDescription(Resource.Id.widget_root,
             WidgetDescription.Compose([spokenHeader, spokenValue, spokenSubtitle, .. spokenRows]));
         return views;
+    }
+
+    /// <summary>The text sizes of the layout: the base sizes of the layout files times the layout's scale, so the card
+    /// fills a larger box instead of staying a small card in it.</summary>
+    private static void ApplyScale(RemoteViews views, TodayWidgetLayout layout)
+    {
+        var value = (float)(TodayWidgetPlan.ValueTextSp * layout.Scale);
+        var caption = (float)(TodayWidgetPlan.CaptionTextSp * layout.Scale);
+        views.SetTextViewTextSize(Resource.Id.widget_value, (int)ComplexUnitType.Sp, value);
+        views.SetTextViewTextSize(Resource.Id.widget_chrono, (int)ComplexUnitType.Sp, value);
+        int[] captions = layout.Size == TodayWidgetSize.Medium
+            ? [Resource.Id.widget_header, Resource.Id.widget_subtitle, Resource.Id.widget_footer, Resource.Id.widget_start_focus,
+               Resource.Id.widget_row_week, Resource.Id.widget_row_streak, Resource.Id.widget_row_session]
+            : [Resource.Id.widget_header, Resource.Id.widget_subtitle, Resource.Id.widget_footer];
+        foreach (var id in captions) views.SetTextViewTextSize(id, (int)ComplexUnitType.Sp, caption);
     }
 
     /// <summary>The small card's row: the streak ("5 days"), shown at zero too like on iOS.</summary>
@@ -319,9 +355,6 @@ public class StudyTodayWidgetProvider : AppWidgetProvider
             ? string.Format(texts.GetString(Resource.String.widget_hours)!, minutes / 60, minutes % 60)
             : string.Format(texts.GetString(Resource.String.widget_minutes)!, minutes);
 
-    private static string StudiedToday(Context texts, int minutes) =>
-        string.Format(texts.GetString(Resource.String.widget_studied_today)!, FormatMinutes(texts, minutes));
-
     /// <summary>"1 day" / "5 days" with the plural rules of the language (widget_days).</summary>
     private static string Days(Context texts, int days) =>
         string.Format(texts.Resources!.GetQuantityString(Resource.Plurals.widget_days, days), days);
@@ -337,4 +370,15 @@ public class StudyTodayWidgetProvider : AppWidgetProvider
             ? local.ToString("HH:mm")
             : local.ToString("ddd HH:mm", WidgetTexts.CultureFor(language));
     }
+}
+
+/// <summary>The second picker entry of the "Study progress" widget: the same card, added at 4 x 2 cells like the iOS
+/// systemMedium family. Only the default size differs (xml/studylife_widget_medium_info.xml); the drawing is the base
+/// class's, so a card of either entry looks the same at the same size.</summary>
+[BroadcastReceiver(Label = "@string/widget_label", Exported = true)]
+[IntentFilter(new[] { "android.appwidget.action.APPWIDGET_UPDATE" })]
+[MetaData("android.appwidget.provider", Resource = "@xml/studylife_widget_medium_info")]
+public class StudyTodayMediumWidgetProvider : StudyTodayWidgetProvider
+{
+    protected override HomeWidgetEntry Entry => HomeWidgetCatalog.All[1];
 }

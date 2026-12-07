@@ -31,16 +31,36 @@ public enum TodayRow
 /// </summary>
 public static class TodayWidgetPlan
 {
-    /// <summary>Widgets at least this wide (dp) get the medium layout. A 2-cell widget is about 110 dp wide, a
-    /// 4-cell one about 250 dp.</summary>
-    public const double MediumMinWidthDp = 200;
+    /// <summary>The box the small layout is designed for (iOS systemSmall, 2 × 2 cells); the text grows up to
+    /// <see cref="SmallMaxScale"/> times in larger boxes.</summary>
+    public static readonly WidgetBox SmallBase = new(110, 110);
+
+    /// <summary>The box the medium layout is designed for (iOS systemMedium, 4 × 2 cells).</summary>
+    public static readonly WidgetBox MediumBase = new(250, 110);
+
+    public const double SmallMaxScale = 3;
+    public const double MediumMaxScale = 2;
+
+    /// <summary>The base text sizes (sp) of the layouts: the big number and every other text. The layout files
+    /// carry the same values; the provider multiplies them by the layout's scale.</summary>
+    public const double ValueTextSp = 30, CaptionTextSp = 12;
 
     /// <summary>The system font scale from which the secondary rows are dropped, like the accessibility sizes of
     /// Dynamic Type on iOS (isAccessibilitySize): the card keeps its height and the main number stays readable.</summary>
     public const double LargeTextFontScale = 1.5;
 
-    public static TodayWidgetSize SizeFor(double widthDp) =>
-        widthDp >= MediumMinWidthDp ? TodayWidgetSize.Medium : TodayWidgetSize.Small;
+    /// <summary>The layout for a box the launcher gives the widget. The shape picks the family, as the iOS families
+    /// are shaped: a wide box (at least 250 dp and one and a half times as wide as high, a 4 × 2 card) gets the
+    /// medium layout with the "Start focus" button and the rows beside the number; any other box - a 2 × 2 card,
+    /// also on a tablet's large cells, or a square 4 × 4 - the small one. The text then grows with the box.</summary>
+    public static TodayWidgetLayout LayoutFor(WidgetBox box, double fontScale)
+    {
+        var grid = ResponsiveWidget.Floor(box);
+        var medium = grid.WidthDp >= MediumBase.WidthDp && grid.WidthDp >= 1.5 * grid.HeightDp;
+        return medium
+            ? new(TodayWidgetSize.Medium, ResponsiveWidget.Scale(grid, MediumBase, MediumMaxScale, fontScale))
+            : new(TodayWidgetSize.Small, ResponsiveWidget.Scale(grid, SmallBase, SmallMaxScale, fontScale));
+    }
 
     public static bool IsLargeText(double fontScale) => fontScale >= LargeTextFontScale;
 
@@ -86,12 +106,27 @@ public sealed record CourseProgress(double EctsEarned, double EctsTotal, IReadOn
 /// of its data.</summary>
 public static class CourseWidgetPlan
 {
-    /// <summary>A widget at least this tall (dp) gets the large layout. A 2-cell widget is about 110 dp high, a
-    /// 4-cell one about 250 dp.</summary>
-    public const double LargeMinHeightDp = 200;
+    /// <summary>The box the medium layout is designed for (iOS systemMedium, 4 × 2 cells, two courses).</summary>
+    public static readonly WidgetBox MediumBase = new(250, 110);
 
-    public static CourseWidgetSize SizeFor(double heightDp) =>
-        heightDp >= LargeMinHeightDp ? CourseWidgetSize.Large : CourseWidgetSize.Medium;
+    /// <summary>The box the large layout is designed for (iOS systemLarge, 4 × 4 cells, four courses).</summary>
+    public static readonly WidgetBox LargeBase = new(250, 250);
+
+    public const double MaxScale = 2;
+
+    /// <summary>The base text size (sp) of every text of the card and the base sizes (dp) of its bars and dots, as
+    /// in the layout files; the provider multiplies them by the layout's scale.</summary>
+    public const double TextSp = 12, CourseBarWidthDp = 60, CourseBarHeightDp = 6, DotDp = 8, EctsBarHeightDp = 8;
+
+    /// <summary>The layout for a box: from 250 dp high (4 cells) the large one with four courses, below that the
+    /// medium one with two, as the iOS families. The text grows with the box.</summary>
+    public static CourseWidgetLayout LayoutFor(WidgetBox box, double fontScale)
+    {
+        var grid = ResponsiveWidget.Floor(box);
+        return grid.HeightDp >= LargeBase.HeightDp
+            ? new(CourseWidgetSize.Large, ResponsiveWidget.Scale(grid, LargeBase, MaxScale, fontScale))
+            : new(CourseWidgetSize.Medium, ResponsiveWidget.Scale(grid, MediumBase, MaxScale, fontScale));
+    }
 
     /// <summary>How many course rows fit: 2 on the medium card, 4 on the large one, and 1 with a large system
     /// font (the iOS card does the same at an accessibility size).</summary>

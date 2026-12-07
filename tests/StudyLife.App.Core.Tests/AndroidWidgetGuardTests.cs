@@ -33,42 +33,135 @@ public class AndroidWidgetGuardTests
 
     private static string? Attr(XElement element, string name) => (string?)element.Attribute(Android + name);
 
-    [Theory]
-    [InlineData("StudyTodayWidgetProvider.cs", "@string/widget_label", "@xml/studylife_widget_info")]
-    [InlineData("CourseProgressWidgetProvider.cs", "@string/widget_label_courses", "@xml/studylife_courses_widget_info")]
-    public void EachWidget_IsAnExportedReceiverForTheWidgetUpdateWithItsInfoFile(string file, string label, string info)
+    /// <summary>The provider class, its source file, its info file and its layout of each picker entry, in the
+    /// order of HomeWidgetCatalog.All.</summary>
+    private static readonly (string File, string Class, string Label, string Info, string Layout)[] Providers =
+    [
+        ("StudyTodayWidgetProvider.cs", "StudyTodayWidgetProvider", "@string/widget_label", "studylife_widget_info", "widget_study_today"),
+        ("StudyTodayWidgetProvider.cs", "StudyTodayMediumWidgetProvider", "@string/widget_label", "studylife_widget_medium_info", "widget_study_today_medium"),
+        ("CourseProgressWidgetProvider.cs", "CourseProgressWidgetProvider", "@string/widget_label_courses", "studylife_courses_widget_info", "widget_course_progress"),
+        ("CourseProgressWidgetProvider.cs", "CourseProgressLargeWidgetProvider", "@string/widget_label_courses", "studylife_courses_large_widget_info", "widget_course_progress"),
+    ];
+
+    private static readonly string[] Layouts = ["widget_study_today.xml", "widget_study_today_medium.xml", "widget_course_progress.xml"];
+
+    [Fact]
+    public void EachPickerEntry_IsAnExportedReceiverForTheWidgetUpdateWithItsInfoFile()
     {
-        var source = Source("Platforms", "Android", file);
-        Assert.Contains($"[BroadcastReceiver(Label = \"{label}\", Exported = true)]", source);
-        Assert.Contains("android.appwidget.action.APPWIDGET_UPDATE", source);
-        Assert.Contains($"[MetaData(\"android.appwidget.provider\", Resource = \"{info}\")]", source);
-        Assert.Contains(": AppWidgetProvider", source);
+        Assert.Equal(HomeWidgetCatalog.All.Count, Providers.Length);
+        for (var i = 0; i < Providers.Length; i++)
+        {
+            var (file, cls, label, info, _) = Providers[i];
+            var source = Source("Platforms", "Android", file);
+            // The three attributes directly above the class: the generated manifest's <receiver> of this entry.
+            var receiver = Regex.Match(source,
+                $@"\[BroadcastReceiver\(Label = ""{Regex.Escape(label)}"", Exported = true\)\]\s*" +
+                @"\[IntentFilter\(new\[\] \{ ""android\.appwidget\.action\.APPWIDGET_UPDATE"" \}\)\]\s*" +
+                $@"\[MetaData\(""android\.appwidget\.provider"", Resource = ""@xml/{info}""\)\]\s*" +
+                $@"public class {cls} : (\w+)");
+            Assert.True(receiver.Success, cls);
+            Assert.Equal(i is 0 or 2 ? "AppWidgetProvider" : Providers[i - 1].Class, receiver.Groups[1].Value);
+            // The entry it stands for, so its default size before Android 12 is the picker's.
+            Assert.Contains($"HomeWidgetCatalog.All[{i}]", source);
+        }
     }
 
     [Fact]
-    public void TheTwoWidgets_HaveTheirOwnInfoFileAndAllLayoutsExist()
+    public void ThePickerEntries_AreTheHomeScreenFamiliesOfTheIosWidgets()
     {
-        foreach (var layout in new[] { "widget_study_today.xml", "widget_study_today_medium.xml", "widget_course_progress.xml" })
-            Assert.Contains("android:id=\"@+id/widget_root\"", Resource("layout", layout));
+        var swift = File.ReadAllText(Path.Combine(RepoRoot(), "native", "ios-liveactivity", "Widget", "StudyTodayWidget.swift"));
+        var ios = Regex.Matches(swift, @"StaticConfiguration\(kind: ""(\w+)""[\s\S]*?\.supportedFamilies\(\[([^\]]*)\]\)")
+            .SelectMany(m => Regex.Matches(m.Groups[2].Value, @"\.system(Small|Medium|Large)")
+                .Select(f => (m.Groups[1].Value, Enum.Parse<HomeWidgetFamily>(f.Groups[1].Value))))
+            .ToList();
+        Assert.Equal(4, ios.Count);
+        Assert.Equal(ios, HomeWidgetCatalog.All.Select(e => (e.IosKind, e.Family)));
+    }
 
-        var today = Info("studylife_widget_info.xml");
-        Assert.Equal("@layout/widget_study_today", Attr(today, "initialLayout"));
-        Assert.Equal("2", Attr(today, "targetCellWidth"));
-        Assert.Equal("2", Attr(today, "targetCellHeight"));
-        Assert.Equal("horizontal", Attr(today, "resizeMode"));
-        Assert.Equal("home_screen", Attr(today, "widgetCategory"));
+    [Fact]
+    public void EachInfoFile_AddsTheCardAtItsIosFamilysCells_AndLetsItBeResizedFreely()
+    {
+        for (var i = 0; i < Providers.Length; i++)
+        {
+            var entry = HomeWidgetCatalog.All[i];
+            var info = Info(Providers[i].Info + ".xml");
+            var (minResizeWidth, minResizeHeight) = HomeWidgetCatalog.MinResize(entry.Kind);
+            Assert.Equal($"{entry.CellWidth}", Attr(info, "targetCellWidth"));
+            Assert.Equal($"{entry.CellHeight}", Attr(info, "targetCellHeight"));
+            Assert.Equal($"{entry.MinWidthDp}dp", Attr(info, "minWidth"));
+            Assert.Equal($"{entry.MinHeightDp}dp", Attr(info, "minHeight"));
+            Assert.Equal($"{minResizeWidth}dp", Attr(info, "minResizeWidth"));
+            Assert.Equal($"{minResizeHeight}dp", Attr(info, "minResizeHeight"));
+            Assert.Equal("horizontal|vertical", Attr(info, "resizeMode"));
+            Assert.Equal("home_screen", Attr(info, "widgetCategory"));
+            Assert.Equal($"@layout/{Providers[i].Layout}", Attr(info, "initialLayout"));
+            Assert.Equal($"@layout/{Providers[i].Layout}", Attr(info, "previewLayout"));
+            // A maximum below the target cells (the old 110 dp cap was one row on a tablet) contradicts them.
+            Assert.Null(Attr(info, "maxResizeWidth"));
+            Assert.Null(Attr(info, "maxResizeHeight"));
+        }
+    }
 
-        var courses = Info("studylife_courses_widget_info.xml");
-        Assert.Equal("@layout/widget_course_progress", Attr(courses, "initialLayout"));
-        Assert.Equal("4", Attr(courses, "targetCellWidth"));
-        Assert.Equal("2", Attr(courses, "targetCellHeight"));
-        Assert.Equal("vertical", Attr(courses, "resizeMode"));
-        Assert.Equal("home_screen", Attr(courses, "widgetCategory"));
+    /// <summary>The view classes a RemoteViews layout may inflate (the @RemoteView classes up to API 30; the app's
+    /// minimum is 24). Anything else - a plain &lt;View&gt; divider, for one - fails the whole card where the
+    /// launcher applies that layout. Android lint's RemoteViewLayout check knows the same list, but the MAUI build
+    /// does not run lint.</summary>
+    private static readonly HashSet<string> RemoteViewsClasses =
+    [
+        "AdapterViewFlipper", "FrameLayout", "GridLayout", "GridView", "LinearLayout", "ListView", "RelativeLayout",
+        "StackView", "ViewFlipper", "AnalogClock", "Button", "Chronometer", "ImageButton", "ImageView", "ProgressBar",
+        "TextClock", "TextView", "ViewStub", "include", "merge",
+    ];
+
+    [Fact]
+    public void EveryWidgetLayout_UsesOnlyViewsRemoteViewsCanInflate()
+    {
+        foreach (var layout in Layouts)
+        {
+            var root = XDocument.Parse(Resource("layout", layout)).Root!;
+            foreach (var element in root.DescendantsAndSelf())
+                Assert.True(RemoteViewsClasses.Contains(element.Name.LocalName), $"{layout}: <{element.Name.LocalName}>");
+        }
+    }
+
+    [Fact]
+    public void TheCard_HasTheSystemCornerRadiusFromAndroid12AndClipsToIt()
+    {
+        var background = Resource("drawable-v31", "widget_background.xml");
+        Assert.Contains("@android:dimen/system_app_widget_background_radius", background);
+        Assert.Contains("@color/widget_background", background);
+        foreach (var layout in Layouts)
+            Assert.Equal("true", Attr(XDocument.Parse(Resource("layout", layout)).Root!, "clipToOutline"));
+    }
+
+    [Fact]
+    public void TheLayoutFiles_CarryTheBaseTextSizesTheProvidersScale()
+    {
+        foreach (var layout in new[] { "widget_study_today.xml", "widget_study_today_medium.xml" })
+        {
+            var views = XDocument.Parse(Resource("layout", layout)).Root!.DescendantsAndSelf()
+                .Where(e => Attr(e, "textSize") is not null).ToList();
+            Assert.NotEmpty(views);
+            foreach (var view in views)
+            {
+                var big = Attr(view, "id") is "@+id/widget_value" or "@+id/widget_chrono";
+                Assert.Equal($"{(big ? TodayWidgetPlan.ValueTextSp : TodayWidgetPlan.CaptionTextSp)}sp", Attr(view, "textSize"));
+            }
+        }
+        var course = XDocument.Parse(Resource("layout", "widget_course_progress.xml")).Root!.DescendantsAndSelf()
+            .Where(e => Attr(e, "textSize") is not null);
+        Assert.All(course, view => Assert.Equal($"{CourseWidgetPlan.TextSp}sp", Attr(view, "textSize")));
+        var styleSizes = XDocument.Parse(Resource("values", "widget_styles.xml")).Root!.Descendants("item")
+            .Where(item => (string?)item.Attribute("name") == "android:textSize").Select(item => item.Value).ToList();
+        Assert.NotEmpty(styleSizes);
+        Assert.All(styleSizes, size => Assert.Equal($"{CourseWidgetPlan.TextSp}sp", size));
     }
 
     [Theory]
     [InlineData("studylife_widget_info.xml", "widget_description_today")]
+    [InlineData("studylife_widget_medium_info.xml", "widget_description_today")]
     [InlineData("studylife_courses_widget_info.xml", "widget_description_courses")]
+    [InlineData("studylife_courses_large_widget_info.xml", "widget_description_courses")]
     public void TheWidgetPicker_ShowsTheIosDescriptionOfTheWidget(string infoFile, string name)
     {
         Assert.Equal($"@string/{name}", Attr(Info(infoFile), "description"));
@@ -83,6 +176,9 @@ public class AndroidWidgetGuardTests
         var helper = Source("Platforms", "Android", "WidgetTexts.cs");
         Assert.Contains("StudyTodayWidgetProvider.UpdateAll(context);", helper);
         Assert.Contains("CourseProgressWidgetProvider.UpdateAll(context);", helper);
+        // Each of them redraws the cards of both its picker entries.
+        foreach (var (file, cls, _, _, _) in Providers)
+            Assert.Contains($"WidgetTexts.UpdateAll<{cls}>(context);", Source("Platforms", "Android", file));
         // The phase end alarm of the Today widget redraws both, through the same helper.
         Assert.Contains("AndroidHomeWidgets.UpdateAll(context);", Source("Platforms", "Android", "TimerCardReceiver.cs"));
     }
@@ -95,13 +191,14 @@ public class AndroidWidgetGuardTests
             var source = Source("Platforms", "Android", file);
             Assert.Contains("OperatingSystem.IsAndroidVersionAtLeast(31)", source);
             Assert.Contains("new RemoteViews(sizes)", source);
+            Assert.Contains("foreach (var box in ResponsiveWidget.Grid)", source);
             Assert.Contains("OnAppWidgetOptionsChanged", source);
             Assert.Contains("WidgetTexts.LocalizedContext(context,", source);
         }
         // The choice itself is the pure plan, not code in the provider.
-        Assert.Contains("TodayWidgetPlan.SizeFor(", Source("Platforms", "Android", "StudyTodayWidgetProvider.cs"));
+        Assert.Contains("TodayWidgetPlan.LayoutFor(", Source("Platforms", "Android", "StudyTodayWidgetProvider.cs"));
         Assert.Contains("TodayWidgetPlan.Rows(", Source("Platforms", "Android", "StudyTodayWidgetProvider.cs"));
-        Assert.Contains("CourseWidgetPlan.SizeFor(", Source("Platforms", "Android", "CourseProgressWidgetProvider.cs"));
+        Assert.Contains("CourseWidgetPlan.LayoutFor(", Source("Platforms", "Android", "CourseProgressWidgetProvider.cs"));
         Assert.Contains("CourseWidgetPlan.MaxCourses(", Source("Platforms", "Android", "CourseProgressWidgetProvider.cs"));
     }
 
@@ -171,7 +268,7 @@ public class AndroidWidgetGuardTests
     [Fact]
     public void TheUpcomingCard_IsAPortWithAPlatformNeutralCoordinator()
     {
-        foreach (var file in new[] { "UpcomingSessionCard.cs", "HomeWidgetPlan.cs" })
+        foreach (var file in new[] { "UpcomingSessionCard.cs", "HomeWidgetPlan.cs", "HomeWidgetLayout.cs" })
         {
             var core = File.ReadAllText(Path.Combine(RepoRoot(), "src", "StudyLife.App.Core", file));
             Assert.DoesNotMatch(@"(?m)^using (Android|Microsoft\.Maui)", core);

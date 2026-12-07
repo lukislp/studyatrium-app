@@ -10,6 +10,7 @@
     <string name="widget_open_app">Ανοίξτε το StudyAtrium για φόρτωση δεδομένων</string>
     <string name="widget_studied">μελέτη</string>
     <string name="widget_studied_today">Μελέτη σήμερα: {0}</string>
+    <string name="widget_so_far_today">{0} μέχρι στιγμής σήμερα</string>
     <string name="widget_study_until">Μελέτη έως {0}</string>
     <string name="widget_minutes">{0} λεπ.</string>
     <string name="widget_hours">{0}:{1:00} ώ.</string>

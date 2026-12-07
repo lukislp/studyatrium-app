@@ -10,6 +10,7 @@
     <string name="widget_open_app">Откройте StudyAtrium, чтобы загрузить данные</string>
     <string name="widget_studied">изучено</string>
     <string name="widget_studied_today">Сегодня изучено: {0}</string>
+    <string name="widget_so_far_today">сегодня пока {0}</string>
     <string name="widget_study_until">Учёба до {0}</string>
     <string name="widget_minutes">{0} мин</string>
     <string name="widget_hours">{0}:{1:00} ч.</string>

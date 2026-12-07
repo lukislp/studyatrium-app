@@ -10,6 +10,7 @@
     <string name="widget_open_app">Otvorite StudyAtrium za učitavanje podataka</string>
     <string name="widget_studied">naučeno</string>
     <string name="widget_studied_today">Danas naučeno: {0}</string>
+    <string name="widget_so_far_today">danas do sada {0}</string>
     <string name="widget_study_until">Učenje do {0}</string>
     <string name="widget_minutes">{0} min</string>
     <string name="widget_hours">{0}:{1:00} h</string>

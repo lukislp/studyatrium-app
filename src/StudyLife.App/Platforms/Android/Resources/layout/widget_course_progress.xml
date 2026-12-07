@@ -5,13 +5,15 @@
      Accessibility: the card is one element with one composed, localised content description (set on widget_root),
      so every view inside is hidden from TalkBack. The colour dot and the bars only repeat what the name and the
      hours say. No text is limited to one line: with a large system font the texts wrap. Colours come from
-     values/colors.xml. -->
+     values/colors.xml. The rows start hidden (the provider shows the ones it fills, the picker preview shows the
+     header and the bar) and share the free space of a large box; the provider scales the text with the box. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
     android:background="@drawable/widget_background"
+    android:clipToOutline="true"
     android:importantForAccessibility="yes"
     android:padding="14dp">
 
