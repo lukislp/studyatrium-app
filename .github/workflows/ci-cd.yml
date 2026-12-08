@@ -561,7 +561,7 @@ jobs:
               gh release download "$TAG" --repo "$REPO" --pattern "$NAME" --dir "$WORK" --clobber
               cosign sign-blob --yes --bundle "$WORK/$NAME.sigstore.json" "$WORK/$NAME"
               cosign verify-blob --bundle "$WORK/$NAME.sigstore.json" \
-                --certificate-identity-regexp '^https://github.com/lukislp/studylife-app/\.github/workflows/ci-cd\.yml@refs/heads/main$' \
+                --certificate-identity-regexp '^https://github.com/lukislp/(studylife|studyatrium)-app/\.github/workflows/ci-cd\.yml@refs/heads/main$' \
                 --certificate-oidc-issuer https://token.actions.githubusercontent.com "$WORK/$NAME"
               gh release upload "$TAG" "$WORK/$NAME.sigstore.json" --repo "$REPO" --clobber
               # Release assets can be hundreds of megabytes, so don't keep them on disk.

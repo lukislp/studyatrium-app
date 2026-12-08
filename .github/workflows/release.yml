@@ -451,7 +451,7 @@ jobs:
       # signature bundle per asset plus one GitHub build-provenance attestation, uploaded next
       # to the assets so a download can be verified offline:
       #   cosign verify-blob --bundle <asset>.sigstore.json \
-      #     --certificate-identity-regexp '^https://github.com/lukislp/studylife-app/' \
+      #     --certificate-identity-regexp '^https://github.com/lukislp/(studylife|studyatrium)-app/' \
       #     --certificate-oidc-issuer https://token.actions.githubusercontent.com <asset>
       - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
       - name: Sign the release assets and attach the signature bundles
@@ -463,7 +463,7 @@ jobs:
           for f in release-assets/StudyAtrium-*; do
             cosign sign-blob --yes --bundle "$f.sigstore.json" "$f"
             cosign verify-blob --bundle "$f.sigstore.json" \
-              --certificate-identity-regexp '^https://github.com/lukislp/studylife-app/\.github/workflows/release\.yml@refs/heads/main$' \
+              --certificate-identity-regexp '^https://github.com/lukislp/(studylife|studyatrium)-app/\.github/workflows/release\.yml@refs/heads/main$' \
               --certificate-oidc-issuer https://token.actions.githubusercontent.com "$f"
             gh release upload "$TAG" "$f.sigstore.json" --clobber
           done
