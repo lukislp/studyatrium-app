@@ -5,9 +5,9 @@ description: >
   store-screenshots.yml gets it from here (setup-maui calls it on macOS, the jobs without the
   MAUI workload call it directly).
 
-# The runner's default Xcode is 27.1, but workload set 10.0.404 (global.json) ships
+# The runner's default Xcode is 27.1, but workload set 10.0.404 (install-maui-workload) ships
 # microsoft.net.sdk.ios/maccatalyst 27.2.10000, which hard-requires Xcode 27.2 and fails at
-# publish otherwise. Raise this together with the workload set in global.json.
+# publish otherwise. Raise this together with the workload set in install-maui-workload.
 
 runs:
   using: composite

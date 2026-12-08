@@ -282,8 +282,9 @@ jobs:
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: global.json
-      # The workload set comes from global.json, like in setup-maui.
-      - run: dotnet workload install maui-ios maui-maccatalyst
+      - uses: ./.github/actions/install-maui-workload
+        with:
+          workloads: maui-ios maui-maccatalyst
       - name: Unit tests of the licence script
         run: |
           python3 --version

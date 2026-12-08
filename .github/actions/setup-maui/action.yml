@@ -60,14 +60,6 @@ runs:
           esac
           sed "${inplace[@]}" -E "s|<TargetFrameworks>[^<]*</TargetFrameworks>|<TargetFramework>net10.0-$PLATFORM</TargetFramework>|" "$CSPROJ"
         fi
-    # The workload set is pinned by global.json (sdk.workloadVersion), so `dotnet workload install`
-    # takes it without --version and every job, on every platform, builds against the same platform
-    # packs; an unpinned install would take whatever set was published last. Set 10.0.404 carries
-    # iOS/Mac Catalyst 27.2.10000, MAUI 10.0.110 and Android 36.1.118; the iOS/Mac Catalyst packs
-    # require Xcode 27.2 (select-xcode). Raise sdk.version, sdk.workloadVersion and select-xcode
-    # together, when a new workload set requires a newer Xcode or the app needs a newer MAUI.
-    - name: Install the MAUI workload
-      shell: bash
-      env:
-        PLATFORM: ${{ inputs.platform }}
-      run: dotnet workload install "maui-$PLATFORM"
+    - uses: ./.github/actions/install-maui-workload
+      with:
+        workloads: maui-${{ inputs.platform }}
