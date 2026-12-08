@@ -4,6 +4,28 @@
 <dict>
     <key>LSRequiresIPhoneOS</key>
     <true/>
+    <!-- Scene life cycle: required for apps built with the iOS 27 SDK (without it UIKit terminates the app at
+         launch, and the .NET iOS 27 SDK refuses the build, MT7199). MAUI's configuration name, and the app's
+         SceneDelegate (Platforms/iOS/SceneDelegate.cs), which also takes the opened URLs, Spotlight hits and
+         quick actions. One window, as before: multiple windows on the iPad stay off.
+         https://developer.apple.com/documentation/technotes/tn3187-migrating-to-the-uikit-scene-based-life-cycle -->
+    <key>UIApplicationSceneManifest</key>
+    <dict>
+        <key>UIApplicationSupportsMultipleScenes</key>
+        <false/>
+        <key>UISceneConfigurations</key>
+        <dict>
+            <key>UIWindowSceneSessionRoleApplication</key>
+            <array>
+                <dict>
+                    <key>UISceneConfigurationName</key>
+                    <string>__MAUI_DEFAULT_SCENE_CONFIGURATION__</string>
+                    <key>UISceneDelegateClassName</key>
+                    <string>SceneDelegate</string>
+                </dict>
+            </array>
+        </dict>
+    </dict>
     <!-- Launch screen that follows the system appearance: the system takes the named colour and the named image
          from Assets.car (Resources/Launch.xcassets, Any and Dark appearance), no storyboard. MAUI's own splash
          (MauiSplashScreen) is not used on Apple platforms: it has one fixed colour. -->
@@ -135,8 +157,8 @@
         </dict>
     </array>
     <!-- Required next to CFBundleDocumentTypes (App Store Connect warning 90737). NO: the app
-         does not edit files in place; iOS hands it a copy (Documents/Inbox) and OpenUrl in
-         AppDelegate.cs reads the bytes once into the ICS import. NO is also what iOS assumed
+         does not edit files in place; iOS hands it a copy (Documents/Inbox) and AppEntryHandler.cs
+         (from SceneDelegate.cs) reads the bytes once into the ICS import. NO is also what iOS assumed
          while the key was missing, so behavior does not change. -->
     <key>LSSupportsOpeningDocumentsInPlace</key>
     <false/>
@@ -155,7 +177,8 @@
         </dict>
     </array>
     <!-- Home screen quick actions - counterpart to the "shortcuts" from the PWA manifest,
-         which iOS does not support as a PWA. Handled in AppDelegate.PerformActionForShortcutItem. -->
+         which iOS does not support as a PWA. Handled by SceneDelegate.cs (cold start and while running)
+         through AppEntryHandler.cs. -->
     <key>UIApplicationShortcutItems</key>
     <array>
         <dict>

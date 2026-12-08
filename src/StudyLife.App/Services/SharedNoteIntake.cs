@@ -47,7 +47,7 @@ public static class SharedNoteIntake
 #if IOS
     /// <summary>Drains the app group inbox filled by the share extension (a JSON array
     /// of strings) into the pending list. Called on boot and on every
-    /// foreground transition (AppDelegate.WillEnterForeground).</summary>
+    /// foreground transition (the scene's WillEnterForeground, MauiProgram).</summary>
     public static void DrainIosInbox()
     {
         try

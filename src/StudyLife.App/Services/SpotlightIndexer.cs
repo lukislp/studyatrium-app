@@ -1,4 +1,5 @@
 using System.Net.Http.Json;
+using StudyLife.App.Core;
 using StudyLife.Shared;
 #if IOS
 using CoreSpotlight;
@@ -9,15 +10,13 @@ namespace StudyLife.App.Services;
 
 /// <summary>
 /// iOS Spotlight index over notes and courses: makes them discoverable in system search,
-/// tapping opens the app on the matching list (AppDelegate.ContinueUserActivity).
+/// tapping opens the app on the matching list (SceneDelegate.ContinueUserActivity, routed by
+/// StudyLife.App.Core.AppEntryRouter; the identifiers are StudyLife.App.Core.SpotlightItemId).
 /// Refreshed after app boot and during background refresh; errors are silent (search is
 /// a convenience feature, never a blocker). Complete no-op on other platforms.
 /// </summary>
 public static class SpotlightIndexer
 {
-    public const string NotePrefix = "note-";
-    public const string CoursePrefix = "course-";
-
 #if IOS
     private static readonly string[] Domains = ["studylife.notes", "studylife.courses"];
 
@@ -77,7 +76,7 @@ public static class SpotlightIndexer
                     Title = string.IsNullOrWhiteSpace(note.Title) ? Localized("spotlight.note.untitled") : note.Title,
                     ContentDescription = note.Content.Length > 200 ? note.Content[..200] : note.Content,
                 };
-                items.Add(new CSSearchableItem($"{NotePrefix}{note.Id}", "studylife.notes", attributes));
+                items.Add(new CSSearchableItem(SpotlightItemId.ForNote(note.Id), "studylife.notes", attributes));
             }
             foreach (var course in courses)
             {
@@ -86,7 +85,7 @@ public static class SpotlightIndexer
                     Title = course.Name,
                     ContentDescription = Localized("spotlight.course.description"),
                 };
-                items.Add(new CSSearchableItem($"{CoursePrefix}{course.Id}", "studylife.courses", attributes));
+                items.Add(new CSSearchableItem(SpotlightItemId.ForCourse(course.Id), "studylife.courses", attributes));
             }
 
             await ClearLegacyDefaultIndexAsync();

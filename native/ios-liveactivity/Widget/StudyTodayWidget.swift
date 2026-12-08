@@ -229,7 +229,7 @@ private struct StudyTodayView: View {
         .widgetURL(family == .systemMedium ? nil : Self.focusURL)
     }
 
-    /// Deep link to the focus page (AppDelegate.OpenUrl → DeepLinkService).
+    /// Deep link to the focus page (SceneDelegate → AppEntryHandler → DeepLinkService).
     private static let focusURL = URL(string: "studylife://shortcut/focus")!
 
     @ViewBuilder

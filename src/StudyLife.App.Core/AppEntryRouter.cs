@@ -1,0 +1,66 @@
+namespace StudyLife.App.Core;
+
+/// <summary>
+/// Decides what the app does with what the system hands it on iOS: an opened URL, a continued user activity
+/// (Spotlight) or a home screen quick action. The platform code (Platforms/iOS/AppEntryHandler.cs) only
+/// unpacks UIKit's types into these plain values, carries out the <see cref="AppEntryAction"/> and hands
+/// anything that yields null on to MAUI (for example <c>studylife://auth</c>, the sign-in return).
+/// <para>
+/// The same decision applies on a cold start (the scene's connection options) and while the app runs (the
+/// scene delegate's callbacks), so both paths share it. Which page a destination name leads to stays with
+/// <see cref="AppNavigationRequest"/>.
+/// </para>
+/// </summary>
+public static class AppEntryRouter
+{
+    /// <summary>The page that picks up an opened calendar file.</summary>
+    public const string IcsImportRoute = "/calendar";
+
+    /// <summary>The list a tapped Spotlight course opens.</summary>
+    public const string SpotlightCourseRoute = "/setup";
+
+    /// <summary>The list a tapped Spotlight note (or any other item of the app) opens.</summary>
+    public const string SpotlightNoteRoute = "/notes";
+
+    private const string IcsExtension = ".ics";
+
+    /// <summary>
+    /// A URL the app was asked to open, given as its parts (NSUrl splits it this way):
+    /// <list type="bullet">
+    /// <item>a local <c>.ics</c> file ("Open with StudyAtrium" from Files, Mail or Safari; CFBundleDocumentTypes)
+    /// → <see cref="AppEntryAction.ImportIcsFile"/>;</item>
+    /// <item><c>studylife://shortcut/&lt;destination&gt;</c> (widget links) → <see cref="AppEntryAction.Navigate"/>;</item>
+    /// <item>anything else → null.</item>
+    /// </list>
+    /// </summary>
+    public static AppEntryAction? FromUrl(bool isFileUrl, string? scheme, string? host, string? path)
+    {
+        if (isFileUrl)
+        {
+            return path is not null && path.EndsWith(IcsExtension, StringComparison.OrdinalIgnoreCase)
+                ? new AppEntryAction.ImportIcsFile(path)
+                : null;
+        }
+
+        return AppNavigationRequest.FromShortcutUri(scheme, host, path) is { } request
+            ? new AppEntryAction.Navigate(request.Route)
+            : null;
+    }
+
+    /// <summary>A tapped Spotlight item, by its identifier (<see cref="SpotlightItemId"/>): a course opens the
+    /// course list, everything else the notes. Null without an identifier.</summary>
+    public static AppEntryAction? FromSpotlightItem(string? identifier)
+    {
+        if (identifier is null)
+            return null;
+        return new AppEntryAction.Navigate(identifier.StartsWith(SpotlightItemId.CoursePrefix, StringComparison.Ordinal)
+            ? SpotlightCourseRoute
+            : SpotlightNoteRoute);
+    }
+
+    /// <summary>A home screen quick action, by its type (Info.plist UIApplicationShortcutItems).</summary>
+    public static AppEntryAction? FromQuickAction(string? type) =>
+        AppNavigationRequest.FromQuickAction(type) is { } request
+            ? new AppEntryAction.Navigate(request.Route)
+            : null;
+}

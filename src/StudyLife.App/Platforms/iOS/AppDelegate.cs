@@ -32,61 +32,9 @@ public class AppDelegate : MauiUIApplicationDelegate
         return result;
     }
 
-    // Spotlight hit tapped (SpotlightIndexer): navigate to the matching list. Overrides MAUI's
-    // delegate method (which already carries the export); other activities go to the base
-    // implementation so MAUI's lifecycle handlers still see them.
-    public override bool ContinueUserActivity(UIApplication application, NSUserActivity userActivity, UIApplicationRestorationHandler completionHandler)
-    {
-        if (userActivity.ActivityType == CoreSpotlight.CSSearchableItem.ActionType
-            && userActivity.UserInfo?[CoreSpotlight.CSSearchableItem.ActivityIdentifier] is NSString identifier)
-        {
-            var route = identifier.ToString().StartsWith(SpotlightIndexer.CoursePrefix, StringComparison.Ordinal)
-                ? "/setup"
-                : "/notes";
-            DeepLinks?.Dispatch(route);
-            return true;
-        }
-        return base.ContinueUserActivity(application, userActivity, completionHandler);
-    }
-
-    // Shared/opened .ics files ("Open with StudyAtrium", CFBundleDocumentTypes):
-    // read the content, put it in the intake, navigate to the calendar page - which picks up
-    // the file and starts the existing import review flow. Other URLs are passed through to MAUI.
-    public override bool OpenUrl(UIApplication application, NSUrl url, NSDictionary options)
-    {
-        if (url.IsFileUrl && url.Path is { } path && path.EndsWith(".ics", StringComparison.OrdinalIgnoreCase))
-        {
-            try
-            {
-                var scoped = url.StartAccessingSecurityScopedResource();
-                try
-                {
-                    // Same limit as the calendar page's own upload: a larger file is never read into memory.
-                    if (!IntakeLimits.FitsIcs(new System.IO.FileInfo(path).Length)) return true;
-                    var bytes = System.IO.File.ReadAllBytes(path);
-                    NativeIcsIntake.SetPending(System.IO.Path.GetFileName(path), bytes);
-                }
-                finally
-                {
-                    if (scoped) url.StopAccessingSecurityScopedResource();
-                }
-                DeepLinks?.Dispatch("/calendar");
-                return true;
-            }
-            catch { /* unreadable - better to ignore silently than to crash */ }
-        }
-
-        // Widget taps (widgetURL/link in StudyTodayWidget.swift) arrive as
-        // studylife://shortcut/<destination> (AppNavigationRequest decides the route).
-        // studylife://auth (WebAuthenticator return) falls through to base.
-        if (AppNavigationRequest.FromShortcutUri(url.Scheme, url.Host, url.Path) is { } request)
-        {
-            DeepLinks?.Dispatch(request.Route);
-            return true;
-        }
-
-        return base.OpenUrl(application, url, options);
-    }
+    // Opened URLs (calendar files, widget links), Spotlight hits and quick actions are not handled here: with
+    // the scene life cycle (Info.plist UIApplicationSceneManifest) UIKit delivers them to the scene delegate
+    // only, cold start included (SceneDelegate -> AppEntryHandler).
 
     // APNs registration (only ever reachable with the aps-environment entitlement, see
     // NativePush/ApnsTokenStore): pass the token as hex through to the store. Export selectors
@@ -98,18 +46,6 @@ public class AppDelegate : MauiUIApplicationDelegate
     [Export("application:didFailToRegisterForRemoteNotificationsWithError:")]
     public void FailedToRegisterForRemoteNotifications(UIApplication application, NSError error)
         => ApnsTokenStore.SetFailed();
-
-    // Home screen quick action (long-press the icon). iOS also calls this on a cold start
-    // (FinishedLaunching returns true); DeepLinkService then buffers it until Blazor is ready.
-    public override void PerformActionForShortcutItem(UIApplication application,
-        UIApplicationShortcutItem shortcutItem, UIOperationHandler completionHandler)
-    {
-        var request = AppNavigationRequest.FromQuickAction(shortcutItem.Type);
-        if (request != null)
-            DeepLinks?.Dispatch(request.Route);
-
-        completionHandler(request != null);
-    }
 
     private static DeepLinkService? DeepLinks =>
         IPlatformApplication.Current?.Services.GetService<DeepLinkService>();
