@@ -16,7 +16,7 @@ from the studylife repo via a project reference** — no copy, so the app UI is 
 automatically identical to the web/PWA UI. The app talks to the same REST API as the
 browser client.
 
-https://github.com/user-attachments/assets/53ada52d-7724-4734-8135-cc72395e1a1c
+https://github.com/user-attachments/assets/7c1e1ed2-c481-4aac-b32d-632c12f3846d
 
 ```
 repos/
