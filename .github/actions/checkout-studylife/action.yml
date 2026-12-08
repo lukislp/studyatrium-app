@@ -43,12 +43,25 @@ runs:
         trap 'rm -rf "$work"' EXIT
         gh release download "$REF" --repo lukislp/studylife --pattern server.zip --dir "$work"
         # Signed by studylife's own release workflow on main; anything else fails the verification.
-        attested="$(gh attestation verify "$work/server.zip" \
-          --repo lukislp/studylife \
-          --signer-workflow lukislp/studylife/.github/workflows/ci-cd.yml \
-          --source-ref refs/heads/main \
-          --format json \
-          --jq '[.[].verificationResult.statement.predicate.buildDefinition.resolvedDependencies[].digest.gitCommit] | unique | join(" ")')"
+        # The certificate names the repository as it was called when the release was signed, so
+        # releases from before the rename to lukislp/studyatrium verify under lukislp/studylife.
+        # Either name passes, each with its own release workflow pinned; nothing else does.
+        verified=false
+        for signer in lukislp/studylife lukislp/studyatrium; do
+          if attested="$(gh attestation verify "$work/server.zip" \
+            --repo "$signer" \
+            --signer-workflow "$signer/.github/workflows/ci-cd.yml" \
+            --source-ref refs/heads/main \
+            --format json \
+            --jq '[.[].verificationResult.statement.predicate.buildDefinition.resolvedDependencies[].digest.gitCommit] | unique | join(" ")')"; then
+            verified=true
+            break
+          fi
+        done
+        if [ "$verified" != true ]; then
+          echo "::error file=studylife.version::$REF: server.zip has no valid provenance from the release workflow of lukislp/studylife or lukislp/studyatrium."
+          exit 1
+        fi
         checked_out="$(git -C studylife rev-parse HEAD)"
         if [ "$attested" != "$checked_out" ]; then
           echo "::error file=studylife.version::$REF is commit $checked_out, but the release's signed provenance names '$attested'. The tag was moved after the release; do not build from it."

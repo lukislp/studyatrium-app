@@ -441,7 +441,7 @@ jobs:
           f=release-assets/StudyAtrium-macos.zip
           cosign sign-blob --yes --bundle "$f.sigstore.json" "$f"
           cosign verify-blob --bundle "$f.sigstore.json" \
-            --certificate-identity-regexp '^https://github.com/lukislp/studylife-app/\.github/workflows/apple-testflight\.yml@refs/heads/main$' \
+            --certificate-identity-regexp '^https://github.com/lukislp/(studylife|studyatrium)-app/\.github/workflows/apple-testflight\.yml@refs/heads/main$' \
             --certificate-oidc-issuer https://token.actions.githubusercontent.com "$f"
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         id: provenance
