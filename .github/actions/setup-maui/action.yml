@@ -17,7 +17,9 @@ runs:
     - uses: ./.github/actions/checkout-studylife
     - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
       with:
-        dotnet-version: "10.0.x"
+        global-json-file: global.json
+    - if: runner.os == 'macOS'
+      uses: ./.github/actions/select-xcode
     # maui-ios/maui-maccatalyst aren't even installable on Linux ("Workload ID maui-ios isn't
     # supported on this platform"), so installing every workload everywhere can't work. A
     # -p:TargetFrameworks=/-p:TargetFramework= command-line override was tried next - those are
@@ -58,16 +60,14 @@ runs:
           esac
           sed "${inplace[@]}" -E "s|<TargetFrameworks>[^<]*</TargetFrameworks>|<TargetFramework>net10.0-$PLATFORM</TargetFramework>|" "$CSPROJ"
         fi
-    # Pinned to a workload set: an unpinned install takes whatever set was published last, so the
-    # same commit could build against different platform packs from one day to the next. Every
-    # job uses this one set; raise it here. Workload set 10.0.401.1 (2026-09-28) moved
-    # microsoft.net.sdk.maccatalyst to 27.0.10722, which hard-requires Xcode 27.0 - but
-    # macos-latest (macos-26-arm64) still ships Xcode 26.6 as its newest Xcode, so an unpinned
-    # install fails at publish with "requires Xcode 27.0". 10.0.401 (maccatalyst 26.5.10318) is
-    # the last set that builds on that image. Drop the pin once the runner image lists an Xcode
-    # 27.x under /Applications.
+    # The workload set is pinned by global.json (sdk.workloadVersion), so `dotnet workload install`
+    # takes it without --version and every job, on every platform, builds against the same platform
+    # packs; an unpinned install would take whatever set was published last. Set 10.0.404 carries
+    # iOS/Mac Catalyst 27.2.10000, MAUI 10.0.110 and Android 36.1.118; the iOS/Mac Catalyst packs
+    # require Xcode 27.2 (select-xcode). Raise sdk.version, sdk.workloadVersion and select-xcode
+    # together, when a new workload set requires a newer Xcode or the app needs a newer MAUI.
     - name: Install the MAUI workload
       shell: bash
       env:
         PLATFORM: ${{ inputs.platform }}
-      run: dotnet workload install "maui-$PLATFORM" --version 10.0.401
+      run: dotnet workload install "maui-$PLATFORM"

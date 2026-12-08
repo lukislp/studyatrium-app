@@ -31,7 +31,7 @@ concurrency:
 jobs:
   screenshots:
     name: screenshots (${{ matrix.language }})
-    runs-on: macos-latest
+    runs-on: xcode-27
     timeout-minutes: 120
     strategy:
       fail-fast: false
@@ -70,12 +70,13 @@ jobs:
       # The server and the app's bundled client both come from this checkout: the release named in
       # studylife.version, verified against the release's signed build provenance.
       - uses: ./.github/actions/checkout-studylife
+      - uses: ./.github/actions/select-xcode
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
-          dotnet-version: "10.0.x"
-      # Same single-target patch and workload pin as test-ios (see the comments in ci-cd.yml).
+          global-json-file: global.json
+      # Same single-target patch and workload set (global.json) as test-ios (see setup-maui).
       - run: sed -i '' -E 's|<TargetFrameworks>[^<]*</TargetFrameworks>|<TargetFramework>net10.0-ios</TargetFramework>|' src/StudyLife.App/StudyLife.App.csproj
-      - run: dotnet workload install maui-ios --version 10.0.401
+      - run: dotnet workload install maui-ios
       - run: bash scripts/apple/install-xcodegen.sh
       # Built from the checked-out tag instead of the release's server.zip: that archive is published for
       # linux-x64 and carries the Linux SQLite library, which does not load on the macOS runner (containers

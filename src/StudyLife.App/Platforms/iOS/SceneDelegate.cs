@@ -47,10 +47,9 @@ public class SceneDelegate : MauiUISceneDelegate
         AppEntryHandler.Continue(userActivity) || base.ContinueUserActivity(scene, userActivity);
 
     /// <summary>A quick action while the app runs (on a cold start it is in the connection options instead).
-    /// MAUI 10.0.20, which the current workload set brings, has no such method on MauiUISceneDelegate; from MAUI
-    /// 10.0.110 on the base class exports this selector as the virtual <c>PerformAction</c>, and this method
-    /// becomes an override of it with the workload raise.</summary>
-    [Export("windowScene:performActionForShortcutItem:completionHandler:")]
-    public void PerformActionForShortcutItem(UIWindowScene windowScene, UIApplicationShortcutItem shortcutItem, Action<bool> completionHandler) =>
+    /// MAUI 10.0.110 exports this selector on MauiUISceneDelegate as the virtual <c>PerformAction</c>, so the app
+    /// overrides it instead of exporting a second method for the same selector. The app always answers the
+    /// completion handler itself and does not call the base implementation.</summary>
+    public override void PerformAction(UIWindowScene windowScene, UIApplicationShortcutItem shortcutItem, Action<bool> completionHandler) =>
         completionHandler(AppEntryHandler.PerformQuickAction(shortcutItem));
 }

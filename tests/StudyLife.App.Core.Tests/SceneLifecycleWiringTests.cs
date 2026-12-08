@@ -49,7 +49,7 @@ public class SceneLifecycleWiringTests
         // While running: URLs, user activities and quick actions.
         Assert.Contains("public override bool OpenUrl(UIScene scene, NSSet<UIOpenUrlContext> urlContexts)", code);
         Assert.Contains("public override bool ContinueUserActivity(UIScene scene, NSUserActivity userActivity)", code);
-        Assert.Contains("[Export(\"windowScene:performActionForShortcutItem:completionHandler:\")]", code);
+        Assert.Contains("public override void PerformAction(UIWindowScene windowScene, UIApplicationShortcutItem shortcutItem, Action<bool> completionHandler)", code);
     }
 
     [Fact]
@@ -69,7 +69,7 @@ public class SceneLifecycleWiringTests
 
         Assert.DoesNotContain("override bool OpenUrl(", code);
         Assert.DoesNotContain("override bool ContinueUserActivity(", code);
-        Assert.DoesNotContain("override void PerformActionForShortcutItem(", code);
+        Assert.DoesNotContain("PerformActionForShortcutItem(", code);
         // APNs registration stays with the app delegate: UIKit still calls it there.
         Assert.Contains("[Export(\"application:didRegisterForRemoteNotificationsWithDeviceToken:\")]", code);
     }

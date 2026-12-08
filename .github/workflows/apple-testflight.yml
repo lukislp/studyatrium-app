@@ -150,7 +150,7 @@ jobs:
   testflight-ios:
     needs: [resolve]
     if: ${{ !inputs.macos_zip_only }}
-    runs-on: macos-latest
+    runs-on: xcode-27
     timeout-minutes: 90
     environment: release
     permissions:
@@ -264,7 +264,7 @@ jobs:
   # REQUIRE_DEVELOPER_ID fails the job right away if the Developer ID secrets are missing.
   testflight-macos:
     needs: [resolve]
-    runs-on: macos-latest
+    runs-on: xcode-27
     timeout-minutes: 90
     environment: release
     permissions:
