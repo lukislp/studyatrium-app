@@ -782,6 +782,21 @@ the `case` in `scripts/store-screenshots/capture.sh` and the workflow's `languag
   UI language from the system setting for the app via `UiLanguageStartup`, before the dialog texts load) like in
   `StudyLife.Client/Program.cs` → renders
   `StudyLife.Client.App`. Also consumes quick-action routes (`DeepLinkService`).
+- Scene life cycle and entry points (iOS, Mac Catalyst). Apps built with the iOS/macOS 27 SDK must
+  use UIKit's scene life cycle or they are terminated at launch (the .NET SDK refuses such a build,
+  MT7199; Apple
+  [TN3187](https://developer.apple.com/documentation/technotes/tn3187-migrating-to-the-uikit-scene-based-life-cycle)).
+  Both `Info.plist` files declare `UIApplicationSceneManifest` with MAUI's configuration and the
+  app's `SceneDelegate` (`Platforms/<platform>/SceneDelegate.cs`, a `MauiUISceneDelegate`), one window.
+  UIKit then delivers opened URLs (`.ics` files, `studylife://shortcut/…` widget links), Spotlight
+  hits and quick actions to the scene, not to the app delegate: on a cold start in the connection
+  options, while running through the scene callbacks. The iOS `SceneDelegate` hands both paths to
+  `Platforms/iOS/AppEntryHandler.cs`, which only unpacks UIKit's types; what happens is decided by
+  `AppEntryRouter` in `StudyLife.App.Core` (unit-tested), and anything that is not the app's
+  (`studylife://auth`, the sign-in return) goes on to MAUI. The app delegate keeps app-wide work:
+  `FinishedLaunching` (background task, notification delegate, the Siri hand-over), APNs
+  registration. The share inbox is drained on the scene's foreground event (`MauiProgram`). The Mac
+  app has none of these entry points, so its `SceneDelegate` adds nothing.
 - `wwwroot/index.html` — the app's host page. It carries its own Content-Security-Policy
   meta tag (the server's CSP header never reaches the bundled page; each directive is
   explained in the comment above it) and loads no inline script, so injected markup cannot

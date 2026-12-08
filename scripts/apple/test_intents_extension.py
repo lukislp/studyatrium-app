@@ -31,6 +31,9 @@ OPEN_IN_APP_SOURCE = "../shared/Sources/OpenInAppIntents/OpenInAppIntents.swift"
 NAVIGATION_REQUEST = ROOT / "src" / "StudyLife.App.Core" / "AppNavigationRequest.cs"
 NATIVE_NAVIGATION = ROOT / "src" / "StudyLife.App" / "Services" / "NativeNavigation.cs"
 APP_DELEGATE = ROOT / "src" / "StudyLife.App" / "Platforms" / "iOS" / "AppDelegate.cs"
+SCENE_DELEGATE = ROOT / "src" / "StudyLife.App" / "Platforms" / "iOS" / "SceneDelegate.cs"
+ENTRY_HANDLER = ROOT / "src" / "StudyLife.App" / "Platforms" / "iOS" / "AppEntryHandler.cs"
+ENTRY_ROUTER = ROOT / "src" / "StudyLife.App.Core" / "AppEntryRouter.cs"
 BRIDGE = NATIVE / "ios-liveactivity" / "LiveActivityBridge.swift"
 
 BUNDLE_ID = "app.studylife.mobile.intents"
@@ -182,9 +185,11 @@ class IntentPlacementTests(unittest.TestCase):
         self.assertEqual(1, code.count(".result("))
 
     def test_the_widget_focus_link_still_routes_through_the_core(self):
-        # The widget's focus button (widgetURL) keeps the custom scheme: widget links may open it.
-        delegate = read(APP_DELEGATE)
-        self.assertIn("AppNavigationRequest.FromShortcutUri(url.Scheme, url.Host, url.Path)", delegate)
+        # The widget's focus button (widgetURL) keeps the custom scheme: widget links may open it. The scene
+        # delegate hands every opened URL to AppEntryHandler, which asks the core's router.
+        self.assertIn("AppEntryHandler.Open(context.Url)", read(SCENE_DELEGATE))
+        self.assertIn("AppEntryRouter.FromUrl(url.IsFileUrl, url.Scheme, url.Host, url.Path)", read(ENTRY_HANDLER))
+        self.assertIn("AppNavigationRequest.FromShortcutUri(scheme, host, path)", read(ENTRY_ROUTER))
         self.assertIn("<string>studylife</string>", read(ROOT / "src" / "StudyLife.App" / "Platforms" / "iOS" / "Info.plist"))
 
     def test_exactly_one_provider_and_only_in_the_extension(self):

@@ -25,9 +25,11 @@ public static class MauiProgram
         // Drain the share extension's share-menu inbox on foreground transition (the
         // extension can't notify the app itself - it only writes the app group file).
         // MAUI lifecycle instead of an export selector, to avoid colliding with the
-        // delegate methods MauiUIApplicationDelegate already implements.
+        // delegate methods MauiUISceneDelegate already implements. The scene's event: with the
+        // scene life cycle (Info.plist UIApplicationSceneManifest) UIKit no longer calls the app
+        // delegate's applicationWillEnterForeground.
         builder.ConfigureLifecycleEvents(events =>
-            events.AddiOS(ios => ios.WillEnterForeground(_ => SharedNoteIntake.DrainIosInbox())));
+            events.AddiOS(ios => ios.SceneWillEnterForeground(_ => SharedNoteIntake.DrainIosInbox())));
 #endif
 
 #if IOS || MACCATALYST
