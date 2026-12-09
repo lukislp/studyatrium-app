@@ -347,7 +347,7 @@ def render_notices(inventory: list[dict], policy: dict, texts_dir: Path) -> str:
         "",
         f"This file lists the third-party software in the StudyAtrium app bundle for {frameworks}.",
         "The app's own code, and the StudyAtrium client and shared libraries compiled into it",
-        "(github.com/lukislp/studylife), are copyright Lukas Koerber under AGPL-3.0 (see LICENSE).",
+        "(github.com/lukislp/studyatrium), are copyright Lukas Koerber under AGPL-3.0 (see LICENSE).",
         "No third-party package in this list is under a GPL, AGPL or LGPL licence.",
         "",
         "The list names packages, licences and copyright holders, not versions: it stays valid across",

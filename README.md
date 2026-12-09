@@ -2,15 +2,15 @@
 
 > Formerly StudyLife. The product is now called StudyAtrium; repository and bundle identifiers keep the old name for compatibility. Release assets are named `StudyAtrium-*` from the first release after the rename; older releases keep the `StudyLife-*` names.
 
-[![CI/CD](https://github.com/lukislp/studylife-app/actions/workflows/ci-cd.yml/badge.svg)](https://github.com/lukislp/studylife-app/actions/workflows/ci-cd.yml) [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/lukislp/studylife-app/badge)](https://scorecard.dev/viewer/?uri=github.com/lukislp/studylife-app) [![CodeQL](https://github.com/lukislp/studylife-app/actions/workflows/github-code-scanning/codeql/badge.svg)](https://github.com/lukislp/studylife-app/security/code-scanning)
-[![Release](https://img.shields.io/github/v/release/lukislp/studylife-app)](https://github.com/lukislp/studylife-app/releases)
-[![License: AGPL-3.0](https://img.shields.io/github/license/lukislp/studylife-app)](LICENSE)
+[![CI/CD](https://github.com/lukislp/studyatrium-app/actions/workflows/ci-cd.yml/badge.svg)](https://github.com/lukislp/studyatrium-app/actions/workflows/ci-cd.yml) [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/lukislp/studyatrium-app/badge)](https://scorecard.dev/viewer/?uri=github.com/lukislp/studyatrium-app) [![CodeQL](https://github.com/lukislp/studyatrium-app/actions/workflows/github-code-scanning/codeql/badge.svg)](https://github.com/lukislp/studyatrium-app/security/code-scanning)
+[![Release](https://img.shields.io/github/v/release/lukislp/studyatrium-app)](https://github.com/lukislp/studyatrium-app/releases)
+[![License: AGPL-3.0](https://img.shields.io/github/license/lukislp/studyatrium-app)](LICENSE)
 [![.NET MAUI](https://img.shields.io/badge/.NET_MAUI-10.0-512BD4)](https://dotnet.microsoft.com/apps/maui)
 
 [<img src="docs/app-store-badges/download-on-the-app-store-en-us.svg" alt="Download on the App Store" height="40">](https://apps.apple.com/app/id6825451536)  
 **StudyAtrium is on the [App Store](https://apps.apple.com/app/id6825451536)** - free for iPhone, iPad and Apple Watch (more apps by the same developer: [developer page](https://apps.apple.com/developer/id6825451538)). The app connects to your own StudyAtrium server; this repository is its source. Building it yourself or installing a TestFlight build is described below.
 
-Native app shell for [StudyAtrium](https://github.com/lukislp/studylife) built on **.NET MAUI Blazor Hybrid**.
+Native app shell for [StudyAtrium](https://github.com/lukislp/studyatrium) built on **.NET MAUI Blazor Hybrid**.
 The entire frontend (Razor components, CSS, JS interop, all 27 languages) comes **directly
 from the studylife repo via a project reference** — no copy, so the app UI is always
 automatically identical to the web/PWA UI. The app talks to the same REST API as the
@@ -20,14 +20,15 @@ https://github.com/user-attachments/assets/7c1e1ed2-c481-4aac-b32d-632c12f3846d
 
 ```
 repos/
-├── studylife/                  github.com/lukislp/studylife (Server, Client, Shared)
-└── studylife-app/               this repo (github.com/lukislp/studylife-app)
+├── studylife/                  github.com/lukislp/studyatrium (Server, Client, Shared)
+└── studyatrium-app/             this repo (github.com/lukislp/studyatrium-app)
     └── src/StudyLife.App/      MAUI Blazor Hybrid (references ../../studylife/src/StudyLife.Client)
 ```
 
-**Important:** Both repos must be checked out side by side, in the same parent directory,
-each under its own repo name (`studylife` and `studylife-app`) — the project reference is
-relative.
+**Important:** Both repos must be checked out side by side, in the same parent directory, and
+the server repo must sit in a folder named `studylife`
+(`git clone https://github.com/lukislp/studyatrium studylife`) — the project reference is
+relative. The name of this repo's folder does not matter.
 
 ![StudyAtrium mobile dashboard, showing the same shared UI this app's Blazor Hybrid shell renders natively](docs/screenshot.png)
 
@@ -36,16 +37,16 @@ exact same `StudyLife.Client` UI shown here, project-referenced rather than copi
 
 ## Which StudyAtrium the app bundles (the pin)
 
-The app bundles the shared client of `lukislp/studylife` at build time, so a released app version
+The app bundles the shared client of `lukislp/studyatrium` at build time, so a released app version
 must always contain the same client. [`studylife.version`](studylife.version) names the
-`lukislp/studylife` release (a tag such as `v3.33.2`) that every CI job, every release build and
+`lukislp/studyatrium` release (a tag such as `v3.33.2`) that every CI job, every release build and
 the Apple TestFlight workflow check out into `./studylife`, through the local action
 [`.github/actions/checkout-studylife`](.github/actions/checkout-studylife/action.yml). Rebuilding
 an old app tag therefore reproduces its client, and a new StudyAtrium release only reaches the app
 through a pull request that raises the pin.
 
 That pull request is opened by Renovate ([`renovate.json`](renovate.json): a regex manager on
-`studylife.version` with the `github-releases` datasource for `lukislp/studylife`). Its title is
+`studylife.version` with the `github-releases` datasource for `lukislp/studyatrium`). Its title is
 `fix(deps): bump studylife to vX.Y.Z`; a `fix` is a patch bump in the release policy
 (`.github/lktec-bot.yml`), so the next release the owner starts (see
 [Releasing](#releasing-maintainers)) ships it as a new app patch version. To raise the pin by
@@ -66,7 +67,7 @@ Its iOS and Mac Catalyst packs need Xcode 27.2, which the Apple jobs (runner lab
 studylife client, whose packages change with every pin bump (Renovate does not regenerate lock
 files), and CI narrows its target frameworks per job.
 
-The cross-repo test is deliberately the other way round: a pull request in `lukislp/studylife`
+The cross-repo test is deliberately the other way round: a pull request in `lukislp/studyatrium`
 builds its own tree and does not depend on this repository. To build the app against a local
 StudyAtrium checkout (for example one with unreleased changes), keep both repositories side by
 side as described above and check out whatever you need in `../studylife`; the pin only governs
@@ -162,7 +163,7 @@ page with a PKCE challenge and a random state (`AppSignInRequest` in `StudyLife.
 the redirect only when it carries that state, and redeems the code with its verifier at
 `/api/auth/exchange`. A raw token in the redirect is never accepted, so another app firing
 `studylife://auth` or a web page hitting the loopback port cannot sign the app into a different
-account. Needs a server whose sign-in pages echo the state (lukislp/studylife PR #541 or later).
+account. Needs a server whose sign-in pages echo the state (lukislp/studyatrium PR #541 or later).
 
 No associated-domains entitlement needed ⇒ **works with a free Apple account**.
 
@@ -194,7 +195,7 @@ app gets them without any code of its own:
 
 ## Installing on Android
 
-Every [release](https://github.com/lukislp/studylife-app/releases/latest) attaches
+Every [release](https://github.com/lukislp/studyatrium-app/releases/latest) attaches
 `StudyAtrium-android.apk`, signed with the project's release key. Its versionName is the
 release version and its versionCode is derived from it (see
 [Release signing](#android-release-signing-maintainers)), so each newer release installs as
@@ -226,14 +227,17 @@ repository's release workflow (`release.yml`) on `main`. Releases up to the one 
 workflow existed were signed by `ci-cd.yml`, and a notarized `StudyAtrium-macos.zip` added to such
 a release later (see "Apple release signing" below) is signed by the TestFlight workflow and has
 its own `StudyAtrium-macos.zip.intoto.jsonl`; the regular expression below accepts all three
-workflows:
+workflows. The repository was called `lukislp/studylife-app` until 2026-12-09, and the
+certificates name the repository as it was called at signing time: the regular expression
+accepts both names, and for a release up to v1.23.1 `gh attestation verify` needs
+`--repo lukislp/studylife-app`:
 
 ```bash
-gh release download --repo lukislp/studylife-app --pattern 'StudyAtrium-android.apk*'
+gh release download --repo lukislp/studyatrium-app --pattern 'StudyAtrium-android.apk*'
 cosign verify-blob --bundle StudyAtrium-android.apk.sigstore.json \
-  --certificate-identity-regexp '^https://github.com/lukislp/studylife-app/\.github/workflows/(release|ci-cd|apple-testflight)\.yml@refs/heads/main$' \
+  --certificate-identity-regexp '^https://github.com/lukislp/(studylife|studyatrium)-app/\.github/workflows/(release|ci-cd|apple-testflight)\.yml@refs/heads/main$' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com StudyAtrium-android.apk
-gh attestation verify StudyAtrium-android.apk --repo lukislp/studylife-app
+gh attestation verify StudyAtrium-android.apk --repo lukislp/studyatrium-app
 sha256sum StudyAtrium-android.apk
 ```
 
@@ -334,9 +338,9 @@ keytool -genkeypair -v -keystore studylife-release.jks -storetype PKCS12 \
   -dname "CN=StudyLife"
 keytool -list -v -keystore studylife-release.jks -alias studylife | grep SHA256   # fingerprint
 
-base64 -w0 studylife-release.jks | gh secret set ANDROID_KEYSTORE_BASE64 --repo lukislp/studylife-app
-gh secret set ANDROID_KEYSTORE_PASSWORD --repo lukislp/studylife-app   # prompts for the value
-gh secret set ANDROID_KEY_ALIAS --repo lukislp/studylife-app --body studylife
+base64 -w0 studylife-release.jks | gh secret set ANDROID_KEYSTORE_BASE64 --repo lukislp/studyatrium-app
+gh secret set ANDROID_KEYSTORE_PASSWORD --repo lukislp/studyatrium-app   # prompts for the value
+gh secret set ANDROID_KEY_ALIAS --repo lukislp/studyatrium-app --body studylife
 ```
 
 Keep the keystore file and its password backed up outside GitHub (a secret cannot be read
@@ -383,7 +387,7 @@ automatically fall back, no switch to forget and no separate code paths to maint
   or installed from TestFlight/the App Store (Apple strips `embedded.mobileprovision` there;
   those builds are always signed with `aps-environment`, `scripts/apple/entitlements/ios-app.plist`)
   and the server has an APNs key configured (`Apns__*`, see the main app repo's
-  [`docs/ARCHITECTURE.md`](https://github.com/lukislp/studylife/blob/main/docs/ARCHITECTURE.md)). Live Activities themselves (the lock screen card while the
+  [`docs/ARCHITECTURE.md`](https://github.com/lukislp/studyatrium/blob/main/docs/ARCHITECTURE.md)). Live Activities themselves (the lock screen card while the
   app is open/backgrounded) work on **any** signing tier — only the remote-push keep-alive
   needs paid signing.
 - **Native in-app passkey dialog** (Face ID directly in the app, without a browser sheet)
@@ -434,7 +438,7 @@ select both -> "Approve and deploy"). To upload an existing release again (for e
 rejected build): Actions -> "Apple TestFlight" -> "Run workflow" (branch `main`) -> enter the release
 tag, e.g. `v1.8.30`, or leave it empty for the latest release, and `rebuild` 1-99 (App Store Connect
 does not take a build number twice) -> "Run workflow", then approve the deployments. The jobs check
-out exactly the released commit (the sibling `lukislp/studylife` checkout is the release pinned
+out exactly the released commit (the sibling `lukislp/studyatrium` checkout is the release pinned
 in that tag's `studylife.version`) and use no caches. After Apple's processing (usually minutes,
 sometimes an hour) the builds show up in App Store Connect -> TestFlight.
 
@@ -461,7 +465,7 @@ same afterwards: `publish-notarized-zip` uploads it over the ZIP of that release
 `StudyAtrium-macos.zip.sigstore.json` (signer: `apple-testflight.yml` on `main`) and
 `StudyAtrium-macos.zip.intoto.jsonl` (its build provenance). The release's
 `provenance.intoto.jsonl` still lists the digest of the replaced ad-hoc ZIP; it stays valid for
-the other assets, and `gh attestation verify StudyAtrium-macos.zip --repo lukislp/studylife-app`
+the other assets, and `gh attestation verify StudyAtrium-macos.zip --repo lukislp/studyatrium-app`
 finds the new attestation. Without the Developer ID secrets the run leaves the release
 untouched (notice in the run).
 
@@ -491,11 +495,11 @@ exist on iOS only; the Mac build is a single bundle).
 *Verifying the notarized ZIP on a Mac:*
 
 ```bash
-gh release download v1.8.46 --repo lukislp/studylife-app --pattern 'StudyAtrium-macos.zip*'
+gh release download v1.8.46 --repo lukislp/studyatrium-app --pattern 'StudyAtrium-macos.zip*'
 cosign verify-blob --bundle StudyAtrium-macos.zip.sigstore.json \
-  --certificate-identity-regexp '^https://github.com/lukislp/studylife-app/\.github/workflows/apple-testflight\.yml@refs/heads/main$' \
+  --certificate-identity-regexp '^https://github.com/lukislp/(studylife|studyatrium)-app/\.github/workflows/apple-testflight\.yml@refs/heads/main$' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com StudyAtrium-macos.zip
-gh attestation verify StudyAtrium-macos.zip --repo lukislp/studylife-app
+gh attestation verify StudyAtrium-macos.zip --repo lukislp/studylife-app   # lukislp/studyatrium-app for releases after v1.23.1
 shasum -a 256 StudyAtrium-macos.zip                  # matches the job summary
 mkdir unpacked && ditto -x -k StudyAtrium-macos.zip unpacked
 APP="$(find unpacked -maxdepth 1 -name '*.app' | head -1)"
@@ -1671,7 +1675,7 @@ for it and its file under `Platforms/iOS/<language>.lproj/Localizable.strings`.
 
 Copyright (C) 2026 Lukas Koerber
 
-[AGPL-3.0](LICENSE) — consistent with the main [StudyAtrium](https://github.com/lukislp/studylife)
+[AGPL-3.0](LICENSE) — consistent with the main [StudyAtrium](https://github.com/lukislp/studyatrium)
 repo, since this app is built directly on top of its (AGPL-3.0) Client project via a project
 reference.
 
@@ -1686,7 +1690,7 @@ Music in the demo video above: "Happy Beats & Business Moves Vol. 12" by Sascha 
 
 - **Own code, AGPL-3.0.** The app's C# and Swift code in this repository and the
   `StudyLife.Client` / `StudyLife.Shared` libraries compiled into it from the
-  [studylife](https://github.com/lukislp/studylife) repository (including its `wwwroot`). All of
+  [studyatrium](https://github.com/lukislp/studyatrium) repository (including its `wwwroot`). All of
   it is copyright Lukas Koerber, the sole copyright holder, under AGPL-3.0.
 - **Third-party packages.** NuGet packages (the .NET MAUI and ASP.NET Core Blazor libraries under
   MIT, Markdig under BSD-2-Clause), the .NET/Mono runtime (MIT) and the DM Sans / DM Mono web

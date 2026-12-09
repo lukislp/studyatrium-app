@@ -1,6 +1,6 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "description": "Raises studylife.version (the pinned lukislp/studylife release) whenever studylife publishes a release. The commit is a fix(deps), so merging it cuts a patch release of the app. Dependabot keeps covering everything else.",
+  "description": "Raises studylife.version (the pinned lukislp/studyatrium release) whenever studylife publishes a release. The commit is a fix(deps), so merging it cuts a patch release of the app. Dependabot keeps covering everything else.",
   "extends": [
     "config:recommended",
     ":disableDependencyDashboard"
@@ -18,7 +18,7 @@
       "matchStrings": [
         "(?<currentValue>v\d+\.\d+\.\d+)"
       ],
-      "depNameTemplate": "lukislp/studylife",
+      "depNameTemplate": "lukislp/studyatrium",
       "datasourceTemplate": "github-releases",
       "versioningTemplate": "semver"
     }

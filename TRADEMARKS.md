@@ -21,7 +21,7 @@ right under the AGPL.
 ## Official channels
 
 - App Store: <https://apps.apple.com/app/id6825451536>
-- Source: <https://github.com/lukislp/studylife> (server and web client) and
-  <https://github.com/lukislp/studylife-app> (app)
+- Source: <https://github.com/lukislp/studyatrium> (server and web client) and
+  <https://github.com/lukislp/studyatrium-app> (app)
 - Questions: use the contact in [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md), or report security
   issues through [SECURITY.md](SECURITY.md).
