@@ -21,7 +21,8 @@ public struct AlertText: Equatable {
 }
 
 /// The readable content of an alert after decryption (relay.v1, section 9): a title, a body or
-/// both, and the id of the envelope it travelled in.
+/// both, the id of the envelope it travelled in and, optionally, the name of the page a tap on the
+/// notification opens (`dest`, section 9).
 public struct AlertContent: Equatable {
     /// The longest `e` the contract allows: `b64` of nonce (12) + ten blocks of 256 + tag (16),
     /// 2588 bytes, which are 3451 characters. A longer text is refused before it is decoded.
@@ -34,6 +35,16 @@ public struct AlertContent: Equatable {
     public let envelopeId: String
     public let title: String?
     public let body: String?
+    /// The destination name of the content, or nil when there is none or it is not a valid name
+    /// (`isDestination`). A name, never a URL; which page it leads to is the app's decision.
+    public let dest: String?
+
+    init(envelopeId: String, title: String?, body: String?, dest: String? = nil) {
+        self.envelopeId = envelopeId
+        self.title = title
+        self.body = body
+        self.dest = dest
+    }
 
     /// Authenticates and decrypts `e` (`b64(nonce || ciphertext || tag)`, AES-256-GCM, additional
     /// data `app_id 0x00 type 0x00 kid`) and then reads the padded plaintext. Nil when anything
@@ -120,7 +131,28 @@ public struct AlertContent: Equatable {
         if title == nil, body == nil {
             return nil
         }
-        return AlertContent(envelopeId: envelopeId, title: title, body: body)
+        // An optional destination name. One of another type or syntax is ignored: it never refuses the alert.
+        var dest: String?
+        if case .string(let name)? = members[Member.dest], isDestination(Array(name.utf8)) {
+            dest = name
+        }
+        return AlertContent(envelopeId: envelopeId, title: title, body: body, dest: dest)
+    }
+
+    /// The syntax of a destination name (relay.v1, section 9): 1 to 32 characters of `a-z`, `0-9` and
+    /// `-`, starting with a letter.
+    static func isDestination(_ text: [UInt8]) -> Bool {
+        guard text.count >= 1, text.count <= 32, (0x61...0x7A).contains(text[0]) else {
+            return false
+        }
+        return text.allSatisfy { character in
+            switch character {
+            case 0x61...0x7A, 0x30...0x39, 0x2D: // a-z 0-9 -
+                return true
+            default:
+                return false
+            }
+        }
     }
 
     /// The syntax of an app id (relay.v1, section 1): 1 to 63 characters of `a-z`, `0-9` and `-`,
@@ -144,5 +176,6 @@ public struct AlertContent: Equatable {
         static let id = Array("id".utf8)
         static let title = Array("title".utf8)
         static let body = Array("body".utf8)
+        static let dest = Array("dest".utf8)
     }
 }

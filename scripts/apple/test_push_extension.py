@@ -241,10 +241,13 @@ class DecryptionBoundaryTests(unittest.TestCase):
                 with self.subTest(file=path.name, name=name):
                     self.assertNotIn(name, code)
 
-    def test_changes_the_title_and_the_body_and_nothing_else(self):
-        # Sound, badge, thread id, interruption level and user info stay as they arrived.
-        self.assertEqual(sorted(re.findall(r"\bcontent\.(\w+)\s*=[^=]", self.service)), ["body", "title"])
-        self.assertNotRegex(self.service, r"\buserInfo\b[^\n]*=[^=]")
+    def test_changes_the_title_and_the_body_adds_the_destination_and_nothing_else(self):
+        # Sound, badge, thread id and interruption level stay as they arrived. The user info stays too, with
+        # one addition: the destination name of the content under the key "dest" (the app decides what it opens).
+        self.assertEqual(
+            sorted(re.findall(r"\bcontent\.(\w+)\s*=[^=]", self.service)), ["body", "title", "userInfo"])
+        self.assertEqual(re.findall(r"\buserInfo\[([^\]]*)\]\s*=[^=]", self.service), ['"dest"'])
+        self.assertIn("var userInfo = content.userInfo", self.service)
 
     def test_the_handler_is_called_in_one_place_and_once(self):
         # One call site, behind a lock that takes the handler away: a second delivery finds none.

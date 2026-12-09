@@ -112,6 +112,35 @@ final class AlertContentTests: XCTestCase {
         }
     }
 
+    func testAValidDestinationIsRead() throws {
+        for dest in ["focus", "calendar", "courses", "stats", "a", "a-1", "abcdefghijklmnopqrstuvwxyz012345"] {
+            let content = try XCTUnwrap(try openSealed(
+                #"{"dest":""# + dest + #"","id":"NSjm9jdBGmHpPHmC2NbhCg","title":"T"}"#), dest)
+
+            XCTAssertEqual(content.dest, dest)
+        }
+        XCTAssertNil(try openSealed(#"{"id":"NSjm9jdBGmHpPHmC2NbhCg","title":"T"}"#)?.dest)
+    }
+
+    func testAnInvalidDestinationIsIgnoredAndTheAlertStillOpens() throws {
+        let invalid = [
+            #""""#, #""Focus""#, #""1focus""#, #""-focus""#, #""focus_timer""#, #""focus timer""#, #""/focus""#,
+            #""https://example.com""#, #""abcdefghijklmnopqrstuvwxyz0123456""#, #""f\u00f6cus""#,
+            "7", "true", #"["focus"]"#, #"{"x":1}"#,
+        ]
+
+        for member in invalid {
+            let content = try XCTUnwrap(try openSealed(
+                #"{"body":"B","dest":"# + member + #","id":"NSjm9jdBGmHpPHmC2NbhCg","title":"T"}"#), member)
+
+            XCTAssertNil(content.dest, member)
+            XCTAssertEqual(content.title, "T", member)
+            XCTAssertEqual(content.body, "B", member)
+        }
+        // A null breaks the JSON rules of section 1 and refuses the content, as for any member.
+        XCTAssertNil(try openSealed(#"{"dest":null,"id":"NSjm9jdBGmHpPHmC2NbhCg","title":"T"}"#))
+    }
+
     func testTheSameNameInTwoDifferentObjectsIsNoDuplicate() throws {
         XCTAssertNotNil(try openSealed(
             #"{"a":{"x":1},"b":{"x":1},"c":[{"x":1},{"x":1}],"id":"NSjm9jdBGmHpPHmC2NbhCg","title":"T"}"#))

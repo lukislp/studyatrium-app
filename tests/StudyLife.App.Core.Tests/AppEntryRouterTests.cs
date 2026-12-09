@@ -101,4 +101,40 @@ public class AppEntryRouterTests
     [InlineData("com.example.focus")]
     public void UnknownQuickActions_AreNotTheApps(string? type) =>
         Assert.Null(AppEntryRouter.FromQuickAction(type));
+
+    [Theory]
+    [InlineData("focus", "/focus")]
+    [InlineData("calendar", "/calendar")]
+    [InlineData("courses", "/setup")]
+    [InlineData("stats", "/auswertung")]
+    public void ATappedNotification_OpensThePageItsDestinationNames(string destination, string route) =>
+        Assert.Equal(new AppEntryAction.Navigate(route), AppEntryRouter.FromNotificationTap(destination));
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData(" ")]
+    [InlineData("settings")]
+    [InlineData("Focus")]
+    [InlineData("CALENDAR")]
+    [InlineData(" focus")]
+    [InlineData("focus ")]
+    [InlineData("/focus")]
+    [InlineData("studylife://shortcut/focus")]
+    [InlineData("https://example.com/focus")]
+    [InlineData("app.studylife.mobile.focus")]
+    public void ATappedNotificationWithoutAKnownDestination_OpensNoPage(string? destination) =>
+        Assert.Null(AppEntryRouter.FromNotificationTap(destination));
+
+    [Fact]
+    public void ATappedNotification_OnlyOpensAPageAndNeverStartsAnything()
+    {
+        // The route of every destination is a plain page (a query string at most selects what to show).
+        foreach (var destination in AppNavigationRequest.Destinations)
+        {
+            var action = Assert.IsType<AppEntryAction.Navigate>(AppEntryRouter.FromNotificationTap(destination));
+            Assert.StartsWith("/", action.Route);
+            Assert.DoesNotContain("start", action.Route, StringComparison.OrdinalIgnoreCase);
+        }
+    }
 }

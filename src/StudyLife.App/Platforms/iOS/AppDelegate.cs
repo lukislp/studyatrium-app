@@ -108,8 +108,21 @@ internal sealed class ForegroundNotificationDelegate : UNUserNotificationCenterD
         UNNotificationResponse response, Action completionHandler)
     {
         RecordPushReceived();
+        // Only the tap itself (not dismiss or a custom action) opens a page: the destination name the
+        // notification service extension copied into the user info. The decision is AppEntryRouter's;
+        // DeepLinkService keeps the route until Blazor is ready, which covers a cold start from the tap.
+        if (response.ActionIdentifier == DefaultActionIdentifier)
+        {
+            var destination = response.Notification.Request.Content.UserInfo?[new NSString("dest")] as NSString;
+            AppEntryHandler.NotificationTap(destination?.ToString());
+        }
+
         completionHandler();
     }
+
+    /// <summary>UNNotificationDefaultActionIdentifier: the user tapped the notification itself (the dismiss and
+    /// custom actions have other identifiers). The value is documented by Apple.</summary>
+    private const string DefaultActionIdentifier = "com.apple.UNNotificationDefaultActionIdentifier";
 
     private static void RecordPushReceived() =>
         NativeTelemetry.Enqueue(new TelemetryEventDto { Type = "push", Event = "received" });

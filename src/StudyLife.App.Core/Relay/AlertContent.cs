@@ -9,16 +9,22 @@ namespace StudyLife.App.Core.Relay;
 /// </summary>
 public sealed class AlertContent
 {
-    private AlertContent(string envelopeId, string? title, string? body)
+    private AlertContent(string envelopeId, string? title, string? body, string? destination)
     {
         EnvelopeId = envelopeId;
         Title = title;
         Body = body;
+        Destination = destination;
     }
 
     public string EnvelopeId { get; }
     public string? Title { get; }
     public string? Body { get; }
+
+    /// <summary>The destination name (<c>dest</c>) the content carries, or null when there is none or it is not a
+    /// valid name (<see cref="IsDestination"/>). A name, never a URL; which page it leads to is the app's
+    /// decision (<see cref="AppEntryRouter.FromNotificationTap"/>).</summary>
+    public string? Destination { get; }
 
     /// <summary>
     /// Authenticates and decrypts <paramref name="e"/> (<c>b64(nonce || ciphertext || tag)</c>, AES-256-GCM,
@@ -75,6 +81,16 @@ public sealed class AlertContent
             return null;
         if (!members.ContainsKey("title") && !members.ContainsKey("body"))
             return null;
-        return new AlertContent(envelopeId, title, body);
+        // An optional destination name. One of another type or syntax is ignored: it never refuses the alert.
+        string? destination = null;
+        if (members.TryGetValue("dest", out var destMember) && destMember.IsString(out var name) && IsDestination(name))
+            destination = name;
+        return new AlertContent(envelopeId, title, body, destination);
     }
+
+    /// <summary>The syntax of a destination name (relay.v1, section 9): 1 to 32 characters of <c>a-z</c>,
+    /// <c>0-9</c> and <c>-</c>, starting with a letter.</summary>
+    private static bool IsDestination(string text) =>
+        text.Length is >= 1 and <= 32 && text[0] is >= 'a' and <= 'z'
+        && text.All(c => c is (>= 'a' and <= 'z') or (>= '0' and <= '9') or '-');
 }

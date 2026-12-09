@@ -2,7 +2,7 @@ namespace StudyLife.App.Core;
 
 /// <summary>
 /// Decides what the app does with what the system hands it on iOS: an opened URL, a continued user activity
-/// (Spotlight) or a home screen quick action. The platform code (Platforms/iOS/AppEntryHandler.cs) only
+/// (Spotlight), a home screen quick action or a tap on a remote notification. The platform code (Platforms/iOS/AppEntryHandler.cs) only
 /// unpacks UIKit's types into these plain values, carries out the <see cref="AppEntryAction"/> and hands
 /// anything that yields null on to MAUI (for example <c>studylife://auth</c>, the sign-in return).
 /// <para>
@@ -61,6 +61,15 @@ public static class AppEntryRouter
             ? $"{SpotlightNoteRoute}?note={noteId}"
             : SpotlightNoteRoute);
     }
+
+    /// <summary>A tap on a remote notification, by the destination name the alert carried (relay.v1, section 9:
+    /// the notification service extension copies <c>dest</c> into the user info). Exact match against the
+    /// names of <see cref="AppNavigationRequest"/>, so a URL, another case or an unknown name yields null and the
+    /// app just opens as it does without a destination. Opening a page never starts anything on it.</summary>
+    public static AppEntryAction? FromNotificationTap(string? destination) =>
+        AppNavigationRequest.FromDestination(destination) is { } request
+            ? new AppEntryAction.Navigate(request.Route)
+            : null;
 
     /// <summary>A home screen quick action, by its type (Info.plist UIApplicationShortcutItems).</summary>
     public static AppEntryAction? FromQuickAction(string? type) =>

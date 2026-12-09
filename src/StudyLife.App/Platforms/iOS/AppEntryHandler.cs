@@ -68,6 +68,13 @@ internal static class AppEntryHandler
         AppEntryRouter.FromQuickAction(shortcutItem.Type) is AppEntryAction.Navigate navigate
         && Navigate(navigate.Route);
 
+    /// <summary>A tap on a remote notification (UNNotificationDefaultActionIdentifier only): the destination
+    /// name the notification service extension copied into the user info (<c>dest</c>). A notification without a
+    /// known name, a local one (focus timer) included, leaves the app as it opens anyway.</summary>
+    public static bool NotificationTap(string? destination) =>
+        AppEntryRouter.FromNotificationTap(destination) is AppEntryAction.Navigate navigate
+        && Navigate(navigate.Route);
+
     private static bool Navigate(string route)
     {
         DeepLinks?.Dispatch(route);

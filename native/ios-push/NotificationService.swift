@@ -12,6 +12,10 @@ import UserNotifications
 // or "kid", no key, another key id, a content that does not authenticate or that the reader
 // refuses, or iOS running out of patience - the notification is handed back exactly as it arrived.
 //
+// When the content names a destination (`dest`: a name such as "calendar", never a URL), the extension
+// copies it into the user info of the notification under the key "dest". The app decides on a tap which
+// page that name opens (AppEntryRouter.FromNotificationTap); the extension decides nothing.
+//
 // Nothing is logged, stored or sent, and nothing but the one keychain item is read. Pure Swift on
 // purpose - the .NET runtime must not be loaded in an extension.
 final class NotificationService: UNNotificationServiceExtension {
@@ -52,7 +56,7 @@ final class NotificationService: UNNotificationServiceExtension {
 
     /// The notification with the decrypted title and body, or nil when there is nothing to decrypt
     /// or decryption fails for any reason. Sound, badge, thread id, interruption level and user
-    /// info stay as they arrived: only the two texts are replaced.
+    /// info stay as they arrived: the two texts are replaced and a valid destination is added to it.
     private static func readable(_ arrived: UNNotificationContent) -> UNNotificationContent? {
         guard let e = arrived.userInfo["e"] as? String,
               let kid = arrived.userInfo["kid"] as? String,
@@ -64,6 +68,11 @@ final class NotificationService: UNNotificationServiceExtension {
         }
         content.title = shown.title
         content.body = shown.body
+        if let dest = alert.dest {
+            var userInfo = content.userInfo
+            userInfo["dest"] = dest
+            content.userInfo = userInfo
+        }
         return content
     }
 }

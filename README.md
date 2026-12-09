@@ -805,7 +805,12 @@ the `case` in `scripts/store-screenshots/capture.sh` and the workflow's `languag
   the course progress widget opens the course list (`studylife://shortcut/courses` → `/setup`); the
   medium Today card keeps the plain app launch plus its focus button. A Spotlight note opens that note
   (`/notes?note=<id>`, only a plain positive number passes), a Spotlight course the course list. The
-  links live in one place, `WidgetLink` in `StudyTodayWidget.swift`.
+  links live in one place, `WidgetLink` in `StudyTodayWidget.swift`. A tap on a remote notification
+  (the notification itself, not dismiss or an action) opens the page its `dest` names (`focus`, `calendar`,
+  `courses`, `stats`; see "Notification service extension"): the app delegate reads `dest` from the
+  notification's user info and `AppEntryRouter.FromNotificationTap` decides, with the same allowlist as the
+  other entry points. A notification without a known `dest` (older servers, local notifications such as the
+  focus timer) only opens the app.
 - `wwwroot/index.html` — the app's host page. It carries its own Content-Security-Policy
   meta tag (the server's CSP header never reaches the bundled page; each directive is
   explained in the comment above it) and loads no inline script, so injected markup cannot
@@ -1239,8 +1244,8 @@ the extension finds no key and every notification keeps its text. iOS
 starts the extension only for a remote notification whose payload has `"mutable-content": 1` and an
 alert, which the server's own pushes do not set.
 
-- **What it does to a notification.** Only title and body change; sound, badge, thread id,
-  interruption level and user info stay. A content with a title and a body replaces both. A content
+- **What it does to a notification.** Title and body change, and a valid `dest` is added to the user
+  info; sound, badge, thread id, interruption level and the rest of the user info stay. A content with a title and a body replaces both. A content
   without a title keeps the fallback title (the app name). A content without a body shows no body
   (the fallback body would say "you have a new notification" under a title that already says
   which). If that would leave neither title nor body, the fallback stays.
@@ -1249,9 +1254,19 @@ alert, which the server's own pushes do not set.
   of the relay profile) and the type is `alert`. The content is authenticated first and parsed
   second. The decoder accepts base64url in its one spelling only, and the JSON reader follows the
   contract's rules (valid UTF-8, no member twice at any depth, no `null`, at most 16 levels, an
-  envelope `id`, at least one of `title` and `body`, unknown members ignored). An `e` longer than
+  envelope `id`, at least one of `title` and `body`, unknown members ignored). The optional `dest`
+  is a destination name (1 to 32 characters of `a-z`, `0-9` and `-`, starting with a letter, never a
+  URL); one of another type or syntax is ignored and never refuses the alert. An `e` longer than
   the contract allows is refused before it is decoded. It refuses what the .NET reader in
   `src/StudyLife.App.Core/Relay` refuses.
+- **Where a tap leads.** When the content carries a `dest`, the extension copies it into the notification's
+  user info under the key `dest` and decides nothing else. When the user taps the notification (the default
+  action), the app delegate hands the name to `AppEntryRouter.FromNotificationTap` in
+  `src/StudyLife.App.Core`, which maps `focus`, `calendar`, `courses` and `stats` (any name
+  `AppNavigationRequest` knows, exact match, no URLs) to a page; `DeepLinkService` buffers the route until the
+  web view is ready, so a cold start from a tap works. Opening a page never starts anything on it. Without a
+  `dest` (an older server) or with an unknown one the tap only opens the app, as before. There is no remote
+  push on Android, so nothing changes there.
 - **Where the key comes from.** The app writes the device's current content key into the
   keychain when it registers with the relay; the extension only reads it (`SecItemCopyMatching`, nothing else):
 
