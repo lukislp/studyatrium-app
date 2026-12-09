@@ -3,7 +3,9 @@ namespace StudyLife.App.Core;
 /// <summary>
 /// The UI text tables (Toolbelt.Blazor.I18nText, one JSON file per text class and language) as a folder of real
 /// files. The library reads them outside a browser from <c>AppContext.BaseDirectory/wwwroot/_content/i18ntext</c>
-/// with plain file access (its server-side text map reader). On iOS and Mac Catalyst the bundle is such a folder.
+/// with plain file access (its server-side text map reader). On iOS the flat bundle is such a folder. On Mac
+/// Catalyst the tables are files too, but in the bundle's resources folder, not below the base directory (see
+/// <see cref="BundleTextTableLocator"/>).
 /// An Android APK is not: the app's web assets are packed inside it and have no path, so the library found no
 /// file and the whole UI showed its keys ("Quote5", "TodaySessionsLabel"; release 1.19.5). The Android app
 /// therefore copies the tables out of the package once per build (<see cref="Sync"/>) and points the base

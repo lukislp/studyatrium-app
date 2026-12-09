@@ -111,6 +111,10 @@ PY
   # (App Store Connect ITMS-91053; the sources are checked by scripts/privacy/check.py in CI).
   python3 "$ROOT/scripts/privacy/check.py" --bundle maccatalyst "$app/Contents/Info.plist" "$app/Contents/Resources" \
     || fail "the privacy manifest or the purpose strings are missing from $app"
+  # The UI text tables must sit where MacTextTables (Platforms/MacCatalyst) points the library's base directory:
+  # Contents/Resources/wwwroot/_content/i18ntext. Without them the whole UI shows its keys (release 1.26.0).
+  compgen -G "$app/Contents/Resources/wwwroot/_content/i18ntext/*.json" >/dev/null \
+    || fail "the UI text tables are missing from $app/Contents/Resources/wwwroot/_content/i18ntext"
 }
 check_mac_bundle "$BUILT_APP"
 
