@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The card from Android 12: the same dark card as drawable/widget_background.xml with the launcher's own widget
+<!-- The card from Android 12: the same card as drawable/widget_background.xml with the launcher's own widget
      corner radius, so it lines up with the other widgets on the home screen (the layouts clip to it). -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
     <solid android:color="@color/widget_background" />

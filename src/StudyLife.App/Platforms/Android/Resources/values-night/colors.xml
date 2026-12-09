@@ -2,4 +2,17 @@
 <resources>
     <!-- Dark appearance of the launch screen (StudyLife.App.Core.ShellColors.Dark); the light value is in values/colors.xml. -->
     <color name="studylife_splash_background">#0e0e0f</color>
+
+    <!-- Home screen widgets, dark appearance (the light values and what each name is for are in values/colors.xml):
+         the app's dark card #0e0e0f, the same values as the iOS widgets. -->
+    <color name="widget_background">#0e0e0f</color>
+    <color name="widget_text_muted">#8f8c86</color>
+    <color name="widget_text_accent">#cc785c</color>
+    <color name="widget_text_primary">#e8e6e0</color>
+    <color name="widget_button_background">#2a1e1b</color>
+    <color name="widget_divider">#42403e</color>
+
+    <!-- The focus timer notification, dark appearance (see values/colors.xml). -->
+    <color name="timer_card_focus_segment">#cc785c</color>
+    <color name="timer_card_break_segment">#8f8c86</color>
 </resources>

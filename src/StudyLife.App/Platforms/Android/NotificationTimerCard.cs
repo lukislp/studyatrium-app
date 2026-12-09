@@ -270,8 +270,9 @@ public sealed class NotificationTimerCard : ITimerLiveCard
 
         try
         {
-            var accent = new Android.Graphics.Color(context.GetColor(Resource.Color.widget_text_accent));
-            var muted = new Android.Graphics.Color(context.GetColor(Resource.Color.widget_text_muted));
+            // The card's own colours (values / values-night), not the widget's: light or dark with the system.
+            var accent = new Android.Graphics.Color(context.GetColor(Resource.Color.timer_card_focus_segment));
+            var muted = new Android.Graphics.Color(context.GetColor(Resource.Color.timer_card_break_segment));
             var style = new Notification.ProgressStyle();
             var position = 0;
             var progress = 0;
