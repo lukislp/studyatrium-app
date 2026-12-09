@@ -17,18 +17,19 @@ own.
 
 ## This repository does not stand alone
 
-The app's Blazor UI comes from the main [`studylife`](https://github.com/lukislp/studylife)
+The app's Blazor UI comes from the main [`studyatrium`](https://github.com/lukislp/studyatrium)
 repository by project reference, not by copy: `StudyLife.App.slnx` pulls in
 `../studylife/src/StudyLife.Client` and `../studylife/src/StudyLife.Shared`. Check both
-repositories out as siblings:
+repositories out as siblings, the server repository in a folder named `studylife`
+(`git clone https://github.com/lukislp/studyatrium studylife`):
 
 ```
 your-workspace/
   studylife/
-  studylife-app/
+  studyatrium-app/
 ```
 
-Every CI job does the same thing with a second checkout of `lukislp/studylife` into `./studylife`.
+Every CI job does the same thing with a second checkout of `lukislp/studyatrium` into `./studylife`.
 A UI change usually belongs in that repository; this one holds the native shell, platform
 services and packaging.
 

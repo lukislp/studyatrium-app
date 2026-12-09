@@ -1,6 +1,6 @@
 name: Check out the pinned StudyAtrium release
 description: >
-  Checks out lukislp/studylife at the release named in studylife.version (repository root) into
+  Checks out lukislp/studyatrium at the release named in studylife.version (repository root) into
   ./studylife, the sibling the app's project reference expects, and verifies that the tag still
   names the commit the release was built from. The repository itself must be checked out first.
 
@@ -28,7 +28,7 @@ runs:
         echo "ref=$ref" >> "$GITHUB_OUTPUT"
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
-        repository: lukislp/studylife
+        repository: lukislp/studyatrium
         ref: ${{ steps.pin.outputs.ref }}
         path: studylife
         persist-credentials: false
@@ -41,7 +41,7 @@ runs:
         set -euo pipefail
         work="$(mktemp -d)"
         trap 'rm -rf "$work"' EXIT
-        gh release download "$REF" --repo lukislp/studylife --pattern server.zip --dir "$work"
+        gh release download "$REF" --repo lukislp/studyatrium --pattern server.zip --dir "$work"
         # Signed by studylife's own release workflow on main; anything else fails the verification.
         # The certificate names the repository as it was called when the release was signed, so
         # releases from before the rename to lukislp/studyatrium verify under lukislp/studylife.
@@ -55,6 +55,7 @@ runs:
             --format json \
             --jq '[.[].verificationResult.statement.predicate.buildDefinition.resolvedDependencies[].digest.gitCommit] | unique | join(" ")')"; then
             verified=true
+            echo "server.zip provenance verified, signed by $signer"
             break
           fi
         done
