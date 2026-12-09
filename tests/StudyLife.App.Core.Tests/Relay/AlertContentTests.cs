@@ -143,6 +143,53 @@ public class AlertContentTests
     public void SomethingThatIsNoCiphertext_DoesNotOpen(string? e) =>
         Assert.Null(AlertContent.Open(Key, "example-app", PushType.Alert, e));
 
+    [Theory]
+    [InlineData("focus")]
+    [InlineData("calendar")]
+    [InlineData("courses")]
+    [InlineData("stats")]
+    [InlineData("a")]
+    [InlineData("a-1")]
+    [InlineData("abcdefghijklmnopqrstuvwxyz012345")]
+    public void AValidDestination_IsRead(string destination) =>
+        Assert.Equal(destination, OpenSealed($$"""{"dest":"{{destination}}","id":"NSjm9jdBGmHpPHmC2NbhCg","title":"T"}""")!.Destination);
+
+    [Fact]
+    public void AContentWithoutADestination_HasNone() =>
+        Assert.Null(OpenSealed("""{"id":"NSjm9jdBGmHpPHmC2NbhCg","title":"T"}""")!.Destination);
+
+    [Theory]
+    [InlineData("\"\"")]
+    [InlineData("\"Focus\"")]
+    [InlineData("\"1focus\"")]
+    [InlineData("\"-focus\"")]
+    [InlineData("\"focus_timer\"")]
+    [InlineData("\"focus timer\"")]
+    [InlineData("\"/focus\"")]
+    [InlineData("\"https://example.com\"")]
+    [InlineData("\"abcdefghijklmnopqrstuvwxyz0123456\"")]
+    [InlineData("\"f\\u00f6cus\"")]
+    [InlineData("null")]
+    [InlineData("7")]
+    [InlineData("true")]
+    [InlineData("[\"focus\"]")]
+    [InlineData("{\"x\":1}")]
+    public void AnInvalidDestination_IsIgnoredAndTheAlertStillOpens(string member)
+    {
+        var content = OpenSealed($$"""{"body":"B","dest":{{member}},"id":"NSjm9jdBGmHpPHmC2NbhCg","title":"T"}""");
+
+        // A null inside an object breaks the JSON rules of section 1 and refuses the whole content.
+        if (member == "null")
+        {
+            Assert.Null(content);
+            return;
+        }
+
+        Assert.NotNull(content);
+        Assert.Null(content.Destination);
+        Assert.Equal(("T", "B"), (content.Title, content.Body));
+    }
+
     [Fact]
     public void ACiphertextWithoutPlaintext_DoesNotOpen() =>
         Assert.Null(AlertContent.Open(Key, "example-app", PushType.Alert, Seal([])));
