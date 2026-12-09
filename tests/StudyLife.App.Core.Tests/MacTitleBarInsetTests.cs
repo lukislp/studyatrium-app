@@ -22,7 +22,7 @@ public class MacTitleBarInsetTests
     {
         var code = Read("src", "StudyLife.App", "MainPage.xaml.cs");
 
-        Assert.Matches(new Regex(@"#if MACCATALYST\s[^#]*SafeAreaEdges = new SafeAreaEdges(SafeAreaRegions.Container);\s*#endif"), code);
+        Assert.Matches(new Regex(@"#if MACCATALYST\s[^#]*SafeAreaEdges = new SafeAreaEdges\(SafeAreaRegions\.Container\);\s*#endif"), code);
         Assert.Single(Regex.Matches(code, @"^\s*SafeAreaEdges\s*=", RegexOptions.Multiline));
     }
 
