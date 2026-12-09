@@ -138,44 +138,47 @@ public static class AttestationObject
         }
 
         var argument = ReadArgument(data, ref position, info);
-        switch (major)
+        return major switch
         {
-            case 0:
-                return argument;
-            case 1:
-                return -1 - argument;
-            case 2:
-            case 3:
-            {
-                var length = CheckedLength(argument, data.Length - position);
-                var bytes = data.Slice(position, length);
-                position += length;
-                return major == 2 ? bytes.ToArray() : Encoding.UTF8.GetString(bytes);
-            }
-            case 4:
-            {
-                var count = CheckedLength(argument, data.Length - position);
-                var items = new List<object?>(count);
-                for (var i = 0; i < count; i++)
-                    items.Add(ReadItem(data, ref position, depth + 1));
-                return items;
-            }
-            case 5:
-            {
-                var count = CheckedLength(argument, (data.Length - position) / 2);
-                var map = new Dictionary<string, object?>(count, StringComparer.Ordinal);
-                for (var i = 0; i < count; i++)
-                {
-                    var key = ReadItem(data, ref position, depth + 1);
-                    map[key as string ?? Convert.ToString(key, System.Globalization.CultureInfo.InvariantCulture) ?? ""] =
-                        ReadItem(data, ref position, depth + 1);
-                }
-                return map;
-            }
-            default:
-                // Tags (6) are not part of an attestation object.
-                throw new FormatException("Unsupported CBOR item.");
+            0 => argument,
+            1 => -1 - argument,
+            2 => ReadBytes(data, ref position, argument),
+            3 => Encoding.UTF8.GetString(ReadBytes(data, ref position, argument)),
+            4 => ReadArray(data, ref position, argument, depth),
+            5 => ReadMap(data, ref position, argument, depth),
+            // Tags (6) are not part of an attestation object.
+            _ => throw new FormatException("Unsupported CBOR item."),
+        };
+    }
+
+    private static byte[] ReadBytes(ReadOnlySpan<byte> data, ref int position, long argument)
+    {
+        var length = CheckedLength(argument, data.Length - position);
+        var bytes = data.Slice(position, length).ToArray();
+        position += length;
+        return bytes;
+    }
+
+    private static List<object?> ReadArray(ReadOnlySpan<byte> data, ref int position, long argument, int depth)
+    {
+        var count = CheckedLength(argument, data.Length - position);
+        var items = new List<object?>(count);
+        for (var i = 0; i < count; i++)
+            items.Add(ReadItem(data, ref position, depth + 1));
+        return items;
+    }
+
+    private static Dictionary<string, object?> ReadMap(ReadOnlySpan<byte> data, ref int position, long argument, int depth)
+    {
+        var count = CheckedLength(argument, (data.Length - position) / 2);
+        var map = new Dictionary<string, object?>(count, StringComparer.Ordinal);
+        for (var i = 0; i < count; i++)
+        {
+            var key = ReadItem(data, ref position, depth + 1);
+            var name = key as string ?? Convert.ToString(key, System.Globalization.CultureInfo.InvariantCulture) ?? "";
+            map[name] = ReadItem(data, ref position, depth + 1);
         }
+        return map;
     }
 
     private static long ReadArgument(ReadOnlySpan<byte> data, ref int position, int info)
