@@ -202,7 +202,14 @@ if [ "$SIGN_MODE" = app-store ]; then
   PROFILE="$PROFILE_DIR/mac.provisionprofile"
   $SIGNING check-profile "$PROFILE" --bundle-id "$APP_ID" --team "$APPLE_TEAM_ID" --kind app-store --platform maccatalyst
   cp "$PROFILE" "$MAS_APP/Contents/embedded.provisionprofile"
-  $SIGNING entitlements --declared "$MAS_ENTITLEMENTS" --profile "$PROFILE" --out "$WORK/mas-ents.plist"
+  # App Attest diagnostic (Platforms/MacCatalyst/MacAppAttestDiagnostic.cs): the entitlement is added here and
+  # not to Entitlements.plist because it is restricted - an ad-hoc signature (pull request builds, which launch
+  # the app) cannot carry it without a profile, the system would refuse to start the app. Mirrors the iOS app
+  # (scripts/apple/entitlements/ios-app.plist). signing.py fails below, naming the key, when the Mac profile does
+  # not grant it: enable App Attest for the Mac App ID and regenerate the profile.
+  cp "$MAS_ENTITLEMENTS" "$WORK/mas-declared.plist"
+  plutil -insert com.apple.developer.devicecheck.appattest-environment -string production "$WORK/mas-declared.plist"
+  $SIGNING entitlements --declared "$WORK/mas-declared.plist" --profile "$PROFILE" --out "$WORK/mas-ents.plist"
   sign_app "$MAS_APP" "$DISTRIBUTION_IDENTITY" "$WORK/mas-ents.plist" no "$SIGNING_KEYCHAIN"
   productbuild --component "$MAS_APP" /Applications --sign "$INSTALLER_IDENTITY" \
     --keychain "$SIGNING_KEYCHAIN" "$PKG_OUTPUT"

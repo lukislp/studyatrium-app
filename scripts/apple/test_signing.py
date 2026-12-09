@@ -223,6 +223,31 @@ class AppAttestEntitlement(unittest.TestCase):
         self.assertNotIn(APP_ATTEST, self.declared("maccatalyst-developer-id.plist"))
         self.assertNotIn(APP_ATTEST, signing.load_plist_bytes(mac.read_bytes()))
 
+    def test_the_mac_release_adds_it_for_the_app_store_package_only(self):
+        """The App Attest test of the Mac app (MacAppAttestDiagnostic): the key is inserted into the declared
+        entitlements of the App Store package only, after the profile check and before signing.py runs. The ad-hoc
+        pull request build and the Developer ID ZIP never carry it (a restricted key without a profile keeps
+        the app from launching)."""
+        script = (REPO_ROOT / "scripts/apple/release-maccatalyst.sh").read_text(encoding="utf-8")
+        insert = f'plutil -insert {APP_ATTEST} -string production "$WORK/mas-declared.plist"'
+        self.assertEqual(script.count(APP_ATTEST), 1)
+        self.assertIn(insert, script)
+        declared = 'entitlements --declared "$WORK/mas-declared.plist" --profile "$PROFILE"'
+        self.assertIn(declared, script)
+        self.assertLess(script.index(insert), script.index(declared))
+        adhoc = 'entitlements --declared "$MAS_ENTITLEMENTS" --out "$WORK/mas-ents.plist"'
+        self.assertIn(adhoc, script)
+
+    def test_a_mac_profile_without_the_capability_fails_with_its_name(self):
+        declared = signing.load_plist_bytes(
+            (REPO_ROOT / "src/StudyLife.App/Platforms/MacCatalyst/Entitlements.plist").read_bytes())
+        declared[APP_ATTEST] = "production"
+        with self.assertRaisesRegex(signing.SigningError, APP_ATTEST.replace(".", r"\.") + r" \(not in the profile"):
+            signing.build_entitlements(declared, mac_profile())
+        profile = mac_profile()
+        profile["Entitlements"][APP_ATTEST] = APP_ATTEST_GRANT
+        self.assertEqual(signing.build_entitlements(declared, profile)[APP_ATTEST], "production")
+
     def test_device_builds_declare_it_for_the_main_app_only(self):
         """native/ios-signing/project.yml: once, in the main app target, as production."""
         text = (REPO_ROOT / "native/ios-signing/project.yml").read_text(encoding="utf-8")

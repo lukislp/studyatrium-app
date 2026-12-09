@@ -547,7 +547,7 @@ the App Group is `group.app.studylife.mobile`):
 
 | Bundle ID | Bundle | Capabilities |
 | --- | --- | --- |
-| `app.studylife.mobile` | iOS app, also the Mac Catalyst app (same ID, one App Store Connect record with iOS and macOS) | App Groups, Push Notifications, HealthKit, App Attest (signed into the iOS app only) |
+| `app.studylife.mobile` | iOS app, also the Mac Catalyst app (same ID, one App Store Connect record with iOS and macOS) | App Groups, Push Notifications, HealthKit, App Attest (signed into the iOS app, and the TestFlight Mac app for the App Attest test) |
 | `app.studylife.mobile.widgets` | widgets / Live Activity extension | App Groups |
 | `app.studylife.mobile.share` | share extension | App Groups |
 | `app.studylife.mobile.push` | notification service extension (decrypts the content of alerts sent through the push relay) | App Groups |
@@ -568,8 +568,21 @@ an App ID with the App Attest capability; a profile without it fails the `testfl
 "does not grant: com.apple.developer.devicecheck.appattest-environment". The profile lists the
 environments it allows and the signature names one: `signing.py` accepts the declared value when it
 is the profile's value or one of its values, and signs the declared value. No extension declares the
-key, and neither does the Mac app (the capability is on the shared App ID, but Apple offers no App
-Attest to a Mac Catalyst app). Device builds from the Mac declare the same value in
+key. The Mac app does not use App Attest for anything (no relay), but the TestFlight build of the
+Mac Catalyst app declares the key too (added in `scripts/apple/release-maccatalyst.sh`, not in
+`Entitlements.plist`: it is restricted, so the ad-hoc signed pull request build could not launch with
+it) for the **App Attest test**, a diagnostic that answers whether the service works in the Mac
+Catalyst build on macOS 27 (Apple's documentation says it does not; WWDC26 session 201 says it does
+on macOS 27). It needs a Mac profile that grants the key: regenerate `APPLE_PROFILE_MAC_BASE64` after
+the capability is on the App ID, or `testflight-macos` fails at "does not grant". The test is the
+Help menu entry "App Attest test (diagnostic)" (`Platforms/MacCatalyst/MacAppAttestDiagnostic.cs`;
+decisions in `StudyLife.App.Core/Relay/AppAttestProbe.cs` and `AttestationObject.cs`). It runs only
+when picked, calls `isSupported`, `generateKey` and `attestKey` over a random local 32-byte hash,
+reports the result and what the attestation contains (error domain and code, size, certificate
+count, whether the leaf certificate has the extension 1.2.840.113635.100.8.6, the AAGUID) in an
+alert with a Copy button, and sends and keeps nothing (the key identifier is shown only as a short
+SHA-256 prefix). Remove it, and the entitlement line in the script, once the question is answered.
+Device builds from the Mac declare the same value in
 `native/ios-signing/project.yml`; `scripts/sign-and-install.sh` writes `production` into the
 entitlements it takes from the development profile, because the push relay accepts production
 attestations only and a development-signed build would otherwise attest in Apple's sandbox.
