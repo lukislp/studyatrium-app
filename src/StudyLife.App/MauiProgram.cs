@@ -103,6 +103,11 @@ public static class MauiProgram
         // showed the keys instead of the texts on Android), see AndroidTextTables.
         AndroidTextTables.Install();
 #endif
+#if MACCATALYST
+        // The tables are files in Contents/Resources, but the base directory is Contents/MonoBundle (release 1.26.0
+        // showed the keys instead of the texts on the Mac), see MacTextTables.
+        MacTextTables.Install();
+#endif
         builder.Services.AddI18nText(options => options.PersistenceLevel = PersistanceLevel.SessionAndLocal);
 
         // A store screenshot run (simulator builds made for it only, see StoreScreenshotSession) sets the

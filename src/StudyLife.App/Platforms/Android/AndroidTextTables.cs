@@ -7,7 +7,9 @@ namespace StudyLife.App;
 /// below <c>AppContext.BaseDirectory/wwwroot</c>; the APK keeps them as assets, which are no files, so every
 /// text fell back to its key (release 1.19.5). The tables are copied once per build to a folder of the app's own
 /// storage and the base directory is pointed there, before the I18nText service is first used. See
-/// <see cref="BundledTextTables"/>. iOS and Mac Catalyst need none of this: their bundle already is that folder.
+/// <see cref="BundledTextTables"/>. iOS needs none of this: its flat bundle already is that folder.
+/// Mac Catalyst keeps the tables in the bundle's resources folder and points the base directory there, see
+/// <see cref="MacTextTables"/>.
 /// </summary>
 internal static class AndroidTextTables
 {
