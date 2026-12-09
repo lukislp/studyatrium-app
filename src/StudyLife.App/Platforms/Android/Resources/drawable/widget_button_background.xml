@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The "Start focus" button of the medium widget: the accent at 15 percent on the card, a capsule like the iOS one. -->
+<!-- The "Start focus" button of the medium widget: an accent tint on the card (@color/widget_button_background, light or dark), a capsule like the iOS one. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
     <solid android:color="@color/widget_button_background" />
     <corners android:radius="24dp" />

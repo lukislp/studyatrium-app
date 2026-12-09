@@ -922,9 +922,14 @@ Android offers the widgets iOS has, from the same snapshot (`HomeWidgetSnapshot`
   the app was swiped away. It is lost on a reboot until the app is opened. The iOS bridge call in `HomeWidgetSnapshot` is
   not touched.
 - **Accessibility:** each widget is one element with one spoken sentence; the "Start focus" button is the one control of its
-  own (48 dp). Text is in sp and wraps, colours are the card's tokens (`values/colors.xml`, contrast checked in
-  `scripts/apple/test_android_widget_accessibility.py`), nothing is conveyed by colour alone. The texts are the iOS
+  own (48 dp). Text is in sp and wraps, colours are the card's tokens, nothing is conveyed by colour alone. The texts are the iOS
   catalog's, in the 27 languages (`widget_strings.xml`, `scripts/apple/test_widget_languages.py`).
+- **Light and dark:** the widgets follow the system's dark mode. Every widget colour is one light/dark pair
+  (`values/colors.xml` light, `values-night/colors.xml` dark) with the same values as the iOS widgets
+  (`StudyColorValue`): the app's light page and text colours in light mode, its dark card in dark mode. The focus timer
+  notification's progress segments have their own pair (`timer_card_*`), independent of the widget's.
+  `scripts/apple/test_android_widget_accessibility.py` checks 4.5:1 for every widget text and 3:1 for the bar and the
+  notification segments, in both appearances, and that the Android values equal the iOS ones.
 
 ### Accessibility of the Live Activity, widgets and watch
 

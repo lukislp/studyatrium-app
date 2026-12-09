@@ -4,7 +4,11 @@ run with `python3 -m unittest discover -s scripts/apple`.
 * the home screen widget (layout/widget_study_today.xml, StudyTodayWidgetProvider.cs) is one tap target with a
   composed, localised content description; its texts are hidden from TalkBack, none is limited to one line, and
   every colour comes from values/colors.xml,
-* the muted widget text reaches 4.5:1 on the card (WCAG 1.4.3), matching the iOS widgets' #8f8c86,
+* the widgets follow the system's light and dark mode: every widget colour is one light/dark pair (values and
+  values-night colors.xml), the same values as the iOS widgets (StudyColorValue), and every text reaches 4.5:1 on
+  its background in both appearances (WCAG 1.4.3), the progress bar 3:1 (WCAG 1.4.11),
+* the focus timer notification has its own light/dark segment colours, independent of the widget's, at 3:1 on the
+  system's notification backgrounds,
 * the WebView's text zoom is pinned at 100 and the system font size is reported to the page (WebViewTextScale,
   AndroidTextScale in StudyLife.App.Core), and the activity handles a font scale change itself instead of
   restarting Blazor,
@@ -17,6 +21,7 @@ import re
 import unittest
 import xml.etree.ElementTree as ET
 
+import test_accessible_presentation as ap
 import test_localization as loc
 
 ROOT = loc.ROOT
@@ -28,7 +33,6 @@ LAYOUT_MEDIUM = RES / "layout" / "widget_study_today_medium.xml"
 LAYOUT_COURSES = RES / "layout" / "widget_course_progress.xml"
 STYLES = RES / "values" / "widget_styles.xml"
 COURSES_PROVIDER = ANDROID / "CourseProgressWidgetProvider.cs"
-COLORS = RES / "values" / "colors.xml"
 BACKGROUND = RES / "drawable" / "widget_background.xml"
 PROVIDER = ANDROID / "StudyTodayWidgetProvider.cs"
 MAIN_ACTIVITY = ANDROID / "MainActivity.cs"
@@ -51,8 +55,14 @@ def contrast(foreground: str, background: str) -> float:
     return (a + 0.05) / (b + 0.05)
 
 
-def colours() -> dict[str, str]:
-    return {c.get("name"): c.text.strip() for c in ET.parse(COLORS).getroot().iter("color")}
+def colours(folder: str = "values") -> dict[str, str]:
+    """The colours of values/colors.xml (the light appearance and every default) or values-night/colors.xml (dark)."""
+    path = RES / folder / "colors.xml"
+    return {c.get("name"): c.text.strip().lower() for c in ET.parse(path).getroot().iter("color")}
+
+
+# The folder of each appearance: Android takes values-night when the system is in dark mode.
+APPEARANCE_FOLDERS = {"light": "values", "dark": "values-night"}
 
 
 def widget_views(layout=LAYOUT) -> dict[str, ET.Element]:
@@ -178,35 +188,102 @@ class WidgetSizesLayoutTests(unittest.TestCase):
         self.assertEqual(["widget_root"], re.findall(r"SetOnClickPendingIntent\(\s*Resource\.Id\.(\w+)", text))
 
 
+WIDGET_COLOURS = ("widget_background", "widget_text_muted", "widget_text_accent", "widget_text_primary",
+                  "widget_button_background", "widget_divider")
+TIMER_CARD_COLOURS = ("timer_card_focus_segment", "timer_card_break_segment")
+
+# (foreground, background, minimum, where) of the widgets: 4.5:1 for text, 3:1 for the progress bar fill.
+WIDGET_PAIRS = [
+    ("widget_text_primary", "widget_background", 4.5, "values, course names, streak"),
+    ("widget_text_muted", "widget_background", 4.5, "labels, hours, empty state"),
+    ("widget_text_accent", "widget_background", 4.5, "the numerals, the timer"),
+    ("widget_text_accent", "widget_button_background", 4.5, "the Start focus text on its button"),
+    ("widget_text_accent", "widget_background", 3.0, "the progress bar fill"),
+]
+
+# The Android widget colour that is the same as each iOS palette colour (StudyColorValue).
+IOS_TWIN = {
+    "widget_background": "background",
+    "widget_text_primary": "foreground",
+    "widget_text_muted": "muted",
+    "widget_text_accent": "accent",
+    "widget_button_background": "accentTint",
+}
+
+# The system draws the notification; its background depends on the device and the wallpaper colours. These are
+# the Material 3 surfaces a notification sits on (white and the light surface containers; the dark surface and
+# containers), so the check holds on stock Android and with dynamic colour.
+NOTIFICATION_BACKGROUNDS = {
+    "light": ("#ffffff", "#fef7ff", "#f3edf7", "#ece6f0"),
+    "dark": ("#141218", "#1d1b20", "#211f26", "#2b2930"),
+}
+
+
 class WidgetContrastTests(unittest.TestCase):
-    def test_every_widget_text_colour_reaches_4_5_to_1_on_the_card(self):
-        palette = colours()
-        card = palette["widget_background"]
-        for name in ("widget_text_muted", "widget_text_accent", "widget_text_primary"):
+    def test_every_widget_and_timer_card_colour_has_a_light_and_a_dark_value(self):
+        for name in WIDGET_COLOURS + TIMER_CARD_COLOURS:
             with self.subTest(colour=name):
-                self.assertGreaterEqual(contrast(palette[name], card), 4.5)
+                light, dark = colours("values").get(name), colours("values-night").get(name)
+                self.assertIsNotNone(light, "missing in values/colors.xml")
+                self.assertIsNotNone(dark, "missing in values-night/colors.xml")
+                self.assertNotEqual(light, dark)
 
-    def test_the_start_focus_text_reaches_4_5_to_1_on_its_button(self):
-        palette = colours()
-        self.assertGreaterEqual(contrast(palette["widget_text_accent"], palette["widget_button_background"]), 4.5)
+    def test_every_widget_text_reaches_aa_in_both_appearances(self):
+        for appearance, folder in APPEARANCE_FOLDERS.items():
+            palette = colours(folder)
+            for fg, bg, minimum, where in WIDGET_PAIRS:
+                ratio = contrast(palette[fg], palette[bg])
+                with self.subTest(appearance=appearance, fg=fg, bg=bg, where=where):
+                    self.assertGreaterEqual(ratio, minimum, f"{fg} on {bg} in {appearance}: {ratio:.2f}:1")
 
-    def test_the_button_is_the_accent_at_15_percent_over_the_card(self):
-        palette = colours()
-        accent, card = palette["widget_text_accent"].lstrip("#"), palette["widget_background"].lstrip("#")
-        blended = "#" + "".join(
-            f"{round(0.15 * int(accent[i:i + 2], 16) + 0.85 * int(card[i:i + 2], 16)):02x}" for i in (0, 2, 4)
-        )
-        self.assertEqual(blended, palette["widget_button_background"].lower())
+    def test_the_widget_colours_are_the_ios_widget_colours(self):
+        ios = ap.color_pairs()
+        for appearance, folder in APPEARANCE_FOLDERS.items():
+            palette = colours(folder)
+            for android, swift in IOS_TWIN.items():
+                with self.subTest(appearance=appearance, colour=android):
+                    self.assertEqual("#%06x" % ios[swift][appearance], palette[android])
 
-    def test_the_muted_text_is_the_ios_muted_colour(self):
-        self.assertEqual("#8f8c86", colours()["widget_text_muted"].lower())
+    def test_the_divider_is_quieter_than_the_muted_text(self):
+        # Decoration (the divider and the bar track): it sits between the card and the muted text.
+        for appearance, folder in APPEARANCE_FOLDERS.items():
+            palette = colours(folder)
+            with self.subTest(appearance=appearance):
+                self.assertLess(contrast(palette["widget_divider"], palette["widget_background"]),
+                                contrast(palette["widget_text_muted"], palette["widget_background"]))
 
     def test_the_old_muted_colour_was_below_the_bar(self):
-        # Documents why the token changed: #6b6965 on the card is about 3.5:1.
-        self.assertLess(contrast("#6b6965", colours()["widget_background"]), 4.5)
+        # Documents why the token changed: #6b6965 on the dark card is about 3.5:1.
+        self.assertLess(contrast("#6b6965", colours("values-night")["widget_background"]), 4.5)
 
     def test_the_card_is_the_apps_background(self):
-        self.assertEqual("#0e0e0f", colours()["widget_background"].lower())
+        self.assertEqual("#f4f2ee", colours("values")["widget_background"])
+        self.assertEqual("#0e0e0f", colours("values-night")["widget_background"])
+        self.assertEqual(colours("values")["studylife_splash_background"], colours("values")["widget_background"])
+
+
+class TimerCardColourTests(unittest.TestCase):
+    CARD = ANDROID / "NotificationTimerCard.cs"
+
+    def test_the_segments_reach_3_to_1_on_the_notification_background(self):
+        for appearance, folder in APPEARANCE_FOLDERS.items():
+            palette = colours(folder)
+            for name in TIMER_CARD_COLOURS:
+                for background in NOTIFICATION_BACKGROUNDS[appearance]:
+                    ratio = contrast(palette[name], background)
+                    with self.subTest(appearance=appearance, colour=name, background=background):
+                        self.assertGreaterEqual(ratio, 3.0, f"{name} on {background}: {ratio:.2f}:1")
+
+    def test_the_card_uses_its_own_colours_not_the_widgets(self):
+        text = self.CARD.read_text(encoding="utf-8")
+        self.assertIn("Resource.Color.timer_card_focus_segment", text)
+        self.assertIn("Resource.Color.timer_card_break_segment", text)
+        self.assertNotIn("Resource.Color.widget_", text)
+
+    def test_no_widget_resource_uses_the_timer_card_colours(self):
+        for source in sorted(RES.glob("layout/widget_*.xml")) + sorted(RES.glob("drawable*/widget_*.xml")):
+            with self.subTest(source=source.name):
+                self.assertNotIn("timer_card_", source.read_text(encoding="utf-8"))
 
 
 class NoGlyphsInStringsTests(unittest.TestCase):

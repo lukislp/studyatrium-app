@@ -8,16 +8,24 @@
          values-night/colors.xml. See values/styles.xml. -->
     <color name="studylife_splash_background">#f4f2ee</color>
 
-    <!-- Home screen widget (layout/widget_study_today.xml, drawable/widget_background.xml). The dark card is the
-         app's #0e0e0f. The muted text is the same #8f8c86 as the iOS widgets (5.6:1 on the card, the old
-         #6b6965 was 3.5:1); scripts/apple/test_android_widget_accessibility.py checks the ratios. -->
-    <color name="widget_background">#0e0e0f</color>
-    <color name="widget_text_muted">#8f8c86</color>
-    <color name="widget_text_accent">#cc785c</color>
-    <color name="widget_text_primary">#e8e6e0</color>
-    <!-- The "Start focus" button of the medium widget: the accent at 15 percent over the card (the accent text on it
-         still reaches 4.5:1, checked by the accessibility tests). The divider and the bar track are the muted text
-         at 40 percent; they are decoration, the numbers beside them carry the meaning. -->
-    <color name="widget_button_background">#2a1e1b</color>
-    <color name="widget_divider">#42403e</color>
+    <!-- Home screen widgets (layout/widget_*.xml, drawable/widget_*.xml), light appearance; the dark values are in
+         values-night/colors.xml, so the widgets follow the system's light and dark mode. Each name is one light/dark
+         pair, the same values as the iOS widgets (StudyColorValue in native/shared/AccessiblePresentation.swift):
+         the card is the app's light page background, the texts are the app's light text, secondary text and accent
+         text tone (css/base.css). scripts/apple/test_android_widget_accessibility.py checks the ratios in both appearances. -->
+    <color name="widget_background">#f4f2ee</color>
+    <color name="widget_text_muted">#5a5752</color>
+    <color name="widget_text_accent">#935642</color>
+    <color name="widget_text_primary">#1a1916</color>
+    <!-- The "Start focus" button of the medium widget: a light accent tint on which the accent text still reaches 4.5:1.
+         The divider and the bar track are the muted text at 40 percent over the card; they are decoration, the numbers
+         beside them carry the meaning. -->
+    <color name="widget_button_background">#ece6e0</color>
+    <color name="widget_divider">#b6b4b0</color>
+
+    <!-- The focus timer notification (NotificationTimerCard, Android 16 progress segments), light appearance; the dark
+         values are in values-night/colors.xml. Its own names, independent of the widget colours, so a change to one
+         never changes the other. The segments reach 3:1 on the system's notification background. -->
+    <color name="timer_card_focus_segment">#935642</color>
+    <color name="timer_card_break_segment">#5a5752</color>
 </resources>
