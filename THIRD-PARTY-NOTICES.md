@@ -5,7 +5,7 @@
 
 This file lists the third-party software in the StudyAtrium app bundle for iOS and Mac Catalyst.
 The app's own code, and the StudyAtrium client and shared libraries compiled into it
-(github.com/lukislp/studylife), are copyright Lukas Koerber under AGPL-3.0 (see LICENSE).
+(github.com/lukislp/studyatrium), are copyright Lukas Koerber under AGPL-3.0 (see LICENSE).
 No third-party package in this list is under a GPL, AGPL or LGPL licence.
 
 The list names packages, licences and copyright holders, not versions: it stays valid across
@@ -136,7 +136,7 @@ Licence text: https://spdx.org/licenses/MPL-2.0.html
 ### DM Sans and DM Mono (web fonts, from the studylife client wwwroot)
 
 Licence: OFL-1.1
-Source: https://github.com/lukislp/studylife/tree/main/src/StudyLife.Client/wwwroot/fonts
+Source: https://github.com/lukislp/studyatrium/tree/main/src/StudyLife.Client/wwwroot/fonts
 
 Copyright 2014 The DM Sans Project Authors (https://github.com/googlefonts/dm-fonts)
 Copyright 2020 The DM Mono Project Authors (https://www.github.com/googlefonts/dm-mono)
