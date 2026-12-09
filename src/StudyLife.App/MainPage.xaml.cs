@@ -12,7 +12,7 @@ public partial class MainPage : ContentPage
         // hidden behind it. Container keeps the WebView below the title bar. The WebView's own
         // env(safe-area-inset-top) then reads 0, so the client's --safe-top (sidebar) does not push down twice.
         // iPhone and iPad keep the XAML value.
-        SafeAreaEdges = SafeAreaEdges.Container;
+        SafeAreaEdges = new SafeAreaEdges(SafeAreaRegions.Container);
 #endif
     }
 }
