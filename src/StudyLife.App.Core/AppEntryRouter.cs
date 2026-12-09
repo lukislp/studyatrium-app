@@ -19,7 +19,8 @@ public static class AppEntryRouter
     /// <summary>The list a tapped Spotlight course opens.</summary>
     public const string SpotlightCourseRoute = "/setup";
 
-    /// <summary>The list a tapped Spotlight note (or any other item of the app) opens.</summary>
+    /// <summary>The notes page: a tapped Spotlight note opens it with <c>?note=&lt;id&gt;</c>, any other item of
+    /// the app without.</summary>
     public const string SpotlightNoteRoute = "/notes";
 
     private const string IcsExtension = ".ics";
@@ -48,13 +49,16 @@ public static class AppEntryRouter
     }
 
     /// <summary>A tapped Spotlight item, by its identifier (<see cref="SpotlightItemId"/>): a course opens the
-    /// course list, everything else the notes. Null without an identifier.</summary>
+    /// course list, a note opens that note (<c>/notes?note=&lt;id&gt;</c>, which the notes page selects), everything
+    /// else the notes list. Null without an identifier.</summary>
     public static AppEntryAction? FromSpotlightItem(string? identifier)
     {
         if (identifier is null)
             return null;
-        return new AppEntryAction.Navigate(identifier.StartsWith(SpotlightItemId.CoursePrefix, StringComparison.Ordinal)
-            ? SpotlightCourseRoute
+        if (identifier.StartsWith(SpotlightItemId.CoursePrefix, StringComparison.Ordinal))
+            return new AppEntryAction.Navigate(SpotlightCourseRoute);
+        return new AppEntryAction.Navigate(SpotlightItemId.NoteIdOf(identifier) is { } noteId
+            ? $"{SpotlightNoteRoute}?note={noteId}"
             : SpotlightNoteRoute);
     }
 

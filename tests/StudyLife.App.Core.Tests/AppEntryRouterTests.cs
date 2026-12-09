@@ -32,6 +32,7 @@ public class AppEntryRouterTests
     [InlineData("StudyLife", "SHORTCUT", "/calendar", "/calendar")]
     [InlineData("studylife", "shortcut", "/newnote", "/notes?new=1")]
     [InlineData("studylife", "shortcut", "/stats", "/auswertung")]
+    [InlineData("studylife", "shortcut", "/courses", "/setup")]
     public void WidgetLinks_ShowTheirPage(string scheme, string host, string path, string route) =>
         Assert.Equal(new AppEntryAction.Navigate(route), AppEntryRouter.FromUrl(isFileUrl: false, scheme, host, path));
 
@@ -50,10 +51,29 @@ public class AppEntryRouterTests
         Assert.Equal(new AppEntryAction.Navigate("/setup"), AppEntryRouter.FromSpotlightItem(SpotlightItemId.ForCourse(42)));
 
     [Theory]
-    [InlineData("note-7")]
+    [InlineData("note-7", "/notes?note=7")]
+    [InlineData("note-123456789", "/notes?note=123456789")]
+    public void ASpotlightNote_OpensThatNote(string identifier, string route) =>
+        Assert.Equal(new AppEntryAction.Navigate(route), AppEntryRouter.FromSpotlightItem(identifier));
+
+    [Fact]
+    public void ASpotlightNote_OpensTheNoteItWasIndexedAs() =>
+        Assert.Equal(new AppEntryAction.Navigate("/notes?note=42"), AppEntryRouter.FromSpotlightItem(SpotlightItemId.ForNote(42)));
+
+    [Theory]
+    [InlineData("note-")]
+    [InlineData("note-0")]
+    [InlineData("note--3")]
+    [InlineData("note-7&new=1")]
+    [InlineData("note-7#top")]
+    [InlineData("note-abc")]
+    [InlineData("note-1234567890")]
+    [InlineData("note-٣")]
+    [InlineData("NOTE-7")]
     [InlineData("something-else")]
     [InlineData("")]
-    public void AnyOtherSpotlightItem_OpensTheNotes(string identifier) =>
+    public void AnyOtherSpotlightItem_OpensTheNotesList(string identifier) =>
+        // Only a plain positive number goes into the route; anything else falls back to the list.
         Assert.Equal(new AppEntryAction.Navigate("/notes"), AppEntryRouter.FromSpotlightItem(identifier));
 
     [Fact]

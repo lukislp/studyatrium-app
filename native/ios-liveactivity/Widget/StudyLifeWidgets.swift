@@ -32,6 +32,7 @@ struct UpcomingSessionLiveActivity: Widget {
                 .studyPalette(fixed: .dark)
                 .activityBackgroundTint(StudyPalette.standard(.dark).background)
                 .activitySystemActionForegroundColor(StudyPalette.standard(.dark).accent)
+                .widgetURL(WidgetLink.focus)
         } dynamicIsland: { context in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
@@ -72,6 +73,7 @@ struct UpcomingSessionLiveActivity: Widget {
                         .accessibilityLabel(Text("Next session"))
                 }
             }
+            .widgetURL(WidgetLink.focus)
         }
     }
 }
@@ -109,10 +111,12 @@ private struct UpcomingSessionLockScreenView: View {
 struct StudyLifeTimerLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: TimerActivityAttributes.self) { context in
+            // A tap on the card (outside its buttons) opens the focus page; so does the Dynamic Island.
             LockScreenView(title: context.attributes.title, state: context.state, isStale: context.isStale)
                 .studyPalette(fixed: .dark)
                 .activityBackgroundTint(StudyPalette.standard(.dark).background)
                 .activitySystemActionForegroundColor(StudyPalette.standard(.dark).accent)
+                .widgetURL(WidgetLink.focus)
         } dynamicIsland: { context in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
@@ -185,6 +189,7 @@ struct StudyLifeTimerLiveActivity: Widget {
                         .accessibilityLabel(phaseLabel(context.state))
                 }
             }
+            .widgetURL(WidgetLink.focus)
         }
     }
 }

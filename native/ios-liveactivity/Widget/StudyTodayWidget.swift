@@ -11,6 +11,19 @@ import WidgetKit
 // Colours (also for Increase Contrast and the tinted/clear modes), scaled type, glyph handling and the
 // spoken forms come from native/shared/AccessiblePresentation.swift, the same as in the live activity card.
 
+// MARK: - Tap targets
+
+/// The pages a tap on a widget or a Live Activity opens: studylife://shortcut/<destination>, which the app
+/// routes (SceneDelegate → AppEntryHandler → AppEntryRouter → DeepLinkService). The destination names are
+/// the app's (src/StudyLife.App.Core/AppNavigationRequest.cs); a test there checks every link in this file.
+enum WidgetLink {
+    /// The focus timer page: the Today widget (small and lock screen families, the medium card's focus
+    /// button) and both Live Activities.
+    static let focus = URL(string: "studylife://shortcut/focus")!
+    /// The course list: the course progress widget.
+    static let courses = URL(string: "studylife://shortcut/courses")!
+}
+
 // MARK: - App language
 
 /// The app's 27 languages (UiLanguage.All, CFBundleLocalizations in the app's Info.plist), all of which
@@ -226,11 +239,8 @@ private struct StudyTodayView: View {
         .widgetBackground(isAccessory ? Color.clear : palette.background)
         // Small + lock screen: the whole tap goes straight to the focus page.
         // Medium keeps the standard tap (app launch) and has the explicit focus button.
-        .widgetURL(family == .systemMedium ? nil : Self.focusURL)
+        .widgetURL(family == .systemMedium ? nil : WidgetLink.focus)
     }
-
-    /// Deep link to the focus page (SceneDelegate → AppEntryHandler → DeepLinkService).
-    private static let focusURL = URL(string: "studylife://shortcut/focus")!
 
     @ViewBuilder
     private func content(_ snapshot: StudySnapshot) -> some View {
@@ -332,7 +342,7 @@ private struct StudyTodayView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     // "Fokus starten" button: deliberately only opens the focus page
                     // (same semantics as the Siri shortcut), starting happens there.
-                    Link(destination: Self.focusURL) {
+                    Link(destination: WidgetLink.focus) {
                         HStack(spacing: 6) {
                             Image(systemName: "play.circle.fill").foregroundStyle(palette.accent).decorativeGlyph()
                             Text("Start focus").font(.caption.weight(.semibold)).foregroundStyle(palette.accent)
@@ -677,6 +687,8 @@ private struct CourseProgressView: View {
         }
         .environment(\.locale, locale)
         .widgetBackground(palette.background)
+        // The whole card opens the course list (medium and large alike; the card has no buttons).
+        .widgetURL(WidgetLink.courses)
     }
 
     @ViewBuilder
