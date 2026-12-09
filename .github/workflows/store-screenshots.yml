@@ -68,8 +68,11 @@ jobs:
         with:
           persist-credentials: false
       # The server and the app's bundled client both come from this checkout: the release named in
-      # studylife.version, verified against the release's signed build provenance.
+      # studylife.version, verified against the release's signed build provenance. The server build
+      # needs the push relay client submodule (external/push-relay).
       - uses: ./.github/actions/checkout-studylife
+        with:
+          submodules: "true"
       - uses: ./.github/actions/select-xcode
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:

@@ -13,6 +13,15 @@ description: >
 # it, and the job stops before anything is built. Needs api.github.com,
 # release-assets.githubusercontent.com and tuf-repo-cdn.sigstore.dev in the job's egress list.
 
+inputs:
+  submodules:
+    description: >
+      Also check out studyatrium's git submodules (external/push-relay, the push relay client the
+      server project references). Only jobs that build the server need it, such as the store
+      screenshots; the app builds use the client projects alone.
+    required: false
+    default: "false"
+
 runs:
   using: composite
   steps:
@@ -31,6 +40,7 @@ runs:
         repository: lukislp/studyatrium
         ref: ${{ steps.pin.outputs.ref }}
         path: studylife
+        submodules: ${{ inputs.submodules }}
         persist-credentials: false
     - name: Verify the pin against the release's signed provenance
       shell: bash
