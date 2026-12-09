@@ -3,8 +3,9 @@ import SwiftUI
 import WidgetKit
 
 // Lock screen/Dynamic Island UI of the focus timer. Colours, scaled type, the labelled icon buttons and
-// the spoken forms come from native/shared/AccessiblePresentation.swift (the palette is the app's:
-// #0e0e0f background, #CC785C accent, #e8e6e0 text).
+// the spoken forms come from native/shared/AccessiblePresentation.swift (the palette is the app's dark one:
+// #0e0e0f background, #CC785C accent, #e8e6e0 text). The card and the Dynamic Island stay dark in the light
+// appearance too (their background tint is fixed); the home screen widgets follow the appearance.
 
 @main
 struct StudyLifeWidgetBundle: WidgetBundle {
@@ -28,9 +29,9 @@ struct UpcomingSessionLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: UpcomingSessionActivityAttributes.self) { context in
             UpcomingSessionLockScreenView(title: context.attributes.title, state: context.state, isStale: context.isStale)
-                .studyPalette()
-                .activityBackgroundTint(StudyPalette.standard.background)
-                .activitySystemActionForegroundColor(StudyPalette.standard.accent)
+                .studyPalette(fixed: .dark)
+                .activityBackgroundTint(StudyPalette.standard(.dark).background)
+                .activitySystemActionForegroundColor(StudyPalette.standard(.dark).accent)
         } dynamicIsland: { context in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
@@ -109,9 +110,9 @@ struct StudyLifeTimerLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: TimerActivityAttributes.self) { context in
             LockScreenView(title: context.attributes.title, state: context.state, isStale: context.isStale)
-                .studyPalette()
-                .activityBackgroundTint(StudyPalette.standard.background)
-                .activitySystemActionForegroundColor(StudyPalette.standard.accent)
+                .studyPalette(fixed: .dark)
+                .activityBackgroundTint(StudyPalette.standard(.dark).background)
+                .activitySystemActionForegroundColor(StudyPalette.standard(.dark).accent)
         } dynamicIsland: { context in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {

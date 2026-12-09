@@ -7,8 +7,8 @@ import WidgetKit
 // native/shared` runs its pure parts. Views only call what is here; they carry no colour values, no
 // fixed font sizes and no glyphs inside localised strings of their own.
 //
-//   * StudyPalette          colours: muted text at 4.5:1 or better, an Increase Contrast variant and one
-//                           for the tinted / clear / vibrant rendering modes
+//   * StudyPalette          colours in the light and the dark appearance: text at 4.5:1 or better, an
+//                           Increase Contrast variant and one for the tinted / clear / vibrant rendering modes
 //   * decorativeGlyph()     glyphs and emoji are not read aloud
 //   * GlyphLabel            a glyph beside a text, the glyph hidden from VoiceOver
 //   * labeledIconButton     icon-only controls: spoken name, 44 pt target
@@ -21,19 +21,35 @@ import WidgetKit
 
 // MARK: - Palette
 
-/// The colour values of the palette as plain numbers (0xRRGGBB), so that scripts/apple can check their
-/// contrast ratios without running Swift.
+/// One colour of the palette in the light and the dark appearance, as plain numbers (0xRRGGBB).
+struct StudyColorPair: Equatable {
+    let light: UInt32
+    let dark: UInt32
+
+    func value(for scheme: ColorScheme) -> UInt32 {
+        scheme == .dark ? dark : light
+    }
+}
+
+/// The colour values of the palette, each one named light/dark pair, so that scripts/apple can check their
+/// contrast ratios in both appearances without running Swift. The light values are the client's light theme
+/// (css/base.css: --bg, --text, --text2, --accent-text-l), the dark ones its dark theme.
 enum StudyColorValue {
-    static let background: UInt32 = 0x0E0E0F
-    static let foreground: UInt32 = 0xE8E6E0
-    static let accent: UInt32 = 0xCC785C
-    /// Muted text on `background`: 5.7:1 (the former #6b6965 was 3.5:1).
-    static let muted: UInt32 = 0x8F8C86
-    /// Increase Contrast and the system tinted / clear modes: 9:1.
-    static let mutedIncreased: UInt32 = 0xB5B2AC
-    static let foregroundIncreased: UInt32 = 0xFFFFFF
-    /// Accent for Increase Contrast and the tinted / vibrant modes, where only the luminance survives.
-    static let accentLifted: UInt32 = 0xE9A18B
+    static let background = StudyColorPair(light: 0xF4F2EE, dark: 0x0E0E0F)
+    static let foreground = StudyColorPair(light: 0x1A1916, dark: 0xE8E6E0)
+    /// Accent text, numerals and the progress bar: 5.2:1 (light) and 5.9:1 (dark) on `background`.
+    static let accent = StudyColorPair(light: 0x935642, dark: 0xCC785C)
+    /// Muted text on `background`: 6.4:1 (light) and 5.8:1 (dark; the former #6b6965 was 3.5:1).
+    static let muted = StudyColorPair(light: 0x5A5752, dark: 0x8F8C86)
+    /// The fill behind the "Start focus" button: the accent text on it keeps 4.5:1 in both appearances (dark: the
+    /// accent at 15 percent over the card, the same #2a1e1b as the Android widget).
+    static let accentTint = StudyColorPair(light: 0xECE6E0, dark: 0x2A1E1B)
+    /// Increase Contrast: 10:1 (light) and 9:1 (dark). The dark value also serves the tinted / clear modes.
+    static let mutedIncreased = StudyColorPair(light: 0x3D3B37, dark: 0xB5B2AC)
+    static let foregroundIncreased = StudyColorPair(light: 0x000000, dark: 0xFFFFFF)
+    /// Accent for Increase Contrast (7:1 or more), and in its dark value for the tinted / vibrant modes, where
+    /// only the luminance survives.
+    static let accentLifted = StudyColorPair(light: 0x6E3D2F, dark: 0xE9A18B)
 }
 
 extension Color {
@@ -43,10 +59,15 @@ extension Color {
             green: Double((value >> 8) & 0xFF) / 255,
             blue: Double(value & 0xFF) / 255)
     }
+
+    fileprivate init(_ pair: StudyColorPair, _ scheme: ColorScheme) {
+        self.init(rgb: pair.value(for: scheme))
+    }
 }
 
 struct StudyPalette: Equatable {
     var accent: Color
+    var accentTint: Color
     var background: Color
     var foreground: Color
     var muted: Color
@@ -54,33 +75,43 @@ struct StudyPalette: Equatable {
     /// marked with `studyAccentable()`.
     var isFullColor: Bool
 
-    static let standard = StudyPalette(
-        accent: Color(rgb: StudyColorValue.accent),
-        background: Color(rgb: StudyColorValue.background),
-        foreground: Color(rgb: StudyColorValue.foreground),
-        muted: Color(rgb: StudyColorValue.muted),
-        isFullColor: true)
+    /// The app's colours in the light or the dark appearance.
+    static func standard(_ scheme: ColorScheme) -> StudyPalette {
+        StudyPalette(
+            accent: Color(StudyColorValue.accent, scheme),
+            accentTint: Color(StudyColorValue.accentTint, scheme),
+            background: Color(StudyColorValue.background, scheme),
+            foreground: Color(StudyColorValue.foreground, scheme),
+            muted: Color(StudyColorValue.muted, scheme),
+            isFullColor: true)
+    }
 
-    static let increasedContrast = StudyPalette(
-        accent: Color(rgb: StudyColorValue.accentLifted),
-        background: Color(rgb: StudyColorValue.background),
-        foreground: Color(rgb: StudyColorValue.foregroundIncreased),
-        muted: Color(rgb: StudyColorValue.mutedIncreased),
-        isFullColor: true)
+    static func increasedContrast(_ scheme: ColorScheme) -> StudyPalette {
+        StudyPalette(
+            accent: Color(StudyColorValue.accentLifted, scheme),
+            accentTint: Color(StudyColorValue.accentTint, scheme),
+            background: Color(StudyColorValue.background, scheme),
+            foreground: Color(StudyColorValue.foregroundIncreased, scheme),
+            muted: Color(StudyColorValue.mutedIncreased, scheme),
+            isFullColor: true)
+    }
 
     /// Tinted, clear and vibrant: the system keeps the luminance of a colour and replaces its hue, so the
     /// hierarchy has to live in luminance. Muted text is as light as under Increase Contrast, the
-    /// accent is lifted, the background is the system's.
+    /// accent is lifted, the background is the system's. The same in both appearances (the system draws these
+    /// modes on its own backdrop).
     static let recoloured = StudyPalette(
-        accent: Color(rgb: StudyColorValue.accentLifted),
+        accent: Color(StudyColorValue.accentLifted, .dark),
+        accentTint: Color(StudyColorValue.accentLifted, .dark).opacity(0.15),
         background: .clear,
-        foreground: Color(rgb: StudyColorValue.foregroundIncreased),
-        muted: Color(rgb: StudyColorValue.mutedIncreased),
+        foreground: Color(StudyColorValue.foregroundIncreased, .dark),
+        muted: Color(StudyColorValue.mutedIncreased, .dark),
         isFullColor: false)
 
-    static func resolve(contrast: ColorSchemeContrast, renderingMode: WidgetRenderingMode) -> StudyPalette {
+    static func resolve(contrast: ColorSchemeContrast, renderingMode: WidgetRenderingMode,
+                        colorScheme: ColorScheme) -> StudyPalette {
         if renderingMode != .fullColor { return .recoloured }
-        return contrast == .increased ? .increasedContrast : .standard
+        return contrast == .increased ? .increasedContrast(colorScheme) : .standard(colorScheme)
     }
 
     /// "#rrggbb" (as written by CourseCatalog and the settings UI) as a colour; the colour of a course is data,
@@ -93,7 +124,7 @@ struct StudyPalette: Equatable {
 }
 
 private struct StudyPaletteKey: EnvironmentKey {
-    static let defaultValue = StudyPalette.standard
+    static let defaultValue = StudyPalette.standard(.dark)
 }
 
 extension EnvironmentValues {
@@ -106,15 +137,19 @@ extension EnvironmentValues {
 private struct StudyPaletteModifier: ViewModifier {
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.widgetRenderingMode) private var renderingMode
+    @Environment(\.colorScheme) private var colorScheme
+    let fixedScheme: ColorScheme?
 
     func body(content: Content) -> some View {
         content.environment(
-            \.studyPalette, StudyPalette.resolve(contrast: contrast, renderingMode: renderingMode))
+            \.studyPalette,
+            StudyPalette.resolve(contrast: contrast, renderingMode: renderingMode,
+                                 colorScheme: fixedScheme ?? colorScheme))
     }
 }
 
 /// For places that cannot declare an `@Environment` themselves (the closures of a Dynamic Island): hands
-/// the resolved palette to its content.
+/// the resolved palette to its content. The Dynamic Island is always dark, so the palette is the dark one.
 struct PaletteScope<Content: View>: View {
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.widgetRenderingMode) private var renderingMode
@@ -125,15 +160,17 @@ struct PaletteScope<Content: View>: View {
     }
 
     var body: some View {
-        content(StudyPalette.resolve(contrast: contrast, renderingMode: renderingMode))
+        content(StudyPalette.resolve(contrast: contrast, renderingMode: renderingMode, colorScheme: .dark))
     }
 }
 
 extension View {
-    /// Resolves the palette for the contrast setting and the widget rendering mode of this place; the root
-    /// view of every widget, Live Activity card and watch screen calls it once.
-    func studyPalette() -> some View {
-        modifier(StudyPaletteModifier())
+    /// Resolves the palette for the appearance (light or dark), the contrast setting and the widget rendering mode
+    /// of this place; the root view of every widget, Live Activity card and watch screen calls it once.
+    /// `fixed` pins the appearance where the background is not ours to follow it: the Live Activity card keeps its
+    /// dark background tint, StandBy draws on black.
+    func studyPalette(fixed scheme: ColorScheme? = nil) -> some View {
+        modifier(StudyPaletteModifier(fixedScheme: scheme))
     }
 
     /// Marks what takes the tint in the tinted and clear modes (the elements of the accent colour).

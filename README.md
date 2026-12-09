@@ -933,8 +933,13 @@ screen widgets, the watch app and the complications present themselves to assist
 compiled into those targets (`native/ios-signing/project.yml`) and its pure parts run in `swift test
 --package-path native/shared`. The views only call it:
 
-- `StudyPalette`: muted text at 5.7:1 on the dark background, an Increase Contrast variant (9:1) and one
-  for the tinted, clear and vibrant widget modes (`widgetRenderingMode`, `studyAccentable()`).
+- `StudyPalette`: every colour is one named light/dark pair (`StudyColorValue`, the light values are the app's
+  light theme, the dark ones its dark theme), resolved for the system appearance, so the home screen widgets are
+  light in light mode and dark in dark mode. Muted text at 6.4:1 (light) and 5.8:1 (dark), an Increase Contrast
+  variant (9:1 or more) and one for the tinted, clear and vibrant widget modes (`widgetRenderingMode`,
+  `studyAccentable()`). The Live Activity card, the Dynamic Island and StandBy keep the dark palette
+  (`studyPalette(fixed: .dark)`): their background is not the widget's. `scripts/apple/test_widget_appearance.py`
+  checks WCAG 2.2 AA (4.5:1 text, 3:1 the progress bar) for every text/background pair in both appearances.
 - `GlyphLabel` / `decorativeGlyph()`: glyphs and emoji (the star, the cup, the play and arrow marks) live in
   the views and are hidden from VoiceOver; the localised strings carry words only.
 - `labeledIconButton`: icon-only controls (pause/resume, reset, the watch mode list) are a

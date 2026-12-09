@@ -73,9 +73,19 @@ def target_block(name: str) -> str:
     return re.search(r"^  " + name + r":\n(.*?)(?=^  \w+:\n|\Z)", project, re.S | re.M).group(1)
 
 
-def color_values() -> dict[str, int]:
+APPEARANCES = ("light", "dark")
+
+
+def color_pairs() -> dict[str, dict[str, int]]:
+    """Every named colour of the palette: {"background": {"light": 0xF4F2EE, "dark": 0x0E0E0F}, ...}."""
     text = SHARED.read_text(encoding="utf-8")
-    return {name: int(value, 16) for name, value in re.findall(r"static let (\w+): UInt32 = 0x([0-9A-Fa-f]{6})", text)}
+    pattern = r"static let (\w+) = StudyColorPair\(light: 0x([0-9A-Fa-f]{6}), dark: 0x([0-9A-Fa-f]{6})\)"
+    return {name: {"light": int(light, 16), "dark": int(dark, 16)} for name, light, dark in re.findall(pattern, text)}
+
+
+def color_values(appearance: str = "dark") -> dict[str, int]:
+    """The palette's colours in one appearance."""
+    return {name: pair[appearance] for name, pair in color_pairs().items()}
 
 
 def luminance(rgb: int) -> float:
@@ -129,21 +139,26 @@ class SharedFileTests(unittest.TestCase):
 
 class PaletteTests(unittest.TestCase):
     def test_muted_text_has_at_least_4_5_to_1_on_the_background(self):
-        values = color_values()
-        self.assertGreaterEqual(contrast(values["muted"], values["background"]), 4.5)
+        for appearance in APPEARANCES:
+            values = color_values(appearance)
+            with self.subTest(appearance=appearance):
+                self.assertGreaterEqual(contrast(values["muted"], values["background"]), 4.5)
         # What it replaced was 3.5:1.
-        self.assertGreaterEqual(values["muted"], 0x8F8C86)
+        self.assertGreaterEqual(color_values("dark")["muted"], 0x8F8C86)
 
     def test_increase_contrast_is_at_least_7_to_1(self):
-        values = color_values()
-        self.assertGreaterEqual(contrast(values["mutedIncreased"], values["background"]), 7)
-        self.assertGreaterEqual(contrast(values["foregroundIncreased"], values["background"]), 7)
+        for appearance in APPEARANCES:
+            values = color_values(appearance)
+            with self.subTest(appearance=appearance):
+                self.assertGreaterEqual(contrast(values["mutedIncreased"], values["background"]), 7)
+                self.assertGreaterEqual(contrast(values["foregroundIncreased"], values["background"]), 7)
 
     def test_the_accent_is_readable_as_text_in_every_variant(self):
-        values = color_values()
-        for name in ("accent", "accentLifted"):
-            with self.subTest(color=name):
-                self.assertGreaterEqual(contrast(values[name], values["background"]), 4.5)
+        for appearance in APPEARANCES:
+            values = color_values(appearance)
+            for name in ("accent", "accentLifted"):
+                with self.subTest(appearance=appearance, color=name):
+                    self.assertGreaterEqual(contrast(values[name], values["background"]), 4.5)
 
     def test_the_palette_answers_to_increase_contrast_and_the_rendering_modes(self):
         text = code(SHARED)
@@ -163,7 +178,7 @@ class PaletteTests(unittest.TestCase):
             with self.subTest(source=source.name):
                 self.assertNotRegex(code(source), r"Color\(\s*(red|hex|white|rgb)")
                 self.assertNotRegex(code(source), r"0x[0-9A-Fa-f]{6}\b")
-        self.assertEqual(1, code(SHARED).count("static let standard = StudyPalette("))
+        self.assertEqual(1, code(SHARED).count("static func standard(_ scheme: ColorScheme) -> StudyPalette"))
 
     def test_the_views_do_not_each_keep_a_copy_of_the_course_colour_parser(self):
         for source in VIEW_SOURCES:
@@ -174,7 +189,7 @@ class PaletteTests(unittest.TestCase):
     def test_every_surface_resolves_the_palette(self):
         sources = {
             "widgets": (WIDGET_DIR / "StudyTodayWidget.swift", ".studyPalette()"),
-            "live activity": (WIDGETS_VIEW, ".studyPalette()"),
+            "live activity": (WIDGETS_VIEW, ".studyPalette(fixed: .dark)"),
             "watch": (WATCH_APP, ".studyPalette()"),
         }
         for name, (path, call) in sources.items():

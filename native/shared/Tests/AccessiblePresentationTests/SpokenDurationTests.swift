@@ -1,3 +1,4 @@
+import SwiftUI
 import XCTest
 @testable import AccessiblePresentation
 
@@ -91,8 +92,10 @@ final class ShownDurationTests: XCTestCase {
         XCTAssertNotEqual(ShownDuration.string(minutes: 125, locale: english), SpokenDuration.string(minutes: 125, locale: english))
     }
 }
-/// The palette's numbers: the muted text keeps its contrast on the background.
+/// The palette's numbers: every text keeps its contrast on the background, in the light and the dark appearance.
 final class StudyPaletteTests: XCTestCase {
+    private let schemes: [ColorScheme] = [.light, .dark]
+
     private func luminance(_ rgb: UInt32) -> Double {
         func channel(_ shift: UInt32) -> Double {
             let value = Double((rgb >> shift) & 0xFF) / 255
@@ -106,32 +109,58 @@ final class StudyPaletteTests: XCTestCase {
         return (hi + 0.05) / (lo + 0.05)
     }
 
+    private func contrast(_ a: StudyColorPair, _ b: StudyColorPair, _ scheme: ColorScheme) -> Double {
+        contrast(a.value(for: scheme), b.value(for: scheme))
+    }
+
     func testMutedTextIsReadableOnTheBackground() {
-        XCTAssertGreaterThanOrEqual(contrast(StudyColorValue.muted, StudyColorValue.background), 4.5)
+        for scheme in schemes {
+            XCTAssertGreaterThanOrEqual(contrast(StudyColorValue.muted, StudyColorValue.background, scheme), 4.5, "\(scheme)")
+        }
     }
 
     func testIncreasedContrastIsClearlyStronger() {
-        XCTAssertGreaterThanOrEqual(contrast(StudyColorValue.mutedIncreased, StudyColorValue.background), 7)
-        XCTAssertGreaterThan(
-            contrast(StudyColorValue.mutedIncreased, StudyColorValue.background),
-            contrast(StudyColorValue.muted, StudyColorValue.background))
+        for scheme in schemes {
+            XCTAssertGreaterThanOrEqual(contrast(StudyColorValue.mutedIncreased, StudyColorValue.background, scheme), 7, "\(scheme)")
+            XCTAssertGreaterThan(
+                contrast(StudyColorValue.mutedIncreased, StudyColorValue.background, scheme),
+                contrast(StudyColorValue.muted, StudyColorValue.background, scheme), "\(scheme)")
+        }
     }
 
     func testTheAccentIsReadableAsTextInEveryMode() {
-        XCTAssertGreaterThanOrEqual(contrast(StudyColorValue.accent, StudyColorValue.background), 4.5)
-        XCTAssertGreaterThanOrEqual(contrast(StudyColorValue.accentLifted, StudyColorValue.background), 4.5)
+        for scheme in schemes {
+            XCTAssertGreaterThanOrEqual(contrast(StudyColorValue.accent, StudyColorValue.background, scheme), 4.5, "\(scheme)")
+            XCTAssertGreaterThanOrEqual(contrast(StudyColorValue.accentLifted, StudyColorValue.background, scheme), 4.5, "\(scheme)")
+            XCTAssertGreaterThanOrEqual(contrast(StudyColorValue.accent, StudyColorValue.accentTint, scheme), 4.5, "\(scheme)")
+        }
+    }
+
+    func testThePaletteFollowsTheAppearance() {
+        XCTAssertNotEqual(StudyPalette.standard(.light), StudyPalette.standard(.dark))
+        XCTAssertNotEqual(StudyPalette.increasedContrast(.light), StudyPalette.increasedContrast(.dark))
+        for scheme in schemes {
+            XCTAssertEqual(StudyPalette.resolve(contrast: .standard, renderingMode: .fullColor, colorScheme: scheme),
+                           .standard(scheme))
+        }
     }
 
     func testOnlyTheFullColorModeIsFullColor() {
         XCTAssertFalse(StudyPalette.recoloured.isFullColor)
-        XCTAssertTrue(StudyPalette.standard.isFullColor)
-        XCTAssertTrue(StudyPalette.increasedContrast.isFullColor)
+        for scheme in schemes {
+            XCTAssertTrue(StudyPalette.standard(scheme).isFullColor)
+            XCTAssertTrue(StudyPalette.increasedContrast(scheme).isFullColor)
+        }
     }
 
     func testIncreasedContrastIsOnlyForTheFullColorMode() {
-        XCTAssertEqual(StudyPalette.resolve(contrast: .increased, renderingMode: .fullColor), .increasedContrast)
-        XCTAssertEqual(StudyPalette.resolve(contrast: .standard, renderingMode: .fullColor), .standard)
-        XCTAssertEqual(StudyPalette.resolve(contrast: .standard, renderingMode: .accented), .recoloured)
-        XCTAssertEqual(StudyPalette.resolve(contrast: .increased, renderingMode: .vibrant), .recoloured)
+        for scheme in schemes {
+            XCTAssertEqual(StudyPalette.resolve(contrast: .increased, renderingMode: .fullColor, colorScheme: scheme),
+                           .increasedContrast(scheme))
+            XCTAssertEqual(StudyPalette.resolve(contrast: .standard, renderingMode: .accented, colorScheme: scheme),
+                           .recoloured)
+            XCTAssertEqual(StudyPalette.resolve(contrast: .increased, renderingMode: .vibrant, colorScheme: scheme),
+                           .recoloured)
+        }
     }
 }
