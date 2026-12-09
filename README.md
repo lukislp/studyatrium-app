@@ -800,6 +800,12 @@ the `case` in `scripts/store-screenshots/capture.sh` and the workflow's `languag
   `FinishedLaunching` (background task, notification delegate, the Siri hand-over), APNs
   registration. The share inbox is drained on the scene's foreground event (`MauiProgram`). The Mac
   app has none of these entry points, so its `SceneDelegate` adds nothing.
+  Where a tap leads: the Today widget (small and lock screen families) and both Live Activities
+  (card and Dynamic Island, outside their buttons) open the focus page (`studylife://shortcut/focus`),
+  the course progress widget opens the course list (`studylife://shortcut/courses` → `/setup`); the
+  medium Today card keeps the plain app launch plus its focus button. A Spotlight note opens that note
+  (`/notes?note=<id>`, only a plain positive number passes), a Spotlight course the course list. The
+  links live in one place, `WidgetLink` in `StudyTodayWidget.swift`.
 - `wwwroot/index.html` — the app's host page. It carries its own Content-Security-Policy
   meta tag (the server's CSP header never reaches the bundled page; each directive is
   explained in the comment above it) and loads no inline script, so injected markup cannot

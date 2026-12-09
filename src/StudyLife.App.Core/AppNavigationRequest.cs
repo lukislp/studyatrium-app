@@ -34,6 +34,8 @@ public sealed record AppNavigationRequest
         ["calendar"] = "/calendar",
         ["stats"] = "/auswertung",
         ["weekplan"] = "/weekplan",
+        // The course progress widget (iOS): the course list, the page a Spotlight course opens too.
+        ["courses"] = "/setup",
     };
 
     private AppNavigationRequest(string destination, string route)

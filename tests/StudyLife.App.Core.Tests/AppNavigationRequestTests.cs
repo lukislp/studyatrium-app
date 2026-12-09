@@ -22,6 +22,7 @@ public class AppNavigationRequestTests
     [InlineData("calendar", "/calendar")]
     [InlineData("stats", "/auswertung")]
     [InlineData("weekplan", "/weekplan")]
+    [InlineData("courses", "/setup")]
     public void EveryDestination_HasItsRoute(string destination, string route) =>
         Assert.Equal(route, AppNavigationRequest.FromDestination(destination)?.Route);
 
