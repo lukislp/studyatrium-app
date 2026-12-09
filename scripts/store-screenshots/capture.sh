@@ -51,13 +51,22 @@ WATCH_DEVICE="watch-46mm|416x496|Apple Watch Series 11 (46mm)|Apple Watch Series
 
 log() { echo "[store-screenshots] $*"; }
 
+# Prints the newest available runtime of the platform that supports the device type, or nothing.
+# Newer Xcode images also carry device-specific runtimes (for example "iOS 27.2" for one new iPhone only);
+# the newest runtime overall then refuses every other device ("Incompatible device", SimError 403), so the
+# runtime is chosen per device type from the runtime's own supportedDeviceTypes list.
 latest_runtime() {
   xcrun simctl list runtimes --json | python3 -c '
 import json, sys
-platform = sys.argv[1]
-runtimes = [r for r in json.load(sys.stdin)["runtimes"] if r.get("isAvailable") and r.get("platform", r["name"].split()[0]) == platform]
+platform, type_id = sys.argv[1], sys.argv[2]
+runtimes = [
+    r for r in json.load(sys.stdin)["runtimes"]
+    if r.get("isAvailable")
+    and r.get("platform", r["name"].split()[0]) == platform
+    and any(t.get("identifier") == type_id for t in r.get("supportedDeviceTypes", []))
+]
 runtimes.sort(key=lambda r: [int(p) for p in r["version"].split(".")])
-print(runtimes[-1]["identifier"] if runtimes else "")' "$1"
+print(runtimes[-1]["identifier"] if runtimes else "")' "$1" "$2"
 }
 
 device_type_id() {
@@ -67,13 +76,16 @@ wanted = sys.argv[1]
 print(next((t["identifier"] for t in json.load(sys.stdin)["devicetypes"] if t["name"] == wanted), ""))' "$1"
 }
 
-# Prints "<type id>|<name>" of the first available device type in "name|name|...", or nothing.
+# Prints "<type id>|<runtime id>|<name>" of the first device type in "name|name|..." that this Xcode has and
+# that an available runtime of the platform supports, or nothing.
 pick_device_type() {
-  local candidates="$1" name type_id
+  local platform="$1" candidates="$2" name type_id runtime
   IFS='|' read -r -a names <<<"$candidates"
   for name in "${names[@]}"; do
     type_id="$(device_type_id "$name")"
-    if [ -n "$type_id" ]; then echo "$type_id|$name"; return 0; fi
+    [ -n "$type_id" ] || continue
+    runtime="$(latest_runtime "$platform" "$type_id")"
+    if [ -n "$runtime" ]; then echo "$type_id|$runtime|$name"; return 0; fi
   done
 }
 
@@ -161,9 +173,7 @@ SCREENS=(
   "05-statistics /auswertung"
 )
 
-IOS_RUNTIME="$(latest_runtime iOS)"
-[ -n "$IOS_RUNTIME" ] || { echo "::error::no iOS simulator runtime available"; exit 1; }
-log "language: $LANGUAGE ($APPLE_LOCALE), runtime: $IOS_RUNTIME"
+log "language: $LANGUAGE ($APPLE_LOCALE)"
 mkdir -p "$OUT_DIR/logs"
 failures=0
 watch_snapshot=""
@@ -171,17 +181,16 @@ watch_snapshot=""
 for entry in "${DEVICES[@]}"; do
   folder="$(cut -d'|' -f1 <<<"$entry")"
   expected_size="$(cut -d'|' -f2 <<<"$entry")"
-  picked="$(pick_device_type "$(cut -d'|' -f3- <<<"$entry")")"
+  picked="$(pick_device_type iOS "$(cut -d'|' -f3- <<<"$entry")")"
   if [ -z "$picked" ]; then
-    echo "::error::none of these simulators exists in this Xcode: $(cut -d'|' -f3- <<<"$entry")"
+    echo "::error::none of these simulators exists with an iOS runtime in this Xcode: $(cut -d'|' -f3- <<<"$entry")"
     failures=$((failures + 1))
     continue
   fi
-  type_id="${picked%%|*}"
-  device_name="${picked#*|}"
+  IFS='|' read -r type_id runtime device_name <<<"$picked"
 
-  log "$folder: $device_name"
-  udid="$(xcrun simctl create "store-$folder" "$type_id" "$IOS_RUNTIME")"
+  log "$folder: $device_name ($runtime)"
+  udid="$(xcrun simctl create "store-$folder" "$type_id" "$runtime")"
   xcrun simctl boot "$udid"
   xcrun simctl bootstatus "$udid" -b >/dev/null
   set_system_language "$udid"
@@ -296,12 +305,9 @@ capture_watch() {
   local folder expected_size picked type_id device_name runtime udid group file
   folder="$(cut -d'|' -f1 <<<"$WATCH_DEVICE")"
   expected_size="$(cut -d'|' -f2 <<<"$WATCH_DEVICE")"
-  runtime="$(latest_runtime watchOS)"
-  [ -n "$runtime" ] || { echo "::error::no watchOS simulator runtime available"; return 1; }
-  picked="$(pick_device_type "$(cut -d'|' -f3- <<<"$WATCH_DEVICE")")"
-  [ -n "$picked" ] || { echo "::error::none of these Watch simulators exists in this Xcode: $(cut -d'|' -f3- <<<"$WATCH_DEVICE")"; return 1; }
-  type_id="${picked%%|*}"
-  device_name="${picked#*|}"
+  picked="$(pick_device_type watchOS "$(cut -d'|' -f3- <<<"$WATCH_DEVICE")")"
+  [ -n "$picked" ] || { echo "::error::none of these Watch simulators exists with a watchOS runtime in this Xcode: $(cut -d'|' -f3- <<<"$WATCH_DEVICE")"; return 1; }
+  IFS='|' read -r type_id runtime device_name <<<"$picked"
   [ -n "$watch_snapshot" ] || echo "::warning::the phone app wrote no Watch snapshot; the Watch shows its empty state"
 
   log "$folder: $device_name ($runtime)"
