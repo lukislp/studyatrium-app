@@ -1,4 +1,4 @@
-﻿namespace StudyLife.App;
+namespace StudyLife.App;
 
 public partial class App : Application
 {
@@ -18,6 +18,12 @@ public partial class App : Application
     protected override Window CreateWindow(IActivationState? activationState)
     {
         var window = new Window(new MainPage()) { Title = "StudyAtrium" };
+#if MACCATALYST
+        // Mac only: MAUI applies these to UIWindowScene.SizeRestrictions.MinimumSize. Without them the window
+        // can be dragged down to the phone layout. iPhone/iPad windows stay unrestricted (iPad multitasking).
+        window.MinimumWidth = Core.MacWindowPolicy.MinimumWidth;
+        window.MinimumHeight = Core.MacWindowPolicy.MinimumHeight;
+#endif
         window.Stopped += (_, _) => InForeground = false;
         window.Resumed += (_, _) =>
         {
