@@ -339,7 +339,7 @@ private struct StudyTodayView: View {
                         }
                         .padding(.horizontal, 10)
                         .frame(minHeight: AccessibleMetrics.minimumTarget)
-                        .background(palette.accent.opacity(0.15), in: Capsule())
+                        .background(palette.accentTint, in: Capsule())
                         .contentShape(Capsule())
                     }
                     statRow(icon: "calendar", tint: palette.accent, value: formatMinutes(snapshot.weekMinutes),
@@ -529,7 +529,9 @@ private struct StandByAwareTodayColumn: View {
         if showsBackground {
             homeScreenContent
         } else {
-            standByContent
+            // StandBy draws on black in either appearance: the dark palette, not the one of the home screen.
+            StandByTodayView(snapshot: snapshot)
+                .studyPalette(fixed: .dark)
         }
     }
 
@@ -567,7 +569,21 @@ private struct StandByAwareTodayColumn: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
     }
 
-    private var standByContent: some View {
+    private func formatMinutesStatic(_ minutes: Int) -> String {
+        widgetDuration(minutes, bundle: bundle)
+    }
+}
+
+/// The StandBy layout of the small card: bigger and without a card, on the system's black.
+@available(iOS 17.0, *)
+private struct StandByTodayView: View {
+    @Environment(\.studyPalette) private var palette
+    let snapshot: StudySnapshot
+
+    private var bundle: Bundle { widgetBundle(snapshot) }
+    private var locale: Locale { widgetLocale(snapshot) }
+
+    var body: some View {
         VStack(spacing: 6) {
             Text(formatMinutesStatic(snapshot.todayMinutes))
                 .scaledFont(56, weight: .light, relativeTo: .largeTitle, monospacedDigit: true)
