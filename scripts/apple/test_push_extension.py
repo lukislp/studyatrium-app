@@ -159,7 +159,7 @@ class SwiftPackageTests(unittest.TestCase):
     def test_ci_runs_the_package_on_a_mac(self):
         workflow = read(ROOT / ".github" / "workflows" / "ci-cd.yml")
         job = workflow.split("\n  test-swift:\n", 1)[1].split("\n  test-", 1)[0]
-        self.assertRegex(job, r"(?m)^    runs-on: macos-")
+        self.assertRegex(job, r"(?m)^    runs-on: xcode-27$")
         self.assertIn("swift test --package-path native/ios-push", job)
         self.assertRegex(job, r"(?m)^    if: github\.event_name != 'workflow_dispatch'$")
 

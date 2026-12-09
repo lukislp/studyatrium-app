@@ -59,10 +59,9 @@ raise it in that form. Jobs that use the action need `api.github.com`,
 `release-assets.githubusercontent.com` and `tuf-repo-cdn.sigstore.dev` in their Harden Runner
 list.
 
-The MAUI workloads are pinned to one workload set (`dotnet workload install ... --version
-10.0.401`) in every job, so a commit always builds against the same platform packs. The one place
-that sets it is the local action [`.github/actions/setup-maui`](.github/actions/setup-maui/action.yml)
-(which also reduces the app project to one target framework per job); raise the set there. The unit tests (`StudyLife.App.Core.Tests`) restore in locked mode from their
+The MAUI workloads are pinned to one workload set (10.0.404, in [`.github/actions/install-maui-workload`](.github/actions/install-maui-workload/action.yml)) in every job, so a commit always builds against the same platform packs.
+Its iOS and Mac Catalyst packs need Xcode 27.2, which the Apple jobs (runner label `xcode-27`) select in the local action [`.github/actions/select-xcode`](.github/actions/select-xcode/action.yml); raise both together.
+[`.github/actions/setup-maui`](.github/actions/setup-maui/action.yml) installs the workload and reduces the app project to one target framework per job. The unit tests (`StudyLife.App.Core.Tests`) restore in locked mode from their
 `packages.lock.json`. The app project has no lock file: its restore graph contains the pinned
 studylife client, whose packages change with every pin bump (Renovate does not regenerate lock
 files), and CI narrows its target frameworks per job.

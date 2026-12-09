@@ -1,0 +1,27 @@
+name: Install the MAUI workloads at the pinned workload set
+description: >
+  Installs the given MAUI workloads at the pinned workload set. The one place that names the
+  set; setup-maui, the licence job and the store screenshots job install through it.
+
+inputs:
+  workloads:
+    description: Space separated workload ids, e.g. maui-ios maui-maccatalyst.
+    required: true
+
+# Pinned to a workload set: an unpinned install takes whatever set was published last, so the
+# same commit could build against different platform packs from one day to the next. Set 10.0.404
+# carries iOS/Mac Catalyst 27.2.10000, MAUI 10.0.110 and Android 36.1.118; the iOS/Mac Catalyst
+# packs require Xcode 27.2 (select-xcode). Raise the set here, sdk.version in global.json and
+# select-xcode together, when a new set requires a newer Xcode or the app needs a newer MAUI.
+# global.json cannot carry the set (sdk.workloadVersion): it applies to every dotnet call, and the
+# jobs that install no workload (Linux tests, lint) then fail with "workload version not found".
+
+runs:
+  using: composite
+  steps:
+    - name: Install the MAUI workloads
+      shell: bash
+      env:
+        WORKLOADS: ${{ inputs.workloads }}
+      # Unquoted on purpose: one argument per workload id.
+      run: dotnet workload install $WORKLOADS --version 10.0.404

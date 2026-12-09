@@ -191,7 +191,7 @@ jobs:
   # workload and no studylife checkout. The same files are compiled into the extension by test-ios.
   test-swift:
     if: github.event_name != 'workflow_dispatch'
-    runs-on: macos-latest
+    runs-on: xcode-27
     timeout-minutes: 15
     permissions:
       contents: read
@@ -203,6 +203,7 @@ jobs:
           allowed-endpoints: >
             github.com:443
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/select-xcode
       - name: Run the Swift tests of the notification content reader
         run: |
           swift --version
@@ -246,7 +247,7 @@ jobs:
   # ios/maccatalyst targets needs their workloads, same as test-ios/test-maccatalyst.
   test-licences:
     if: github.event_name != 'workflow_dispatch'
-    runs-on: macos-latest
+    runs-on: xcode-27
     timeout-minutes: 20
     permissions:
       contents: read
@@ -277,11 +278,13 @@ jobs:
             uploads.github.com:443
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/checkout-studylife
+      - uses: ./.github/actions/select-xcode
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
-          dotnet-version: "10.0.x"
-      # Same workload pin as test-maccatalyst/test-ios (see the comments there).
-      - run: dotnet workload install maui-ios maui-maccatalyst --version 10.0.401
+          global-json-file: global.json
+      - uses: ./.github/actions/install-maui-workload
+        with:
+          workloads: maui-ios maui-maccatalyst
       - name: Unit tests of the licence script
         run: |
           python3 --version
@@ -291,7 +294,7 @@ jobs:
 
   test-maccatalyst:
     if: github.event_name != 'workflow_dispatch'
-    runs-on: macos-latest
+    runs-on: xcode-27
     timeout-minutes: 20
     steps:
       - name: Harden Runner
@@ -343,7 +346,7 @@ jobs:
   # distribution certificate. Proves the build on every pull request without any secret.
   test-ios:
     if: github.event_name != 'workflow_dispatch'
-    runs-on: macos-latest
+    runs-on: xcode-27
     timeout-minutes: 60
     steps:
       - name: Harden Runner

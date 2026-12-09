@@ -1,0 +1,20 @@
+name: Select the Xcode of the Apple toolchain
+description: >
+  Selects Xcode 27.2 on the xcode-27 runner and prints the active version. The one place that
+  names the Xcode version; every Apple job of ci-cd.yml, apple-testflight.yml, release.yml and
+  store-screenshots.yml gets it from here (setup-maui calls it on macOS, the jobs without the
+  MAUI workload call it directly).
+
+# The runner's default Xcode is 27.1, but workload set 10.0.404 (install-maui-workload) ships
+# microsoft.net.sdk.ios/maccatalyst 27.2.10000, which hard-requires Xcode 27.2 and fails at
+# publish otherwise. Raise this together with the workload set in install-maui-workload.
+
+runs:
+  using: composite
+  steps:
+    - name: Select Xcode 27.2
+      shell: bash
+      run: |
+        set -euo pipefail
+        sudo xcode-select -s /Applications/Xcode_27.2.app
+        xcodebuild -version
