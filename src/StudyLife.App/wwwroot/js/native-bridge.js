@@ -138,6 +138,47 @@ function storeScreenshotHideDemoBadge() {
     return true;
 }
 
+// Store screenshot mode, Mac only: hides every scrollbar (a Mac shows overlay scrollbars on the long pages and
+// on the chart that scrolls sideways, which a store image should not carry). Two ways, because the page's own
+// CSS may style the scrollbars (::-webkit-scrollbar rules win over scrollbar-width): a constructed style sheet
+// (not subject to the CSP's style-src, which allows style attributes but no <style> element) with both
+// properties, and scrollbar-width on every element as an inline style, kept up by an observer for elements
+// rendered later. Returns what it did, for the log. Never called in any other build.
+function storeScreenshotHideScrollbars() {
+    var report = [];
+    try {
+        if (!window.__storeScreenshotNoScrollbars) {
+            var sheet = new CSSStyleSheet();
+            sheet.replaceSync('*{scrollbar-width:none !important} *::-webkit-scrollbar{display:none !important;width:0 !important;height:0 !important}');
+            document.adoptedStyleSheets = Array.from(document.adoptedStyleSheets).concat([sheet]);
+            window.__storeScreenshotNoScrollbars = true;
+            report.push('sheet');
+        }
+    } catch (e) { report.push('sheet failed: ' + e); }
+    var hide = function () {
+        document.querySelectorAll('html, body, body *').forEach(function (el) {
+            if (el.style.scrollbarWidth !== 'none') el.style.scrollbarWidth = 'none';
+            // What the rules above leave behind (a scrollbar still fading out in the capture): every scroller is
+            // clipped instead of scrolled. Scrolling by script (scrollTop, the calendar's morning reveal) still works.
+            var style = getComputedStyle(el);
+            if ((style.overflowX === 'auto' || style.overflowX === 'scroll') && el.style.overflowX !== 'hidden') el.style.overflowX = 'hidden';
+            if ((style.overflowY === 'auto' || style.overflowY === 'scroll') && el.style.overflowY !== 'hidden') el.style.overflowY = 'hidden';
+        });
+    };
+    hide();
+    if (!window.__storeScreenshotScrollbarObserver) {
+        var pending = false;
+        window.__storeScreenshotScrollbarObserver = new MutationObserver(function () {
+            if (pending) return;
+            pending = true;
+            requestAnimationFrame(function () { pending = false; hide(); });
+        });
+        window.__storeScreenshotScrollbarObserver.observe(document.body, { childList: true, subtree: true });
+        report.push('inline; scrollbar-width supported: ' + CSS.supports('scrollbar-width', 'none'));
+    }
+    return report.join(', ');
+}
+
 // Store screenshot mode only: taps the timer mode at `index` in the focus page's mode switcher (the shared
 // client's FocusModeSwitcher, built-in modes first), so the page loads it through its own SelectMode with the
 // localized name instead of the mode it picked at random. False while the switcher is not shown yet. Never

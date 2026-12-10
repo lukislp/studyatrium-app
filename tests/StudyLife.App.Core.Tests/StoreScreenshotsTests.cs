@@ -120,6 +120,56 @@ public class StoreScreenshotLaunchTests
         Assert.Equal(StoreScreenshotLaunchProblem.InvalidClock,
             Decide(true, "--store-screenshots", "https://localhost:5443", "--clock").Problem);
 
+    [Fact]
+    public void AWindowSize_BecomesPartOfThePlan() =>
+        Assert.Equal(new StoreScreenshotWindow(1870, 1169),
+            Decide(true, "--store-screenshots", "https://localhost:5443", "--window", "1870x1169").Plan!.Window);
+
+    [Fact]
+    public void WithoutAWindowSize_TheWindowIsLeftAlone() =>
+        Assert.Null(Decide(true, "--store-screenshots", "https://localhost:5443").Plan!.Window);
+
+    [Theory]
+    [InlineData("1870")]
+    [InlineData("1870x")]
+    [InlineData("x900")]
+    [InlineData("1870x1169x2")]
+    [InlineData("-1870x1169")]
+    [InlineData("399x900")]
+    [InlineData("1870x8001")]
+    [InlineData("<b>x1</b>")]
+    public void OtherWindowSizes_AreRefused(string size) =>
+        Assert.Equal(StoreScreenshotLaunchProblem.InvalidWindow,
+            Decide(true, "--store-screenshots", "https://localhost:5443", "--window", size).Problem);
+
+    [Fact]
+    public void AWindowFlagWithoutValue_IsRefused() =>
+        Assert.Equal(StoreScreenshotLaunchProblem.InvalidWindow,
+            Decide(true, "--store-screenshots", "https://localhost:5443", "--window").Problem);
+
+    [Theory]
+    [InlineData("dark", true)]
+    [InlineData("light", false)]
+    public void AnAppearance_BecomesPartOfThePlan(string appearance, bool dark) =>
+        Assert.Equal(dark, Decide(true, "--store-screenshots", "https://localhost:5443", "--appearance", appearance).Plan!.Dark);
+
+    [Fact]
+    public void WithoutAnAppearance_TheSystemsIsKept() =>
+        Assert.Null(Decide(true, "--store-screenshots", "https://localhost:5443").Plan!.Dark);
+
+    [Theory]
+    [InlineData("Dark")]
+    [InlineData("auto")]
+    [InlineData("")]
+    public void OtherAppearances_AreRefused(string appearance) =>
+        Assert.Equal(StoreScreenshotLaunchProblem.InvalidAppearance,
+            Decide(true, "--store-screenshots", "https://localhost:5443", "--appearance", appearance).Problem);
+
+    [Fact]
+    public void AnAppearanceFlagWithoutValue_IsRefused() =>
+        Assert.Equal(StoreScreenshotLaunchProblem.InvalidAppearance,
+            Decide(true, "--store-screenshots", "https://localhost:5443", "--appearance").Problem);
+
     [Theory]
     [InlineData("/")]
     [InlineData("/auswertung")]

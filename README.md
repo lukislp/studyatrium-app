@@ -651,12 +651,13 @@ the Developer ID certificate" above). The API key stays valid until it is revoke
 ## App Store screenshots
 
 The workflow `.github/workflows/store-screenshots.yml` takes the App Store screenshots of the
-iOS app and its Apple Watch app on GitHub macOS runners, one job per language. It runs on demand
-only and needs no secret:
+iOS app, its Apple Watch app and the Mac app on GitHub macOS runners, one job per language and
+platform group. It runs on demand only and needs no secret:
 
 ```bash
 gh workflow run store-screenshots.yml --ref main                  # German and English, dark (default)
 gh workflow run store-screenshots.yml --ref main -f languages=en -f appearance=light
+gh workflow run store-screenshots.yml --ref main -f targets=mac    # only the Mac app (all, ios or mac)
 gh run download <run id> --pattern 'store-screenshots-*'          # or the run page, "Artifacts"
 ```
 
@@ -667,6 +668,7 @@ The images are run artifacts (kept 14 days) and are never committed. `<lang>` is
 | `store-screenshots-<lang>-iphone-6.9` | iPhone 17 Pro Max (16 Pro Max if the Xcode has no 17) | 1320 x 2868, iPhone 6.9" |
 | `store-screenshots-<lang>-ipad-13` | iPad Pro 13-inch (M5, else M4) | 2064 x 2752, iPad 13" |
 | `store-screenshots-<lang>-watch-46mm` | Apple Watch Series 11 (46mm, else Series 10) | 416 x 496, Apple Watch |
+| `store-screenshots-<lang>-mac` | the Mac app itself (Mac Catalyst), no simulator | 2880 x 1800, Mac, 16:10 |
 
 The phone and tablet artifacts hold one PNG per screen: `01-dashboard`, `02-calendar` (the day
 view on the iPhone and the week view on the iPad, as the app chooses by width), `03-focus` (focus
@@ -699,10 +701,11 @@ How it works:
   made in the job (valid seven days); `scripts/store-screenshots/capture.sh` trusts that CA
   inside each simulator (`simctl keychain add-root-cert`). The app's App Transport Security
   settings are not touched, in this build or any other.
-- **Screenshot mode, simulator builds only.** The app is built for the simulator with
-  `-p:StoreScreenshots=true`, which compiles in the screenshot mode
-  (`Services/StoreScreenshotSession.cs`); no other build contains it, and even this build only
-  acts on it in the iOS Simulator. The capture script launches the app once per screen with
+- **Screenshot mode, screenshot builds only.** The app is built for the simulator (and, for the
+  Mac, as the Mac Catalyst app) with `-p:StoreScreenshots=true`, which compiles in the screenshot
+  mode (`Services/StoreScreenshotSession.cs`); no other build contains it, and even this build
+  only acts on it in the iOS Simulator or, on the Mac, when it is started with
+  `--store-screenshots`. The capture script launches the app once per screen with
   `--store-screenshots <server> --route <route> --clock 09:41` and the job's `-AppleLanguages` /
   `-AppleLocale`. The app takes the server from the arguments, registers a `TimeProvider` pinned
   to the `--clock` time on today's date (`PinnedTimeProvider`; the shared client reads every "now"
@@ -747,6 +750,24 @@ How it works:
   `storeScreenshotSelectTimerMode` in `native-bridge.js`; the timer is not started and nothing is
   sent to the server), so every device and language shows 25:00 of the same mode with its
   localized name.
+- **Mac.** The second job per language (`screenshots-mac`, after the iOS job: same runner, same
+  demo server port) builds the Mac Catalyst app like the release does (`build-mac.sh`: universal
+  `dotnet publish` with `-p:StoreScreenshots=true`, then signed ad hoc with the real entitlements,
+  App Sandbox included) and `scripts/store-screenshots/capture-mac.sh` starts it once per screen
+  (`open -n -a`, with the same `-AppleLanguages`/`-AppleLocale` and `--store-screenshots`,
+  `--route`, `--clock` arguments as on iOS) and waits for the same status file, which the app writes
+  into its sandbox container. The window is put into the job's appearance by the `--appearance dark|light` argument
+  (`UIWindow.OverrideUserInterfaceStyle`, so the title bar and the web content follow it whatever the
+  runner's own setting is). The demo server's throwaway CA is trusted in the runner's keychain for
+  the run and removed again afterwards. The screenshots are 16:10, 2880 x 1800 px: the whole
+  window, title bar included, is 1440 x 900 Mac points, captured by window id without shadow
+  (`screencapture -o -l`; `mac-window.swift` finds the id). The app is drawn at 77 % on a Mac and
+  the title bar is not part of the content size the app can set (`--window`, applied through the
+  scene's size restrictions in `MacStoreScreenshotWindow`), so the first launch measures both and
+  the launches after it ask for the corrected size. A display without 2x backing would give
+  1440 x 900 px (also accepted), which is reported as a warning and not scaled up. The window's
+  rounded corners are filled with the background by the alpha removal. `lib.sh` holds what both
+  capture scripts share (language, screen list, status wait, alpha removal).
 - **No alpha channel.** App Store Connect rejects screenshots with alpha, and `simctl` writes RGBA
   PNGs. At the end `scripts/store-screenshots/flatten-png.swift` redraws every image onto an opaque
   background and writes it back as RGB; the script then checks each one with `sips -g hasAlpha`
