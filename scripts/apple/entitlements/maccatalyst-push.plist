@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- What the Mac App Store / TestFlight build adds to src/StudyLife.App/Platforms/MacCatalyst/Entitlements.plist
+     for relay push (scripts/apple/release-maccatalyst.sh, app-store mode only: ad-hoc and Developer ID builds
+     carry neither, because both are restricted entitlements that need a provisioning profile, and a build
+     without one does not launch). scripts/apple/signing.py checks that the Mac App Store profile grants both,
+     and check-push-bundle that the notification service extension is in the bundle: push and the extension
+     ship together or not at all. App Attest needs no entitlement on the Mac (Apple: optional, ignored for
+     TestFlight and the App Store; the profile of a Mac Catalyst app cannot carry it). -->
+<plist version="1.0">
+<dict>
+    <key>com.apple.developer.aps-environment</key>
+    <string>production</string>
+    <!-- The keychain access group through which the notification service extension reads the content key
+         (the app stores it there, Services/RelayKeychain.cs) and the extension's App Group. -->
+    <key>com.apple.security.application-groups</key>
+    <array>
+        <string>group.app.studylife.mobile</string>
+    </array>
+</dict>
+</plist>

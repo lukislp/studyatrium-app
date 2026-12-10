@@ -60,8 +60,9 @@
     <!-- Export compliance (owner decision 2026-12-01; the owner's assessment, not legal advice): the
          app uses only standard encryption algorithms provided by Apple's system libraries (TLS,
          hashing, and AES-GCM via CryptoKit / the platform crypto library) to protect the user's own
-         data (notification content); no proprietary or non-standard encryption. The Mac app does not
-         use the push relay; it is the same app record and the same assessment. The value stays
+         data (notification content); no proprietary or non-standard encryption. The Mac App Store build
+         also uses the push relay (end-to-end encrypted notification content, decrypted by the
+         notification service extension); same algorithms, same app record, same assessment. The value stays
          false, so TestFlight builds need no manual answer. README, "Apple release signing". -->
     <key>ITSAppUsesNonExemptEncryption</key>
     <false/>

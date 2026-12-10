@@ -1161,8 +1161,16 @@ codes, and the handler's behaviour on a real network.
 
 ### Push relay registration
 
-The iOS app registers its device with the push relay for the user's server, **when that server asks
-for it**, and hands the result to the server. The relay is the only way iOS pushes reach
+**On the Mac** the app registers as relay platform `macos`: the same flow, without Live Activities, with the model name
+(`DeviceLabel`) instead of the personal computer name on the server's device list, and with a fresh attested key when
+macOS 27.2.1 can no longer sign with the key of an earlier boot (`unknownSystemFailure` on an assertion, at most once per
+run, the old ticket stays until the new one is stored). The App Store build adds
+`com.apple.developer.aps-environment` and the App Group (`scripts/apple/entitlements/maccatalyst-push.plist`, only in
+`SIGN_MODE=app-store`: both need a profile, and an ad-hoc build with them would not launch); `signing.py
+check-push-bundle` fails the release when they are there without the notification service extension.
+
+The iOS app and the Mac App Store app (Mac Catalyst, relay platform `macos`) register their device with the push relay for the user's server, **when that server asks
+for it**, and hand the result to the server. The relay is the only way iOS and Mac pushes reach
 the device: the app no longer posts its APNs device token to the server (`api/push/subscribe-apns`
 is not called any more; proposal 2026-12-01, owner to confirm). The relay is on by default on every
 server, so without it (the operator switched it off) the device gets no server pushes; the app's own
@@ -1177,8 +1185,9 @@ list declares none, so none is added). The gates, each of which ends the run qui
 
 | Gate | Where | Otherwise |
 | --- | --- | --- |
-| iOS, not Mac Catalyst | the services are registered for iOS only; `NativePush` checks `DevicePlatform.iOS` and the push entitlement | nothing (Mac, Android, Windows: owner decision 2026-11-29) |
-| App Attest available | `IDeviceAttestation.IsSupported` (simulator, a build without the entitlement, a device without App Attest: no) | nothing (owner decision 2026-11-30) |
+| iOS or Mac Catalyst with the push entitlement | `NativePush` checks the platform and `AppleSigningInfo.HasPushEntitlement` (`PushEntitlementRules` in the Core): on iOS the profile names `aps-environment` or the build is a store install on a device; on the Mac the bundle's `Contents/embedded.provisionprofile` names `com.apple.developer.aps-environment` (the Mac App Store build only: the Developer ID ZIP, an ad-hoc or a development build has none) | nothing (Android, Windows, a Mac without the profile: the generic "this device" hint) |
+| App Attest available | `IDeviceAttestation.IsSupported` (iOS: simulator, a build without the entitlement, a device without App Attest: no; Mac: the service's own flag, no entitlement) | nothing (owner decision 2026-11-30) |
+| Mac key policy | `MacKeyPolicy` in the Core: the leaf certificate's extension `1.2.840.113635.100.8.6` is there once and holds Apple's constant (System Integrity Protection on, Full Security); the relay checks it again | nothing, the same hint |
 | The server's `GET api/system/capabilities` has a `pushRelay` block with `enabled: true`, `contract: "relay.v1"`, `appId` equal to the compiled-in `studyatrium` and a well-formed `serverId` | `RelayOfferRules` | nothing: a self-hosted server without the block (or an older one) gets exactly the app it got before |
 | `types` lists `alert` | `RelayOfferRules` | nothing |
 | The process holds an APNs token | `ApnsPushTokenSource` (the token `NativePush.RegisterAsync` just fetched) | nothing |

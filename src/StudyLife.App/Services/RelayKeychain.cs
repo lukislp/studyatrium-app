@@ -1,4 +1,4 @@
-#if IOS
+#if IOS || MACCATALYST
 using System.Security.Cryptography;
 using Foundation;
 using Security;

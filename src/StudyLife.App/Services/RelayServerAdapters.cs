@@ -1,4 +1,4 @@
-#if IOS
+#if IOS || MACCATALYST
 using System.Net.Http.Json;
 using StudyLife.App.Core.Relay;
 using StudyLife.Client.Services;
@@ -28,14 +28,14 @@ public sealed class ServerRelayOffers(HttpClient http) : IRelayOfferSource
 /// <see cref="IServerRelayRegistration"/>: <c>PUT api/push/relay-registration</c> on the user's server through
 /// the session client (the registration belongs to this device's sign-in session). The body's values come
 /// from <see cref="RelayRegistrationBody"/> in the Core; the device name is the device's own
-/// (<c>DeviceInfo.Name</c>), left out when it is longer than the server takes.
+/// (<see cref="DeviceLabel"/>), left out when it is longer than the server takes.
 /// </summary>
 public sealed class ServerRelayRegistration(HttpClient http) : IServerRelayRegistration
 {
     public async Task<bool> SetAsync(RelayHandOver handOver, CancellationToken cancellationToken)
     {
         var body = RelayRegistrationBody.From(handOver);
-        var name = DeviceInfo.Current.Name;
+        var name = DeviceLabel.Current;
         using var response = await http.PutAsJsonAsync(RelayLeaving.Path, new RelayRegistrationDto
         {
             Ticket = body.Ticket,

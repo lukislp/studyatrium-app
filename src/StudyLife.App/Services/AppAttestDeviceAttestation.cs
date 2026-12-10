@@ -1,4 +1,4 @@
-#if IOS
+#if IOS || MACCATALYST
 using DeviceCheck;
 using Foundation;
 using StudyLife.App.Core.Relay;
@@ -7,8 +7,10 @@ namespace StudyLife.App.Services;
 
 /// <summary>
 /// <see cref="IDeviceAttestation"/> over Apple's App Attest service (<c>DCAppAttestService</c>, DeviceCheck
-/// framework). iOS only: Apple documents that the service is not available to a Mac Catalyst app, and the
-/// Mac app does not use the relay (owner decision 2026-11-30), so this type does not exist there.
+/// framework). On iOS and on the Mac (Mac Catalyst): a Mac needs no App Attest entitlement (Apple: optional,
+/// ignored for TestFlight and App Store builds; the profile of a Mac Catalyst app cannot carry it) and has
+/// no simulator, so there <see cref="IsSupported"/> is the service's own flag; the relay then decides on the
+/// attestation (<see cref="MacKeyPolicy"/>, the relay's macOS key policy).
 /// <list type="bullet">
 /// <item><b>The hash.</b> The 32 bytes the Core hands in
 /// (<c>SHA-256(challenge || 0x0A || registration bytes)</c>, <see cref="RegistrationDocument.AttestationHash(Challenge)"/>)
@@ -29,9 +31,13 @@ namespace StudyLife.App.Services;
 public sealed class AppAttestDeviceAttestation : IDeviceAttestation
 {
     public bool IsSupported =>
+#if MACCATALYST
+        DCAppAttestService.SharedService.Supported;
+#else
         ObjCRuntime.Runtime.Arch != ObjCRuntime.Arch.SIMULATOR
         && AppleSigningInfo.HasAppAttestEntitlement
         && DCAppAttestService.SharedService.Supported;
+#endif
 
     public async Task<KeyAttestation> AttestNewKeyAsync(ReadOnlyMemory<byte> hash, CancellationToken cancellationToken)
     {
@@ -107,6 +113,7 @@ public sealed class AppAttestDeviceAttestation : IDeviceAttestation
     /// DeviceCheck framework (by its domain) and its code.</summary>
     private static ProofStatus StatusOf(AppAttestCall call, NSError error) =>
         AppAttestRules.StatusOf(
+            RelayPlatformInfo.Current,
             call,
             isAppAttestError: string.Equals(error.Domain, DCError.InvalidKey.GetDomain()?.ToString(), StringComparison.Ordinal),
             (long)error.Code);

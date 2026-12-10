@@ -40,7 +40,7 @@ public static class NativeLocalCopies
     /// </summary>
     private static Task LeaveRelayAsync()
     {
-#if IOS
+#if IOS || MACCATALYST
         if (IPlatformApplication.Current?.Services.GetService(typeof(StudyLife.App.Core.Relay.RelayLeaving)) is StudyLife.App.Core.Relay.RelayLeaving leaving)
             return leaving.LeaveAsync();
 #endif

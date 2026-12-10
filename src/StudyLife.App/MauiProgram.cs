@@ -126,10 +126,10 @@ public static class MauiProgram
         builder.Services.AddScoped<INativeAppAuth, NativeAppAuth>();
         builder.Services.AddScoped<NativePush>();
         builder.Services.AddScoped<INativePush>(sp => sp.GetRequiredService<NativePush>());
-#if IOS
-        // The push relay registration (StudyLife.App.Core/Relay behind the iOS adapters, see
+#if IOS || MACCATALYST
+        // The push relay registration (StudyLife.App.Core/Relay behind the Apple adapters, see
         // RelayRegistrationServices): run by NativePush once the device has its token, when the server offers
-        // the relay (the only push way on iOS), left by NativeLocalCopies and the before-sign-out chain below.
+        // the relay (the only push way on iOS and the Mac), left by NativeLocalCopies and the before-sign-out chain below.
         builder.Services.AddRelayRegistration();
 #endif
         builder.Services.AddScoped<AppHandOverSteps>();
@@ -159,10 +159,10 @@ public static class MauiProgram
             // BeforeSignOutHandler sits inside the session handler, so the push unregistration it sends right
             // before a sign-out carries the same session header (the logged-out hook would be too late).
             // A second one deletes the Live Activity push token the same way (older servers answer 404/405, tolerated).
-            // On iOS a third asks the server to delete its copy of the push relay registration (ticket and
+            // On iOS and the Mac a third asks the server to delete its copy of the push relay registration (ticket and
             // content key; relay.v1 section 9, "Leaving"), only when this device handed one over (RelayLeaving).
             HttpMessageHandler transport = new HttpClientHandler();
-#if IOS
+#if IOS || MACCATALYST
             transport = new BeforeSignOutHandler(baseUri, sp.GetRequiredService<StudyLife.App.Core.Relay.RelayLeaving>().CreateServerDeletion)
             {
                 InnerHandler = transport
