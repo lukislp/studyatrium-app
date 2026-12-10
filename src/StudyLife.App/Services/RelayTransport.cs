@@ -65,7 +65,7 @@ public static class RelayRegistrationServices
         services.AddTransient<IRelayOfferSource, ServerRelayOffers>();
         services.AddTransient<IServerRelayRegistration, ServerRelayRegistration>();
         services.AddSingleton<IPushTokenSource, ApnsPushTokenSource>();
-        services.AddSingleton(RelayPlatformInfo.Current);
+        services.AddSingleton(typeof(RelayPlatform), RelayPlatformInfo.Current);
         services.AddTransient<RelayEnrollment>();
         services.AddSingleton(_ => RelayProfile.Endpoint());
         services.AddSingleton<IDeviceAttestation, AppAttestDeviceAttestation>();
