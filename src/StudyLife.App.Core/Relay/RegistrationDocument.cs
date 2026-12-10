@@ -30,22 +30,25 @@ public sealed class RegistrationDocument
     public bool IsRenewal { get; }
 
     /// <summary>Null when the values do not make a registration of the contract: an app id of another
-    /// syntax, no type, more than three, a type twice or an unknown one, or a document over 4096 bytes.</summary>
+    /// syntax, an unknown platform, no type, more than three, a type twice, an unknown one or one the platform
+    /// does not allow (<see cref="RelayNames.Allows"/>), or a document over 4096 bytes.</summary>
     public static RegistrationDocument? Create(
         string appId,
+        RelayPlatform platform,
         PushEnvironment environment,
         PushToken token,
         IReadOnlyList<PushType> types,
         ServerId serverId,
         Ticket? previousTicket = null)
     {
-        if (!RelayNames.IsAppId(appId) || environment.WireName() is not { } env || TypeList(types) is not { } typeList)
+        if (!RelayNames.IsAppId(appId) || platform.WireName() is not { } platformName
+            || environment.WireName() is not { } env || TypeList(platform, types) is not { } typeList)
             return null;
 
         var json = new StringBuilder()
             .Append("{\"app\":\"").Append(appId)
             .Append("\",\"env\":\"").Append(env)
-            .Append("\",\"platform\":\"").Append(RelayNames.Platform)
+            .Append("\",\"platform\":\"").Append(platformName)
             .Append("\",\"server_id\":\"").Append(serverId.Value);
         if (previousTicket is not null)
             json.Append("\",\"ticket\":\"").Append(previousTicket.Value);
@@ -72,14 +75,14 @@ public sealed class RegistrationDocument
         return hash.GetHashAndReset();
     }
 
-    private static string? TypeList(IReadOnlyList<PushType> types)
+    private static string? TypeList(RelayPlatform platform, IReadOnlyList<PushType> types)
     {
         if (types.Count is < 1 or > 3 || types.Distinct().Count() != types.Count)
             return null;
         var names = new List<string>(types.Count);
         foreach (var type in types)
         {
-            if (type.WireName() is not { } name)
+            if (type.WireName() is not { } name || !platform.Allows(type))
                 return null;
             names.Add('"' + name + '"');
         }

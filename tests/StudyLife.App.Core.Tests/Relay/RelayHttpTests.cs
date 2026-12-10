@@ -311,6 +311,7 @@ public class RelayHttpTests
         var registration = new DeviceRegistration(
             Relay, new FakeAttestation(), transport, registrations, contentKeys, new FakeClock(DateTimeOffset.FromUnixTimeSeconds(1_797_408_000)));
         var request = new DeviceRegistrationRequest(
+            RelayPlatform.Ios,
             ServerId.Parse("Tqou6XMa6y77rsqe7EWjVhpO-b7hvUPYPMshO0bUWlE")!,
             PushToken.Parse("5ec7e75ec7e75ec7e75ec7e75ec7e75ec7e75ec7e75ec7e75ec7e75ec7e75ec7")!,
             PushEnvironment.Production, [PushType.Alert]);
