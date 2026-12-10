@@ -139,14 +139,24 @@ function storeScreenshotHideDemoBadge() {
 }
 
 // Store screenshot mode, Mac only: hides every scrollbar (a Mac shows overlay scrollbars on the long pages and
-// on the chart that scrolls sideways, which a store image should not carry). A constructed style sheet, because the
-// page's CSP allows style attributes but no <style> element. Never called in any other build.
+// on the chart that scrolls sideways, which a store image should not carry). Inline style property on every
+// element, because the page's CSP allows style attributes but no <style> element and a constructed style sheet
+// was not applied in the Mac web view; an observer covers elements rendered later. Never called in any other build.
 function storeScreenshotHideScrollbars() {
-    if (!window.__storeScreenshotNoScrollbars) {
-        var sheet = new CSSStyleSheet();
-        sheet.replaceSync('*{scrollbar-width:none !important} *::-webkit-scrollbar{display:none !important}');
-        document.adoptedStyleSheets = document.adoptedStyleSheets.concat([sheet]);
-        window.__storeScreenshotNoScrollbars = true;
+    var hide = function () {
+        document.querySelectorAll('html, body, body *').forEach(function (el) {
+            if (el.style.scrollbarWidth !== 'none') el.style.scrollbarWidth = 'none';
+        });
+    };
+    hide();
+    if (!window.__storeScreenshotScrollbarObserver) {
+        var pending = false;
+        window.__storeScreenshotScrollbarObserver = new MutationObserver(function () {
+            if (pending) return;
+            pending = true;
+            requestAnimationFrame(function () { pending = false; hide(); });
+        });
+        window.__storeScreenshotScrollbarObserver.observe(document.body, { childList: true, subtree: true });
     }
     return true;
 }
