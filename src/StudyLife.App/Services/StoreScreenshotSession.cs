@@ -133,7 +133,12 @@ public static class StoreScreenshotSession
     private static async Task HideScrollbarsAsync(IJSRuntime js)
     {
 #if MACCATALYST
-        try { await js.InvokeAsync<bool>("storeScreenshotHideScrollbars"); }
+        try
+        {
+            var done = await js.InvokeAsync<string>("storeScreenshotHideScrollbars");
+            if (done.Length > 0)
+                DeveloperDiagnostics.Log("screenshots", $"scrollbars: {done}");
+        }
         catch { /* page not up yet */ }
 #else
         await Task.CompletedTask;

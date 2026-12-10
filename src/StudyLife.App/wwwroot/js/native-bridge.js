@@ -139,10 +139,22 @@ function storeScreenshotHideDemoBadge() {
 }
 
 // Store screenshot mode, Mac only: hides every scrollbar (a Mac shows overlay scrollbars on the long pages and
-// on the chart that scrolls sideways, which a store image should not carry). Inline style property on every
-// element, because the page's CSP allows style attributes but no <style> element and a constructed style sheet
-// was not applied in the Mac web view; an observer covers elements rendered later. Never called in any other build.
+// on the chart that scrolls sideways, which a store image should not carry). Two ways, because the page's own
+// CSS may style the scrollbars (::-webkit-scrollbar rules win over scrollbar-width): a constructed style sheet
+// (not subject to the CSP's style-src, which allows style attributes but no <style> element) with both
+// properties, and scrollbar-width on every element as an inline style, kept up by an observer for elements
+// rendered later. Returns what it did, for the log. Never called in any other build.
 function storeScreenshotHideScrollbars() {
+    var report = [];
+    try {
+        if (!window.__storeScreenshotNoScrollbars) {
+            var sheet = new CSSStyleSheet();
+            sheet.replaceSync('*{scrollbar-width:none !important} *::-webkit-scrollbar{display:none !important;width:0 !important;height:0 !important}');
+            document.adoptedStyleSheets = Array.from(document.adoptedStyleSheets).concat([sheet]);
+            window.__storeScreenshotNoScrollbars = true;
+            report.push('sheet');
+        }
+    } catch (e) { report.push('sheet failed: ' + e); }
     var hide = function () {
         document.querySelectorAll('html, body, body *').forEach(function (el) {
             if (el.style.scrollbarWidth !== 'none') el.style.scrollbarWidth = 'none';
@@ -157,8 +169,9 @@ function storeScreenshotHideScrollbars() {
             requestAnimationFrame(function () { pending = false; hide(); });
         });
         window.__storeScreenshotScrollbarObserver.observe(document.body, { childList: true, subtree: true });
+        report.push('inline; scrollbar-width supported: ' + CSS.supports('scrollbar-width', 'none'));
     }
-    return true;
+    return report.join(', ');
 }
 
 // Store screenshot mode only: taps the timer mode at `index` in the focus page's mode switcher (the shared
