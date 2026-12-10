@@ -20,16 +20,9 @@ jobs:
           ls StudyLifeShell.xcodeproj/xcshareddata/xcschemes || true
           xcodebuild -version
           xcodebuild -project StudyLifeShell.xcodeproj -list || true
-          echo "=== showdestinations"
-          xcodebuild -project StudyLifeShell.xcodeproj -scheme StudyLifePushShell -showdestinations 2>&1 | head -30 || true
-          echo "=== build settings"
-          xcodebuild -project StudyLifeShell.xcodeproj -target StudyLifePushShell -configuration Release -showBuildSettings 2>&1 | grep -E "SUPPORTS_MACCATALYST|SUPPORTED_PLATFORMS|SDKROOT|IPHONEOS_DEPLOYMENT" || true
-          echo "=== A scheme + catalyst destination"
-          xcodebuild -project StudyLifeShell.xcodeproj -scheme StudyLifePushShell -configuration Release -destination "generic/platform=macOS,variant=Mac Catalyst" -derivedDataPath bA CODE_SIGNING_ALLOWED=NO build -quiet 2>&1 | tail -15 || true
-          find bA -name "*.appex" -maxdepth 6 || true
-          echo "=== B target + sdk macosx"
-          xcodebuild -project StudyLifeShell.xcodeproj -target StudyLifePushShell -configuration Release -sdk macosx SUPPORTS_MACCATALYST=YES CODE_SIGNING_ALLOWED=NO SYMROOT="$PWD/bB" build -quiet 2>&1 | tail -15 || true
-          find bB -name "*.appex" -maxdepth 4 || true
-          echo "=== C platform=macOS,variant"
-          xcodebuild -project StudyLifeShell.xcodeproj -scheme StudyLifePushShell -configuration Release -destination "platform=macOS,variant=Mac Catalyst" -derivedDataPath bC CODE_SIGNING_ALLOWED=NO build -quiet 2>&1 | tail -15 || true
-          find bC -name "*.appex" -maxdepth 6 || true
+          echo "=== B2 target + sdk macosx, universal"
+          xcodebuild -project StudyLifeShell.xcodeproj -target StudyLifePushShell -configuration Release -sdk macosx SUPPORTS_MACCATALYST=YES ARCHS="arm64 x86_64" ONLY_ACTIVE_ARCH=NO MARKETING_VERSION=9.87.65 CURRENT_PROJECT_VERSION=98765 CODE_SIGNING_ALLOWED=NO SYMROOT="$PWD/bB" build 2>&1 | tail -25 || true
+          A=bB/Release/StudyLifePushShell.appex
+          find "$A" | head -40
+          plutil -p "$A/Contents/Info.plist" || plutil -p "$A/Info.plist" || true
+          for f in $(find "$A" -type f -path "*MacOS*"); do lipo -archs "$f"; vtool -show-build "$f" | head -12; done
