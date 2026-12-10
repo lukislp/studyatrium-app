@@ -73,6 +73,21 @@ trust_ca() {
   fi
 }
 
+# Runs a command for at most <seconds>: security(1) can wait for an authorisation dialog nobody can answer on a runner
+# (the removal of a trust setting did, and held the job for its whole timeout).
+bounded() {
+  local seconds="$1" pid waited=0
+  shift
+  "$@" >/dev/null 2>&1 &
+  pid=$!
+  while kill -0 "$pid" 2>/dev/null && [ "$waited" -lt "$seconds" ]; do sleep 1; waited=$((waited + 1)); done
+  if kill -0 "$pid" 2>/dev/null; then
+    kill -9 "$pid" 2>/dev/null || true
+    log "cleanup: '$*' did not finish within ${seconds} s, left as it is"
+  fi
+  wait "$pid" 2>/dev/null || true
+}
+
 cleanup() {
   stop_app
   if [ -n "$PREVIOUS_STYLE" ]; then
@@ -81,11 +96,12 @@ cleanup() {
     defaults delete -g AppleInterfaceStyle >/dev/null 2>&1 || true
   fi
   if sudo -n true >/dev/null 2>&1; then
-    sudo -n security remove-trusted-cert -d "$CA_CERT" >/dev/null 2>&1 || true
-    sudo -n security delete-certificate -c "StudyAtrium store screenshots throwaway CA" /Library/Keychains/System.keychain >/dev/null 2>&1 || true
+    bounded 20 sudo -n security remove-trusted-cert -d "$CA_CERT"
+    bounded 20 sudo -n security delete-certificate -c "StudyAtrium store screenshots throwaway CA" /Library/Keychains/System.keychain
   else
-    security remove-trusted-cert "$CA_CERT" >/dev/null 2>&1 || true
+    bounded 20 security remove-trusted-cert "$CA_CERT"
   fi
+  log "cleanup done"
 }
 
 # Starts the app (a new instance, through Launch Services like a double click) for one route with a window of the
@@ -139,6 +155,7 @@ log "language: $LANGUAGE ($APPLE_LOCALE), appearance: $APPEARANCE; display: $dis
 
 screens_init
 trap cleanup EXIT
+log "trusting the demo CA"
 trust_ca
 calibrate_window || exit 1
 
@@ -192,6 +209,7 @@ done
 shopt -s nullglob
 shots=("$OUT_DIR/$FOLDER"/[0-9][0-9]-*.png)
 shopt -u nullglob
+log "removing the alpha channel"
 if [ "${#shots[@]}" -gt 0 ]; then
   flatten_shots "$APPEARANCE" "${shots[@]}" || failures=$((failures + $?))
 fi
