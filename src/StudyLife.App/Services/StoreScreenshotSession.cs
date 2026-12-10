@@ -65,6 +65,7 @@ public static class StoreScreenshotSession
             while (!ct.IsCancellationRequested)
             {
                 await HideDemoMarkerAsync(js);
+                await HideScrollbarsAsync(js);
                 var path = new Uri(nav.Uri).AbsolutePath;
                 if (path.StartsWith("/calendar", StringComparison.OrdinalIgnoreCase))
                     await RevealMorningAsync(js);
@@ -125,6 +126,18 @@ public static class StoreScreenshotSession
     {
         try { await js.InvokeAsync<bool>("storeScreenshotHideDemoBadge"); }
         catch { /* page not up yet */ }
+    }
+
+    /// <summary>Mac only: a Mac draws overlay scrollbars into the window, which a store image should not show (the
+    /// iPhone, iPad and Watch screenshots have none). Installed once; calling it on every look also covers a reload.</summary>
+    private static async Task HideScrollbarsAsync(IJSRuntime js)
+    {
+#if MACCATALYST
+        try { await js.InvokeAsync<bool>("storeScreenshotHideScrollbars"); }
+        catch { /* page not up yet */ }
+#else
+        await Task.CompletedTask;
+#endif
     }
 
     /// <summary>The calendar's day view opens scrolled towards the current time, which cuts the 07:30 session off

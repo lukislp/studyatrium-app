@@ -138,6 +138,19 @@ function storeScreenshotHideDemoBadge() {
     return true;
 }
 
+// Store screenshot mode, Mac only: hides every scrollbar (a Mac shows overlay scrollbars on the long pages and
+// on the chart that scrolls sideways, which a store image should not carry). A constructed style sheet, because the
+// page's CSP allows style attributes but no <style> element. Never called in any other build.
+function storeScreenshotHideScrollbars() {
+    if (!window.__storeScreenshotNoScrollbars) {
+        var sheet = new CSSStyleSheet();
+        sheet.replaceSync('*{scrollbar-width:none !important} *::-webkit-scrollbar{display:none !important}');
+        document.adoptedStyleSheets = document.adoptedStyleSheets.concat([sheet]);
+        window.__storeScreenshotNoScrollbars = true;
+    }
+    return true;
+}
+
 // Store screenshot mode only: taps the timer mode at `index` in the focus page's mode switcher (the shared
 // client's FocusModeSwitcher, built-in modes first), so the page loads it through its own SelectMode with the
 // localized name instead of the mode it picked at random. False while the switcher is not shown yet. Never
