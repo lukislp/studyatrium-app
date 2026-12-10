@@ -33,6 +33,7 @@ PKG_OUTPUT="$ROOT/StudyAtrium-macos.pkg"
 ZIP_OUTPUT="$ROOT/StudyAtrium-macos.zip"
 MAS_ENTITLEMENTS="$ROOT/src/StudyLife.App/Platforms/MacCatalyst/Entitlements.plist"
 DEVID_ENTITLEMENTS="$ROOT/scripts/apple/entitlements/maccatalyst-developer-id.plist"
+PUSH_ENTITLEMENTS="$ROOT/scripts/apple/entitlements/maccatalyst-push.plist"
 
 case "$SIGN_MODE" in
   app-store)
@@ -202,7 +203,9 @@ if [ "$SIGN_MODE" = app-store ]; then
   PROFILE="$PROFILE_DIR/mac.provisionprofile"
   $SIGNING check-profile "$PROFILE" --bundle-id "$APP_ID" --team "$APPLE_TEAM_ID" --kind app-store --platform maccatalyst
   cp "$PROFILE" "$MAS_APP/Contents/embedded.provisionprofile"
-  $SIGNING entitlements --declared "$MAS_ENTITLEMENTS" --profile "$PROFILE" --out "$WORK/mas-ents.plist"
+  $SIGNING entitlements --declared "$MAS_ENTITLEMENTS" --declared "$PUSH_ENTITLEMENTS" --profile "$PROFILE" --out "$WORK/mas-ents.plist"
+  # Relay push (aps-environment) and the notification service extension ship together or not at all.
+  $SIGNING check-push-bundle --entitlements "$WORK/mas-ents.plist" --app "$MAS_APP" --bundle-id "$APP_ID"
   sign_app "$MAS_APP" "$DISTRIBUTION_IDENTITY" "$WORK/mas-ents.plist" no "$SIGNING_KEYCHAIN"
   productbuild --component "$MAS_APP" /Applications --sign "$INSTALLER_IDENTITY" \
     --keychain "$SIGNING_KEYCHAIN" "$PKG_OUTPUT"

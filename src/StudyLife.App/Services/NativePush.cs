@@ -5,7 +5,7 @@ using StudyLife.Client.Services;
 namespace StudyLife.App.Services;
 
 /// <summary>
-/// Push registration for the app (counterpart to INativePush in the client). iOS pushes reach the device
+/// Push registration for the app (counterpart to INativePush in the client). iOS and Mac pushes reach the device
 /// through the push relay only: this class fetches the device token from the OS (AppDelegate delivers it
 /// via ApnsTokenStore) and starts <see cref="RelayEnrollment"/>, which registers with the relay behind the
 /// server's signal and hands the result to the server. The token itself is not sent to the server any more
@@ -33,7 +33,8 @@ public sealed class NativePush : INativePush
 
     public bool IsAvailable => _urls.IsConfigured && CanUsePush;
 
-    private static bool CanUsePush => DeviceInfo.Platform == DevicePlatform.iOS && AppleSigningInfo.HasPushEntitlement;
+    private static bool CanUsePush =>
+        (DeviceInfo.Platform == DevicePlatform.iOS || DeviceInfo.Platform == DevicePlatform.MacCatalyst) && AppleSigningInfo.HasPushEntitlement;
 
     /// <summary>Cleanup of a legacy direct subscription, sent right before a plain sign-out
     /// (BeforeSignOutHandler, wired in MauiProgram): the client's logged-out hook runs only after the server
@@ -50,7 +51,15 @@ public sealed class NativePush : INativePush
         });
     }
 
-    private static object UnsubscribeBody(string token) => new { Token = token, DeviceName = DeviceInfo.Current.Name };
+    private static object UnsubscribeBody(string token) => new
+    {
+        Token = token,
+#if IOS || MACCATALYST
+        DeviceName = DeviceLabel.Current,
+#else
+        DeviceName = DeviceInfo.Current.Name,
+#endif
+    };
 
     /// <summary>Fetches the device token from the OS and starts the relay registration. True when the device
     /// has a token (the registration then runs in the background); false without permission, network or
@@ -69,7 +78,7 @@ public sealed class NativePush : INativePush
     /// The push relay registration behind the server's signal (<see cref="RelayEnrollment"/> in the Core
     /// decides whether, for what and what each outcome means). Started off the caller's path and not
     /// awaited, so neither the shared client's start-up nor its result waits for it; bounded by
-    /// <see cref="RelayEnrollment.TimeLimit"/>, it never throws and shows nothing. Registered on iOS only
+    /// <see cref="RelayEnrollment.TimeLimit"/>, it never throws and shows nothing. Registered on iOS and the Mac
     /// (<c>RelayRegistrationServices</c>): on every other platform <c>GetService</c> returns null and nothing
     /// happens.
     /// </summary>
@@ -161,7 +170,7 @@ public static class ApnsTokenStore
 
     public static Task<string?> GetTokenAsync()
     {
-#if IOS
+#if IOS || MACCATALYST
         TaskCompletionSource<string?> pending;
         lock (Lock)
         {

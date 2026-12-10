@@ -1,4 +1,4 @@
-#if IOS
+#if IOS || MACCATALYST
 using Foundation;
 using Microsoft.Extensions.DependencyInjection;
 using StudyLife.App.Core.Relay;
@@ -40,7 +40,7 @@ public sealed class RelayTransport(HttpClient client, RelayEndpoint relay) : IRe
 
 /// <summary>
 /// The one place that puts the push relay registration together: the compiled-in relay
-/// (<see cref="RelayProfile"/>: <c>push.studyatrium.app</c>, app id <c>studyatrium</c>), the four iOS
+/// (<see cref="RelayProfile"/>: <c>push.studyatrium.app</c>, app id <c>studyatrium</c>), the four Apple
 /// adapters behind the Core's relay ports, and the adapters to the user's server, into
 /// <see cref="RelayEnrollment"/> (register and hand over, behind the server's signal) and
 /// <see cref="RelayLeaving"/> (leave a server).
@@ -52,7 +52,7 @@ public sealed class RelayTransport(HttpClient client, RelayEndpoint relay) : IRe
 /// <para><see cref="RelayRuns"/>, the marker store and <see cref="RelayLeaving"/> are one per process (what a
 /// run and leaving share). <see cref="RelayEnrollment"/> is made per run: its server adapters use the scope's
 /// session client, and <see cref="DeviceRegistration"/> gets a fresh relay client from the factory.</para>
-/// <para>iOS only. On Android, Windows and the Mac nothing is registered; code that is shared with them asks
+/// <para>iOS and the Mac (Mac Catalyst, <see cref="RelayPlatformInfo"/>). On Android and Windows nothing is registered; code that is shared with them asks
 /// with <c>GetService</c> and gets null.</para>
 /// </summary>
 public static class RelayRegistrationServices
@@ -65,6 +65,7 @@ public static class RelayRegistrationServices
         services.AddTransient<IRelayOfferSource, ServerRelayOffers>();
         services.AddTransient<IServerRelayRegistration, ServerRelayRegistration>();
         services.AddSingleton<IPushTokenSource, ApnsPushTokenSource>();
+        services.AddSingleton(RelayPlatformInfo.Current);
         services.AddTransient<RelayEnrollment>();
         services.AddSingleton(_ => RelayProfile.Endpoint());
         services.AddSingleton<IDeviceAttestation, AppAttestDeviceAttestation>();
