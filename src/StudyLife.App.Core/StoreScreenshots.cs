@@ -3,8 +3,10 @@ namespace StudyLife.App.Core;
 /// <summary>What a store screenshot run asks the app to do: sign in on this server (with the demo
 /// account its demo mode provides) and show this route (a path, optionally with a simple query such as
 /// <c>/notes?note=3</c>). <paramref name="Clock"/> is the time the app's clock reads instead of the real one
-/// ("09:41"), the same as the simulator's status bar override; null leaves the clock alone.</summary>
-public sealed record StoreScreenshotPlan(Uri Server, string Route, string? Clock = null)
+/// ("09:41"), the same as the simulator's status bar override; null leaves the clock alone.
+/// <paramref name="Window"/> is the size the Mac window's content is set to (Mac Catalyst only, see
+/// <see cref="StoreScreenshotWindow"/>); null leaves the window alone, as on the iPhone and iPad.</summary>
+public sealed record StoreScreenshotPlan(Uri Server, string Route, string? Clock = null, StoreScreenshotWindow? Window = null)
 {
     /// <summary>The focus page route; see <see cref="TimerModeStyle"/>.</summary>
     public const string FocusRoute = "/focus";
@@ -60,6 +62,27 @@ public sealed class PinnedTimeProvider(TimeOnly time, TimeProvider real) : TimeP
         real.CreateTimer(callback, state, dueTime, period);
 }
 
+/// <summary>The content size of the Mac window in UIKit points (the Mac Catalyst app is drawn at 77 % on the
+/// screen, so a window of this size is 0.77 times as large in Mac points): the store screenshot run picks it so
+/// that the whole window, title bar included, has the 16:10 shape of the Mac App Store screenshots.</summary>
+public readonly record struct StoreScreenshotWindow(int Width, int Height)
+{
+    public const int MinimumSide = 400;
+    public const int MaximumSide = 8000;
+
+    /// <summary>"1870x1169" (width x height), or null for anything else.</summary>
+    public static StoreScreenshotWindow? Parse(string text)
+    {
+        var parts = text.Split('x');
+        if (parts.Length != 2
+            || !int.TryParse(parts[0], System.Globalization.NumberStyles.None, null, out var width)
+            || !int.TryParse(parts[1], System.Globalization.NumberStyles.None, null, out var height)
+            || width is < MinimumSide or > MaximumSide || height is < MinimumSide or > MaximumSide)
+            return null;
+        return new StoreScreenshotWindow(width, height);
+    }
+}
+
 /// <summary>Why the launch arguments did not produce a plan.</summary>
 public enum StoreScreenshotLaunchProblem
 {
@@ -76,13 +99,15 @@ public enum StoreScreenshotLaunchProblem
     InvalidRoute,
     /// <summary>A clock that is not a 24-hour time such as <c>09:41</c>.</summary>
     InvalidClock,
+    /// <summary>A window size that is not <c>WIDTHxHEIGHT</c> within the accepted range.</summary>
+    InvalidWindow,
 }
 
 public readonly record struct StoreScreenshotLaunchResult(StoreScreenshotPlan? Plan, StoreScreenshotLaunchProblem Problem);
 
 /// <summary>
 /// Reads the launch arguments of the store screenshot workflow
-/// (<c>--store-screenshots &lt;server&gt; [--route /calendar] [--clock 09:41]</c>). The platform says whether this build may
+/// (<c>--store-screenshots &lt;server&gt; [--route /calendar] [--clock 09:41] [--window 1870x1169]</c>). The platform says whether this build may
 /// act on them at all (<paramref name="allowedInThisBuild"/> of <see cref="Decide"/>): only a simulator build
 /// compiled for screenshots does, so a store build ignores the arguments whatever they say. Pure: no device,
 /// no network.
@@ -92,6 +117,7 @@ public static class StoreScreenshotLaunch
     public const string ServerArgument = "--store-screenshots";
     public const string RouteArgument = "--route";
     public const string ClockArgument = "--clock";
+    public const string WindowArgument = "--window";
 
     /// <summary>Longest route accepted; the app's routes are short single words.</summary>
     private const int MaxRouteLength = 64;
@@ -129,7 +155,17 @@ public static class StoreScreenshotLaunch
                 return new(null, StoreScreenshotLaunchProblem.InvalidClock);
         }
 
-        return new(new StoreScreenshotPlan(server, route, clock), StoreScreenshotLaunchProblem.None);
+        StoreScreenshotWindow? window = null;
+        var windowAt = IndexOf(arguments, WindowArgument);
+        if (windowAt >= 0)
+        {
+            var windowText = ValueAfter(arguments, windowAt);
+            window = windowText is null ? null : StoreScreenshotWindow.Parse(windowText);
+            if (window is null)
+                return new(null, StoreScreenshotLaunchProblem.InvalidWindow);
+        }
+
+        return new(new StoreScreenshotPlan(server, route, clock, window), StoreScreenshotLaunchProblem.None);
     }
 
     /// <summary>"HH:mm", 00:00 to 23:59: the text goes straight into the page, so nothing else is accepted.</summary>

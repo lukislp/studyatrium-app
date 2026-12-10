@@ -4,8 +4,10 @@ name: Store screenshots
 # StudyAtrium server runs on the runner in demo mode (German or English demo data, seeded for 09:41), a
 # simulator build of the app signs in as the demo student and is launched once per screen on an iPhone 6.9"
 # and an iPad 13" simulator with its clock pinned to the status bar's 09:41; the Watch app is captured on a
-# 46mm Watch simulator with the snapshot the phone app computed. One job per language. Manual only; needs no
-# secret. The images are run artifacts and are never committed.
+# 46mm Watch simulator with the snapshot the phone app computed. One job per language. The Mac app (Mac
+# Catalyst) is built, started and captured on the runner itself by a second job per language that runs after
+# the first (same machine, same demo server port), with its window set to 16:10 (2880x1800 on a Retina display).
+# Manual only; needs no secret. The images are run artifacts and are never committed.
 on:
   workflow_dispatch:
     inputs:
@@ -15,10 +17,15 @@ on:
         options: [both, de, en]
         default: both
       appearance:
-        description: "Simulator appearance (the app follows it)"
+        description: "Simulator and Mac appearance (the app follows it)"
         type: choice
         options: [dark, light]
         default: dark
+      targets:
+        description: "What to capture: the iOS apps (iPhone, iPad, Watch), the Mac app, or all"
+        type: choice
+        options: [all, ios, mac]
+        default: all
 
 permissions:
   actions: read
@@ -31,6 +38,7 @@ concurrency:
 jobs:
   screenshots:
     name: screenshots (${{ matrix.language }})
+    if: inputs.targets != 'mac'
     runs-on: xcode-27
     timeout-minutes: 120
     strategy:
@@ -83,23 +91,11 @@ jobs:
         with:
           workloads: maui-ios
       - run: bash scripts/apple/install-xcodegen.sh
-      # Built from the checked-out tag instead of the release's server.zip: that archive is published for
-      # linux-x64 and carries the Linux SQLite library, which does not load on the macOS runner (containers
-      # cannot run there either). OpenAPI generation is switched off; it would only rewrite the checkout's spec.
-      - name: Build the pinned server
-        run: |
-          dotnet build studylife/src/StudyLife.Server/StudyLife.Server.csproj -c Release \
-            -p:OpenApiGenerateDocuments=false -p:OpenApiGenerateDocumentsOnBuild=false
-      - name: Start the server in demo mode
+      - name: Build and start the demo server
         id: server
-        env:
-          SERVER_DLL: ${{ github.workspace }}/studylife/src/StudyLife.Server/bin/Release/net10.0/StudyLife.Server.dll
-          WORK_DIR: ${{ runner.temp }}/demo-server
-          LANGUAGE: ${{ matrix.language }}
-          DEMO_CLOCK: "09:41"
-        run: |
-          url="$(bash scripts/store-screenshots/demo-server.sh)"
-          echo "url=$url" >> "$GITHUB_OUTPUT"
+        uses: ./.github/actions/store-screenshots-server
+        with:
+          language: ${{ matrix.language }}
       # A Release build for the simulator (no signing); -p:StoreScreenshots=true compiles the screenshot mode
       # in (StoreScreenshotSession), which no other build has.
       - name: Build the app for the iOS Simulator
@@ -149,6 +145,102 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: store-screenshots-${{ matrix.language }}-logs
+          path: |
+            ${{ runner.temp }}/store-screenshots/logs/
+            ${{ runner.temp }}/demo-server/server.log
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Stop the server
+        if: always()
+        run: |
+          pid_file="$RUNNER_TEMP/demo-server/server.pid"
+          [ -f "$pid_file" ] && kill "$(cat "$pid_file")" 2>/dev/null || true
+
+  # The Mac app (Mac Catalyst) is not run in a simulator: the screenshot build is started on the runner like a
+  # normal Mac app, once per screen, and its window is captured (scripts/store-screenshots/capture-mac.sh). Runs
+  # after the iOS job (the runner's demo server port and screen are not shared), whatever its result.
+  screenshots-mac:
+    name: screenshots mac (${{ matrix.language }})
+    needs: screenshots
+    if: ${{ !cancelled() && inputs.targets != 'ios' }}
+    runs-on: xcode-27
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        language: ${{ fromJSON(inputs.languages == 'de' && '["de"]' || inputs.languages == 'en' && '["en"]' || '["de","en"]') }}
+    steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: block
+          # The test-ios list (checkout, verified pin, NuGet, workloads, XcodeGen release, artifact upload).
+          # The demo server and the simulators talk over localhost only.
+          allowed-endpoints: >
+            *.githubapp.com:443
+            *.blob.core.windows.net:443
+            aka.ms:443
+            api.github.com:443
+            api.nuget.org:443
+            builds.dotnet.microsoft.com:443
+            crl3.digicert.com:80
+            dc.services.visualstudio.com:443
+            fulcio.sigstore.dev:443
+            github.com:22
+            github.com:443
+            rekor.sigstore.dev:443
+            release-assets.githubusercontent.com:443
+            results-receiver.actions.githubusercontent.com:443
+            run-actions-*.actions.githubusercontent.com:443
+            timestamp.sigstore.dev:443
+            token.actions.githubusercontent.com:443
+            tuf-repo-cdn.sigstore.dev:443
+            uploads.github.com:443
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/checkout-studylife
+        with:
+          submodules: "true"
+      - uses: ./.github/actions/select-xcode
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      # Same single-target patch and workload as test-maccatalyst (see setup-maui).
+      - run: sed -i '' -E 's|<TargetFrameworks>[^<]*</TargetFrameworks>|<TargetFramework>net10.0-maccatalyst</TargetFramework>|' src/StudyLife.App/StudyLife.App.csproj
+      - uses: ./.github/actions/install-maui-workload
+        with:
+          workloads: maui-maccatalyst
+      - name: Build and start the demo server
+        id: server
+        uses: ./.github/actions/store-screenshots-server
+        with:
+          language: ${{ matrix.language }}
+      # The release build of the Mac app with -p:StoreScreenshots=true (the screenshot mode compiled in), signed
+      # ad hoc with the real entitlements; no secret.
+      - name: Build the Mac app
+        run: echo "APP_PATH=$(bash scripts/store-screenshots/build-mac.sh)" >> "$GITHUB_ENV"
+      - name: Capture the screenshots
+        env:
+          SERVER_URL: ${{ steps.server.outputs.url }}
+          CA_CERT: ${{ runner.temp }}/demo-server/ca.pem
+          OUT_DIR: ${{ runner.temp }}/store-screenshots
+          LANGUAGE: ${{ matrix.language }}
+          APPEARANCE: ${{ inputs.appearance || 'dark' }}
+        run: bash scripts/store-screenshots/capture-mac.sh
+      - name: Upload the Mac screenshots
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: store-screenshots-${{ matrix.language }}-mac
+          path: ${{ runner.temp }}/store-screenshots/mac/*.png
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Upload the logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: store-screenshots-${{ matrix.language }}-mac-logs
           path: |
             ${{ runner.temp }}/store-screenshots/logs/
             ${{ runner.temp }}/demo-server/server.log

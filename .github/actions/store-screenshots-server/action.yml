@@ -1,0 +1,39 @@
+name: Build and start the demo server for the store screenshots
+description: >
+  Builds the pinned StudyAtrium server from the checkout in ./studylife (checkout-studylife with the push relay
+  client submodule) and starts it in demo mode with scripts/store-screenshots/demo-server.sh: German or English
+  demo data seeded for 09:41, https with a throwaway CA. Used by both jobs of store-screenshots.yml. The CA is
+  written to $RUNNER_TEMP/demo-server/ca.pem; the server's pid to $RUNNER_TEMP/demo-server/server.pid.
+
+inputs:
+  language:
+    description: Language of the demo data, de or en.
+    required: true
+
+outputs:
+  url:
+    description: The server's address.
+    value: ${{ steps.server.outputs.url }}
+
+runs:
+  using: composite
+  steps:
+    # Built from the checked-out tag instead of the release's server.zip: that archive is published for
+    # linux-x64 and carries the Linux SQLite library, which does not load on the macOS runner (containers
+    # cannot run there either). OpenAPI generation is switched off; it would only rewrite the checkout's spec.
+    - name: Build the pinned server
+      shell: bash
+      run: |
+        dotnet build studylife/src/StudyLife.Server/StudyLife.Server.csproj -c Release \
+          -p:OpenApiGenerateDocuments=false -p:OpenApiGenerateDocumentsOnBuild=false
+    - name: Start the server in demo mode
+      id: server
+      shell: bash
+      env:
+        SERVER_DLL: ${{ github.workspace }}/studylife/src/StudyLife.Server/bin/Release/net10.0/StudyLife.Server.dll
+        WORK_DIR: ${{ runner.temp }}/demo-server
+        LANGUAGE: ${{ inputs.language }}
+        DEMO_CLOCK: "09:41"
+      run: |
+        url="$(bash scripts/store-screenshots/demo-server.sh)"
+        echo "url=$url" >> "$GITHUB_OUTPUT"

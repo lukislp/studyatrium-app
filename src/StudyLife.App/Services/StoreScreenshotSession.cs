@@ -15,7 +15,9 @@ namespace StudyLife.App.Services;
 ///
 /// Two locks keep it out of every distributed build: the code that reads the arguments is only compiled
 /// with <c>-p:StoreScreenshots=true</c> (define STORE_SCREENSHOTS, set by the workflow and nowhere else), and
-/// even then it only acts in the iOS Simulator. Any other build has no plan and every member is a no-op.
+/// even then it only acts in the iOS Simulator, or in a Mac Catalyst app (the Mac screenshots run the built
+/// app itself, there is no simulator; the compile flag is the lock there, and the app only acts when it is
+/// started with <c>--store-screenshots</c>). Any other build has no plan and every member is a no-op.
 ///
 /// The sign-in itself is the shared client's: a server in demo mode signs the login page in as the demo
 /// user, so the mode never handles a credential.
@@ -160,8 +162,12 @@ public static class StoreScreenshotSession
 
     private static StoreScreenshotPlan? ReadPlan()
     {
-#if STORE_SCREENSHOTS && IOS
+#if STORE_SCREENSHOTS && (IOS || MACCATALYST)
+#if MACCATALYST
+        var allowed = true;
+#else
         var allowed = ObjCRuntime.Runtime.Arch == ObjCRuntime.Arch.SIMULATOR;
+#endif
         var arguments = Foundation.NSProcessInfo.ProcessInfo.Arguments;
         var result = StoreScreenshotLaunch.Decide(arguments, allowed);
         if (result.Problem is not (StoreScreenshotLaunchProblem.None or StoreScreenshotLaunchProblem.NotRequested))

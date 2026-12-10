@@ -23,6 +23,7 @@ public partial class App : Application
         // can be dragged down to the phone layout. iPhone/iPad windows stay unrestricted (iPad multitasking).
         window.MinimumWidth = Core.MacWindowPolicy.MinimumWidth;
         window.MinimumHeight = Core.MacWindowPolicy.MinimumHeight;
+        MacStoreScreenshotWindow.Apply(window); // store screenshot run only, a no-op otherwise
 #endif
         window.Stopped += (_, _) => InForeground = false;
         window.Resumed += (_, _) =>

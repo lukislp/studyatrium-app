@@ -22,24 +22,15 @@ set -euo pipefail
 : "${APP_PATH:?simulator .app bundle}" "${SERVER_URL:?server address}" "${CA_CERT:?CA certificate (PEM)}" "${OUT_DIR:?output folder}"
 APPEARANCE="${APPEARANCE:-dark}"
 LANGUAGE="${LANGUAGE:-de}"
+# shellcheck source=lib.sh
+source "$(dirname "$0")/lib.sh"
 WATCH_APP_PATH="${WATCH_APP_PATH:-}"
 BUNDLE_ID="app.studylife.mobile"
 WATCH_BUNDLE_ID="app.studylife.mobile.watchkitapp"
 APP_GROUP="group.app.studylife.mobile"
-STATUS_FILE="store-screenshot-status.txt"                   # StoreScreenshotSession.StatusFileName
 WATCH_SNAPSHOT_FILE="store-screenshot-watch-snapshot.json"  # StoreScreenshotSession.WatchSnapshotFileName
-STATUS_WAIT_SECONDS=180                                     # above the app's own 120 s readiness timeout
-# The time in the status bar override and the app's clock (--clock), so every "now" in a screenshot agrees.
-STATUS_TIME="09:41"
 # The day the run began (local time), the Watch clock's fallback when there is no snapshot to take the day from.
 RUN_DAY="$(date +%Y-%m-%d)"
-
-case "$LANGUAGE" in
-  de) APPLE_LANGUAGE="de"; APPLE_LOCALE="de_DE"; NOTE_TITLE="Merkzettel Eigenwerte" ;;
-  en) APPLE_LANGUAGE="en"; APPLE_LOCALE="en_US"; NOTE_TITLE="Eigenvalues cheat sheet" ;;
-  *) echo "::error::LANGUAGE must be de or en, not '$LANGUAGE'"; exit 1 ;;
-esac
-LANGUAGE_ARGS=(-AppleLanguages "($APPLE_LANGUAGE)" -AppleLocale "$APPLE_LOCALE")
 
 # folder name | expected pixel size | simulator device types, best first (the first one this Xcode has wins).
 DEVICES=(
@@ -48,8 +39,6 @@ DEVICES=(
 )
 # Apple's accepted Watch sizes include 416x496 (Series 10/11 46mm) and 422x514 (Ultra 3); one size serves all.
 WATCH_DEVICE="watch-46mm|416x496|Apple Watch Series 11 (46mm)|Apple Watch Series 10 (46mm)"
-
-log() { echo "[store-screenshots] $*"; }
 
 # Prints the newest available runtime of the platform that supports the device type, or nothing.
 # Newer Xcode images also carry device-specific runtimes (for example "iOS 27.2" for one new iPhone only);
@@ -91,22 +80,14 @@ pick_device_type() {
 
 data_container() { xcrun simctl get_app_container "$1" "$BUNDLE_ID" data 2>/dev/null || true; }
 
-wait_for_status() {
-  local udid="$1" waited=0 container status
-  while [ "$waited" -lt "$STATUS_WAIT_SECONDS" ]; do
-    container="$(data_container "$udid")"
-    if [ -n "$container" ]; then
-      status="$(find "$container" -name "$STATUS_FILE" -exec cat {} \; 2>/dev/null | head -n 1)"
-      if [ -n "$status" ]; then
-        echo "$status"
-        return 0
-      fi
-    fi
-    sleep 2
-    waited=$((waited + 2))
-  done
-  echo "no-status"
+# The content of the app's status file in the simulator's data container, if it is there yet.
+read_status() {
+  local container
+  container="$(data_container "$1")"
+  [ -z "$container" ] || find "$container" -name "$STATUS_FILE" -exec cat {} \; 2>/dev/null | head -n 1
 }
+
+wait_for_status() { wait_for_app_status read_status "$1"; }
 
 clear_status() {
   local container
@@ -127,51 +108,7 @@ boot_clean() {
   xcrun simctl bootstatus "$1" -b >/dev/null
 }
 
-check_size() {
-  local file="$1" expected="$2" size
-  size="$(sips -g pixelWidth -g pixelHeight "$file" | awk '/pixelWidth/ {w=$2} /pixelHeight/ {h=$2} END {print w "x" h}')"
-  [ "$size" = "$expected" ] || echo "::warning::$file is $size, App Store Connect expects $expected for this display size" >&2
-  echo "$size"
-}
-
-# The id of the demo note shown on the notes screenshot, asked from the demo server (the ids change with every
-# reseed). Signs in through the demo login the app itself uses; nothing else is involved. Empty when not found.
-demo_note_id() {
-  python3 - "$SERVER_URL" "$CA_CERT" "$NOTE_TITLE" <<'PY'
-import json, ssl, sys, urllib.request
-server, ca, title = sys.argv[1].rstrip("/"), sys.argv[2], sys.argv[3]
-context = ssl.create_default_context(cafile=ca)
-def call(path, method="GET", token=None):
-    request = urllib.request.Request(server + path, method=method, data=b"" if method == "POST" else None)
-    if token:
-        request.add_header("X-Session-Token", token)
-    with urllib.request.urlopen(request, context=context, timeout=30) as response:
-        return json.load(response)
-try:
-    token = call("/api/auth/demo-login", "POST")["token"]
-    print(next((n["id"] for n in call("/api/notes", token=token) if n.get("title") == title), ""))
-except Exception as error:
-    print(f"demo note lookup failed: {error}", file=sys.stderr)
-    print("")
-PY
-}
-
-NOTE_ID="$(demo_note_id)"
-if [ -n "$NOTE_ID" ]; then
-  NOTES_ROUTE="/notes?note=$NOTE_ID"
-else
-  echo "::warning::the demo note '$NOTE_TITLE' was not found; the notes screenshot shows the list only"
-  NOTES_ROUTE="/notes"
-fi
-
-# name and route; the route is what the app's router knows (StudyLife.Client/Pages).
-SCREENS=(
-  "01-dashboard /"
-  "02-calendar /calendar"
-  "03-focus /focus"
-  "04-notes $NOTES_ROUTE"
-  "05-statistics /auswertung"
-)
+screens_init
 
 log "language: $LANGUAGE ($APPLE_LOCALE)"
 mkdir -p "$OUT_DIR/logs"
@@ -351,22 +288,11 @@ else
   log "no WATCH_APP_PATH: no Watch screenshots"
 fi
 
-# App Store Connect rejects screenshots with an alpha channel, and simctl writes RGBA PNGs. flatten-png.swift
-# redraws every image onto an opaque background (black for dark, white for light; the captures are opaque
-# anyway) and writes it back as RGB. sips then confirms that no image has an alpha channel left.
 shopt -s nullglob
 shots=("$OUT_DIR"/*/[0-9][0-9]-*.png)
 shopt -u nullglob
 if [ "${#shots[@]}" -gt 0 ]; then
-  xcrun swift "$(dirname "$0")/flatten-png.swift" "$APPEARANCE" "${shots[@]}" \
-    || { echo "::error::could not remove the alpha channel from the screenshots"; failures=$((failures + 1)); }
-  for file in "${shots[@]}"; do
-    if sips -g hasAlpha "$file" | grep -q 'hasAlpha: yes'; then
-      echo "::error::$file still has an alpha channel"
-      failures=$((failures + 1))
-    fi
-  done
-  log "${#shots[@]} screenshot(s) flattened to RGB without alpha"
+  flatten_shots "$APPEARANCE" "${shots[@]}" || failures=$((failures + $?))
 fi
 
 if [ "$failures" -gt 0 ]; then

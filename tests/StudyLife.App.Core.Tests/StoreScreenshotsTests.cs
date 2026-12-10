@@ -120,6 +120,33 @@ public class StoreScreenshotLaunchTests
         Assert.Equal(StoreScreenshotLaunchProblem.InvalidClock,
             Decide(true, "--store-screenshots", "https://localhost:5443", "--clock").Problem);
 
+    [Fact]
+    public void AWindowSize_BecomesPartOfThePlan() =>
+        Assert.Equal(new StoreScreenshotWindow(1870, 1169),
+            Decide(true, "--store-screenshots", "https://localhost:5443", "--window", "1870x1169").Plan!.Window);
+
+    [Fact]
+    public void WithoutAWindowSize_TheWindowIsLeftAlone() =>
+        Assert.Null(Decide(true, "--store-screenshots", "https://localhost:5443").Plan!.Window);
+
+    [Theory]
+    [InlineData("1870")]
+    [InlineData("1870x")]
+    [InlineData("x900")]
+    [InlineData("1870x1169x2")]
+    [InlineData("-1870x1169")]
+    [InlineData("399x900")]
+    [InlineData("1870x8001")]
+    [InlineData("<b>x1</b>")]
+    public void OtherWindowSizes_AreRefused(string size) =>
+        Assert.Equal(StoreScreenshotLaunchProblem.InvalidWindow,
+            Decide(true, "--store-screenshots", "https://localhost:5443", "--window", size).Problem);
+
+    [Fact]
+    public void AWindowFlagWithoutValue_IsRefused() =>
+        Assert.Equal(StoreScreenshotLaunchProblem.InvalidWindow,
+            Decide(true, "--store-screenshots", "https://localhost:5443", "--window").Problem);
+
     [Theory]
     [InlineData("/")]
     [InlineData("/auswertung")]
