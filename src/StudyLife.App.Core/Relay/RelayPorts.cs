@@ -6,7 +6,7 @@ public enum ProofStatus
     /// <summary>The proof was made.</summary>
     Made,
 
-    /// <summary>This device cannot prove itself at all (a simulator, a Mac): it does not register.</summary>
+    /// <summary>This device cannot prove itself at all (a simulator, a Mac that fails the key policy): it does not register.</summary>
     NotSupported,
 
     /// <summary>Not now (the attestation service could not be reached, the device is busy): try again later.</summary>
