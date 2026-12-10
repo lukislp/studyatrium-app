@@ -21,10 +21,10 @@ jobs:
           xcodebuild -version
           xcodebuild -project StudyLifeShell.xcodeproj -list || true
           P="-project StudyLifeShell.xcodeproj -configuration Release CODE_SIGNING_ALLOWED=NO ARCHS=arm64 ONLY_ACTIVE_ARCH=NO"
-          chk() { f=$(find "$1" -type f -path "*MacOS*" | head -1); echo "RESULT $2:"; vtool -show-build "$f" | grep -E "platform|minos" ; }
+          chk() { f=$(find "$1" -type f -path "*MacOS*" | head -1); echo "RESULT $2:"; [ -n "$f" ] && vtool -show-build "$f" | grep -E "platform|minos" || true; }
           echo "=== C1 macabi suffix"
           xcodebuild $P -target StudyLifePushShell -sdk macosx SUPPORTS_MACCATALYST=YES LLVM_TARGET_TRIPLE_SUFFIX=-macabi SYMROOT="$PWD/c1" build -quiet 2>&1 | tail -8 || true
-          chk c1/Release/StudyLifePushShell.appex C1
+          chk c1/Release/StudyLifePushShell.appex C1 || true
           echo "=== C2 iphoneos sdk + destination catalyst, target"
           xcodebuild $P -target StudyLifePushShell -sdk iphoneos -destination "generic/platform=macOS,variant=Mac Catalyst" SUPPORTS_MACCATALYST=YES SYMROOT="$PWD/c2" build -quiet 2>&1 | tail -8 || true
           find c2 -name "*.appex" | head; 
@@ -36,4 +36,4 @@ jobs:
           echo "=== C5 target macosx + iosmac sdk"
           xcodebuild $P -target StudyLifePushShell -sdk macosx -destination "variant=Mac Catalyst,platform=macOS" SUPPORTS_MACCATALYST=YES SYMROOT="$PWD/c5" build -quiet 2>&1 | tail -8 || true
           find c5 -name "*.appex" | head
-          for d in c2 c3 c5; do a=$(find $d -name "*.appex" | head -1); [ -n "$a" ] && chk "$a" $d; done
+          for d in c2 c3 c5; do a=$(find $d -name "*.appex" 2>/dev/null | head -1); [ -n "$a" ] && chk "$a" $d || true; done
