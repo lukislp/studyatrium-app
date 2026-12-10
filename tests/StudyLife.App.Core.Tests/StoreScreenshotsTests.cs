@@ -148,6 +148,29 @@ public class StoreScreenshotLaunchTests
             Decide(true, "--store-screenshots", "https://localhost:5443", "--window").Problem);
 
     [Theory]
+    [InlineData("dark", true)]
+    [InlineData("light", false)]
+    public void AnAppearance_BecomesPartOfThePlan(string appearance, bool dark) =>
+        Assert.Equal(dark, Decide(true, "--store-screenshots", "https://localhost:5443", "--appearance", appearance).Plan!.Dark);
+
+    [Fact]
+    public void WithoutAnAppearance_TheSystemsIsKept() =>
+        Assert.Null(Decide(true, "--store-screenshots", "https://localhost:5443").Plan!.Dark);
+
+    [Theory]
+    [InlineData("Dark")]
+    [InlineData("auto")]
+    [InlineData("")]
+    public void OtherAppearances_AreRefused(string appearance) =>
+        Assert.Equal(StoreScreenshotLaunchProblem.InvalidAppearance,
+            Decide(true, "--store-screenshots", "https://localhost:5443", "--appearance", appearance).Problem);
+
+    [Fact]
+    public void AnAppearanceFlagWithoutValue_IsRefused() =>
+        Assert.Equal(StoreScreenshotLaunchProblem.InvalidAppearance,
+            Decide(true, "--store-screenshots", "https://localhost:5443", "--appearance").Problem);
+
+    [Theory]
     [InlineData("/")]
     [InlineData("/auswertung")]
     [InlineData("/connect/focus-guard_2")]

@@ -5,7 +5,7 @@
 # LANGUAGE and for the time STATUS_TIME (demo-server.sh), and the Mac app built with -p:StoreScreenshots=true and
 # signed ad hoc (build-mac.sh) at APP_PATH. There is no simulator: the app is started as a normal Mac app, once per
 # screen, with the same screenshot arguments as on iOS (system and app language, --store-screenshots, --route,
-# --clock) plus --window, which sets the size of its window. The app writes the same status file into its sandbox
+# --clock) plus --window and --appearance, which set the size and the interface style of its window. The app writes the same status file into its sandbox
 # container once the page is signed in, on the right route and done loading; only then is its window captured.
 #
 # The window: the Mac App Store wants 16:10 images of 2880x1800 (also accepted: 2560x1600, 1440x900, 1280x800).
@@ -17,8 +17,8 @@
 # scaled up, because scaled-up text is not what a store listing should show.
 #
 # The demo server's CA is trusted in the Mac's keychain for the run (the app's transport security stays untouched)
-# and removed at the end. Appearance: the app follows the system, so dark is set as the Mac's interface style for
-# the run (and passed to the process as -AppleInterfaceStyle), light is the Mac's own default.
+# and removed at the end. Appearance: the app puts its window into the interface style of --appearance (title bar
+# and web content), whatever the runner's own setting is.
 #
 # Output: OUT_DIR/mac/<nn>-<screen>.png, plus OUT_DIR/logs/ with the app's console output.
 # Environment: APP_PATH, SERVER_URL, CA_CERT, OUT_DIR (required), LANGUAGE (de|en, default de),
@@ -36,12 +36,8 @@ WINDOW_POINTS_W=1440   # the window in Mac points, title bar included; 16:10
 WINDOW_POINTS_H=900
 SIZE_TOLERANCE=4       # pixels the window may be off before it is a warning; the image is then resampled to the exact size
 
-# The title bar belongs to the system and takes the Mac's appearance when the process starts, so the user's own
-# setting is switched for the run (put back by cleanup); the argument is for the app's web content.
-PREVIOUS_STYLE="$(defaults read -g AppleInterfaceStyle 2>/dev/null || true)"
 case "$APPEARANCE" in
-  dark) APPEARANCE_ARGS=(-AppleInterfaceStyle Dark); defaults write -g AppleInterfaceStyle -string Dark ;;
-  light) APPEARANCE_ARGS=(); defaults delete -g AppleInterfaceStyle >/dev/null 2>&1 || true ;;
+  dark | light) ;;
   *) echo "::error::APPEARANCE must be dark or light, not '$APPEARANCE'"; exit 1 ;;
 esac
 
@@ -90,11 +86,6 @@ bounded() {
 
 cleanup() {
   stop_app
-  if [ -n "$PREVIOUS_STYLE" ]; then
-    defaults write -g AppleInterfaceStyle -string "$PREVIOUS_STYLE"
-  else
-    defaults delete -g AppleInterfaceStyle >/dev/null 2>&1 || true
-  fi
   if sudo -n true >/dev/null 2>&1; then
     bounded 20 sudo -n security remove-trusted-cert -d "$CA_CERT"
     bounded 20 sudo -n security delete-certificate -c "StudyAtrium store screenshots throwaway CA" /Library/Keychains/System.keychain
@@ -113,8 +104,8 @@ launch_app() {
   clear_status
   : > "$log_file"
   open -n -a "$APP_PATH" --stdout "$log_file" --stderr "$log_file" --args \
-    "${LANGUAGE_ARGS[@]}" "${APPEARANCE_ARGS[@]}" \
-    --store-screenshots "$SERVER_URL" --route "$route" --clock "$STATUS_TIME" --window "$scene"
+    "${LANGUAGE_ARGS[@]}" \
+    --store-screenshots "$SERVER_URL" --route "$route" --clock "$STATUS_TIME" --window "$scene" --appearance "$APPEARANCE"
   while [ -z "$(app_pids)" ] && [ "$waited" -lt 60 ]; do sleep 0.5; waited=$((waited + 1)); done
   APP_PID="$(app_pids | head -n 1)"
   [ -n "$APP_PID" ] || { echo "::error::the Mac app did not start ($log_file)"; return 1; }

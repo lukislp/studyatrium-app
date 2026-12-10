@@ -5,8 +5,10 @@ namespace StudyLife.App.Core;
 /// <c>/notes?note=3</c>). <paramref name="Clock"/> is the time the app's clock reads instead of the real one
 /// ("09:41"), the same as the simulator's status bar override; null leaves the clock alone.
 /// <paramref name="Window"/> is the size the Mac window's content is set to (Mac Catalyst only, see
-/// <see cref="StoreScreenshotWindow"/>); null leaves the window alone, as on the iPhone and iPad.</summary>
-public sealed record StoreScreenshotPlan(Uri Server, string Route, string? Clock = null, StoreScreenshotWindow? Window = null)
+/// <see cref="StoreScreenshotWindow"/>); null leaves the window alone, as on the iPhone and iPad.
+/// <paramref name="Dark"/> is the interface style the Mac window is put into (true dark, false light; Mac Catalyst
+/// only: the iOS simulators get theirs from <c>simctl ui appearance</c>); null leaves the system's.</summary>
+public sealed record StoreScreenshotPlan(Uri Server, string Route, string? Clock = null, StoreScreenshotWindow? Window = null, bool? Dark = null)
 {
     /// <summary>The focus page route; see <see cref="TimerModeStyle"/>.</summary>
     public const string FocusRoute = "/focus";
@@ -101,13 +103,15 @@ public enum StoreScreenshotLaunchProblem
     InvalidClock,
     /// <summary>A window size that is not <c>WIDTHxHEIGHT</c> within the accepted range.</summary>
     InvalidWindow,
+    /// <summary>An appearance that is neither <c>dark</c> nor <c>light</c>.</summary>
+    InvalidAppearance,
 }
 
 public readonly record struct StoreScreenshotLaunchResult(StoreScreenshotPlan? Plan, StoreScreenshotLaunchProblem Problem);
 
 /// <summary>
 /// Reads the launch arguments of the store screenshot workflow
-/// (<c>--store-screenshots &lt;server&gt; [--route /calendar] [--clock 09:41] [--window 1870x1169]</c>). The platform says whether this build may
+/// (<c>--store-screenshots &lt;server&gt; [--route /calendar] [--clock 09:41] [--window 1870x1169] [--appearance dark]</c>). The platform says whether this build may
 /// act on them at all (<paramref name="allowedInThisBuild"/> of <see cref="Decide"/>): only a simulator build
 /// compiled for screenshots does, so a store build ignores the arguments whatever they say. Pure: no device,
 /// no network.
@@ -118,6 +122,7 @@ public static class StoreScreenshotLaunch
     public const string RouteArgument = "--route";
     public const string ClockArgument = "--clock";
     public const string WindowArgument = "--window";
+    public const string AppearanceArgument = "--appearance";
 
     /// <summary>Longest route accepted; the app's routes are short single words.</summary>
     private const int MaxRouteLength = 64;
@@ -165,7 +170,16 @@ public static class StoreScreenshotLaunch
                 return new(null, StoreScreenshotLaunchProblem.InvalidWindow);
         }
 
-        return new(new StoreScreenshotPlan(server, route, clock, window), StoreScreenshotLaunchProblem.None);
+        bool? dark = null;
+        var appearanceAt = IndexOf(arguments, AppearanceArgument);
+        if (appearanceAt >= 0)
+        {
+            dark = ValueAfter(arguments, appearanceAt) switch { "dark" => true, "light" => false, _ => null };
+            if (dark is null)
+                return new(null, StoreScreenshotLaunchProblem.InvalidAppearance);
+        }
+
+        return new(new StoreScreenshotPlan(server, route, clock, window, dark), StoreScreenshotLaunchProblem.None);
     }
 
     /// <summary>"HH:mm", 00:00 to 23:59: the text goes straight into the page, so nothing else is accepted.</summary>

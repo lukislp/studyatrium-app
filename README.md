@@ -756,8 +756,9 @@ How it works:
   App Sandbox included) and `scripts/store-screenshots/capture-mac.sh` starts it once per screen
   (`open -n -a`, with the same `-AppleLanguages`/`-AppleLocale` and `--store-screenshots`,
   `--route`, `--clock` arguments as on iOS) and waits for the same status file, which the app writes
-  into its sandbox container. Dark appearance is passed to the process as `-AppleInterfaceStyle Dark`;
-  light is the Mac's default. The demo server's throwaway CA is trusted in the runner's keychain for
+  into its sandbox container. The window is put into the job's appearance by the `--appearance dark|light` argument
+  (`UIWindow.OverrideUserInterfaceStyle`, so the title bar and the web content follow it whatever the
+  runner's own setting is). The demo server's throwaway CA is trusted in the runner's keychain for
   the run and removed again afterwards. The screenshots are 16:10, 2880 x 1800 px: the whole
   window, title bar included, is 1440 x 900 Mac points, captured by window id without shadow
   (`screencapture -o -l`; `mac-window.swift` finds the id). The app is drawn at 77 % on a Mac and
