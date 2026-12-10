@@ -202,6 +202,9 @@ if [ "$SIGN_MODE" = app-store ]; then
   PROFILE="$PROFILE_DIR/mac.provisionprofile"
   $SIGNING check-profile "$PROFILE" --bundle-id "$APP_ID" --team "$APPLE_TEAM_ID" --kind app-store --platform maccatalyst
   cp "$PROFILE" "$MAS_APP/Contents/embedded.provisionprofile"
+  # The App Attest key (com.apple.developer.devicecheck.appattest-environment) is deliberately NOT set: it is
+  # optional and ignored for TestFlight/App Store builds (they always use production), and the Mac Catalyst
+  # profile cannot grant it, so signing would fail. The TestFlight App Attest test runs without it.
   $SIGNING entitlements --declared "$MAS_ENTITLEMENTS" --profile "$PROFILE" --out "$WORK/mas-ents.plist"
   sign_app "$MAS_APP" "$DISTRIBUTION_IDENTITY" "$WORK/mas-ents.plist" no "$SIGNING_KEYCHAIN"
   productbuild --component "$MAS_APP" /Applications --sign "$INSTALLER_IDENTITY" \

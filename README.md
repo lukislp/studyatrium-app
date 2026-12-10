@@ -568,8 +568,27 @@ an App ID with the App Attest capability; a profile without it fails the `testfl
 "does not grant: com.apple.developer.devicecheck.appattest-environment". The profile lists the
 environments it allows and the signature names one: `signing.py` accepts the declared value when it
 is the profile's value or one of its values, and signs the declared value. No extension declares the
-key, and neither does the Mac app (the capability is on the shared App ID, but Apple offers no App
-Attest to a Mac Catalyst app). Device builds from the Mac declare the same value in
+key. The Mac app does not use App Attest for anything (no relay) and does not declare the key: the
+Mac Catalyst App Store profile does not grant it, and Apple documents it as optional and ignored for
+TestFlight and App Store builds (they always use production).
+
+The **App Attest test** checks whether the service works in the TestFlight build of the Mac Catalyst
+app on macOS 27 without the entitlement (WWDC26 session 201 says it does). The Help menu entry "App
+Attest test (diagnostic)" exists in TestFlight builds only (the receipt is `sandboxReceipt`, see
+`StudyLife.App.Core/Relay/DistributionChannel.cs`); App Store and Developer ID builds do not show it.
+To run it: install the TestFlight build, open Help, App Attest test (diagnostic), and read or Copy the
+alert. Run it a second time after restarting the Mac: macOS 27.2.1 loses App Attest keys on reboot
+(fixed in 27.3), so the line "assertion with the key of the previous run" compares before and after.
+Success means: `isSupported: yes`, `attestKey: success`, `AAGUID` production, and `leaf has
+1.2.840.113635.100.8.6: yes` (the macOS aclBlob extension). The alert also shows time, macOS version,
+`generateKey` and `attestKey` errors as domain and code, and the assertion result of the key kept by
+the previous run. Each run makes a fresh key over a random local hash; only the identifier of the last
+attested key is kept in the app's preferences, nothing is sent anywhere (the code is
+`Platforms/MacCatalyst/MacAppAttestDiagnostic.cs`, decisions in `AppAttestProbe.cs` and
+`AttestationObject.cs`). The texts are English only on purpose, like all diagnostic output. Remove the
+test once the question is answered.
+
+Device builds from the Mac declare the same value in
 `native/ios-signing/project.yml`; `scripts/sign-and-install.sh` writes `production` into the
 entitlements it takes from the development profile, because the push relay accepts production
 attestations only and a development-signed build would otherwise attest in Apple's sandbox.

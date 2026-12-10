@@ -223,6 +223,13 @@ class AppAttestEntitlement(unittest.TestCase):
         self.assertNotIn(APP_ATTEST, self.declared("maccatalyst-developer-id.plist"))
         self.assertNotIn(APP_ATTEST, signing.load_plist_bytes(mac.read_bytes()))
 
+    def test_the_mac_release_script_never_sets_it(self):
+        """The TestFlight App Attest test of the Mac app runs without the entitlement on purpose (Apple: optional,
+        ignored for TestFlight and App Store builds; the Mac Catalyst profile cannot grant it, signing fails)."""
+        lines = (REPO_ROOT / "scripts/apple/release-maccatalyst.sh").read_text(encoding="utf-8").splitlines()
+        code = " ".join(line for line in lines if not line.lstrip().startswith("#"))
+        self.assertNotIn("appattest", code.lower())
+
     def test_device_builds_declare_it_for_the_main_app_only(self):
         """native/ios-signing/project.yml: once, in the main app target, as production."""
         text = (REPO_ROOT / "native/ios-signing/project.yml").read_text(encoding="utf-8")
