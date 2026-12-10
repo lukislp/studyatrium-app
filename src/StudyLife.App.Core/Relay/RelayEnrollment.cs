@@ -290,7 +290,8 @@ public sealed class RelayEnrollment(
     IServerRelayRegistration server,
     IRelayHandOverMarkerStore markers,
     RelayRuns runs,
-    TimeProvider clock)
+    TimeProvider clock,
+    RelayPlatform platform = RelayPlatform.Ios)
 {
     /// <summary>The longest a run takes: the capabilities, a challenge and a registration (15 s each at the
     /// relay, <see cref="RelayHttp"/>), and the hand-over.</summary>
@@ -337,7 +338,7 @@ public sealed class RelayEnrollment(
             return RelayEnrollmentResult.DeviceNotSupported;
 
         var offer = await TryAsync(() => offers.GetAsync(cancellationToken), cancellationToken).ConfigureAwait(false);
-        if (RelayOfferRules.Plan(offer, relay) is not { } plan)
+        if (RelayOfferRules.Plan(offer, relay, platform) is not { } plan)
             return RelayEnrollmentResult.NotOffered;
 
         var hex = await TryAsync(() => tokens.GetTokenAsync(cancellationToken), cancellationToken).ConfigureAwait(false);
@@ -345,7 +346,7 @@ public sealed class RelayEnrollment(
             return RelayEnrollmentResult.NoToken;
 
         var occasion = runs.Occasion;
-        var request = new DeviceRegistrationRequest(plan.ServerId, token, PushEnvironment.Production, plan.Types);
+        var request = new DeviceRegistrationRequest(plan.Platform, plan.ServerId, token, PushEnvironment.Production, plan.Types);
         var outcome = await registration.RunAsync(request, occasion, cancellationToken).ConfigureAwait(false);
         switch (outcome)
         {

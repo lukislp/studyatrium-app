@@ -8,7 +8,7 @@ namespace StudyLife.App.Core.Relay;
 public sealed record RelayOffer(bool Enabled, string? AppId, string? Contract, string? ServerId, IReadOnlyList<string>? Types);
 
 /// <summary>What the device registers for when a server's offer passes every gate.</summary>
-public sealed record RelayPlan(ServerId ServerId, IReadOnlyList<PushType> Types);
+public sealed record RelayPlan(RelayPlatform Platform, ServerId ServerId, IReadOnlyList<PushType> Types);
 
 /// <summary>
 /// Whether the app takes a server's relay offer, and for what (owner decisions 2026-11-30: the relay host and
@@ -21,7 +21,8 @@ public sealed record RelayPlan(ServerId ServerId, IReadOnlyList<PushType> Types)
 /// <item>A <c>serverId</c> that is not 43 characters of base64url of 32 bytes: nothing.</item>
 /// <item>A <c>types</c> list without <c>alert</c>: nothing. The device registers for <c>alert</c>, and for
 /// <c>liveactivity</c> when the server lists it. Never for <c>background</c>: the app has no handler for a
-/// background push. Names the app does not know are ignored.</item>
+/// background push. Names the app does not know are ignored. Types the platform does not allow
+/// (<see cref="RelayNames.Allows"/>) are left out: the Mac never asks for <c>liveactivity</c>.</item>
 /// </list>
 /// </summary>
 public static class RelayOfferRules
@@ -29,7 +30,7 @@ public static class RelayOfferRules
     /// <summary>The one relay contract this build implements.</summary>
     public const string KnownContract = "relay.v1";
 
-    public static RelayPlan? Plan(RelayOffer? offer, RelayEndpoint relay)
+    public static RelayPlan? Plan(RelayOffer? offer, RelayEndpoint relay, RelayPlatform platform)
     {
         if (offer is not { Enabled: true })
             return null;
@@ -44,8 +45,8 @@ public static class RelayOfferRules
         if (!listed.Contains(PushType.Alert.WireName(), StringComparer.Ordinal))
             return null;
         List<PushType> types = [PushType.Alert];
-        if (listed.Contains(PushType.LiveActivity.WireName(), StringComparer.Ordinal))
+        if (platform.Allows(PushType.LiveActivity) && listed.Contains(PushType.LiveActivity.WireName(), StringComparer.Ordinal))
             types.Add(PushType.LiveActivity);
-        return new RelayPlan(serverId, types);
+        return new RelayPlan(platform, serverId, types);
     }
 }

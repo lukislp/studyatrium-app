@@ -11,7 +11,7 @@ public class RenewalRuleTests
     private static readonly PushToken Token = PushToken.Parse(new string('a', 64))!;
 
     private static readonly DeviceRegistrationRequest Request =
-        new(ServerA, Token, PushEnvironment.Production, [PushType.Alert, PushType.Background]);
+        new(RelayPlatform.Ios, ServerA, Token, PushEnvironment.Production, [PushType.Alert, PushType.Background]);
 
     private static readonly DeviceRegistrationState State = new(
         Ticket.Parse("t1.k1.AAAA")!, Expires, Obtained, FakeRelay.DeviceRef, "key-1",

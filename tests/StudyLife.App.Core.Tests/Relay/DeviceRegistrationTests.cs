@@ -14,7 +14,7 @@ public class DeviceRegistrationTests
     private static readonly PushToken Token = PushToken.Parse("7f9416226373137d28ddc3e2794130efcfef5f2044b86797c08ce1935727c935")!;
 
     private static readonly DeviceRegistrationRequest Request =
-        new(ServerA, Token, PushEnvironment.Production, [PushType.Alert, PushType.Background]);
+        new(RelayPlatform.Ios, ServerA, Token, PushEnvironment.Production, [PushType.Alert, PushType.Background]);
 
     private readonly FakeClock _clock = new(Start);
     private readonly FakeAttestation _attestation = new();
