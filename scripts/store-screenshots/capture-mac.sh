@@ -17,8 +17,8 @@
 # scaled up, because scaled-up text is not what a store listing should show.
 #
 # The demo server's CA is trusted in the Mac's keychain for the run (the app's transport security stays untouched)
-# and removed at the end. Appearance: the app follows the system, so dark is passed to the process as
-# -AppleInterfaceStyle and light is the Mac's own default.
+# and removed at the end. Appearance: the app follows the system, so dark is set as the Mac's interface style for
+# the run (and passed to the process as -AppleInterfaceStyle), light is the Mac's own default.
 #
 # Output: OUT_DIR/mac/<nn>-<screen>.png, plus OUT_DIR/logs/ with the app's console output.
 # Environment: APP_PATH, SERVER_URL, CA_CERT, OUT_DIR (required), LANGUAGE (de|en, default de),
@@ -36,8 +36,11 @@ WINDOW_POINTS_W=1440   # the window in Mac points, title bar included; 16:10
 WINDOW_POINTS_H=900
 SIZE_TOLERANCE=4       # pixels the window may be off before it is a warning; the image is then resampled to the exact size
 
+# The title bar belongs to the system and takes the Mac's appearance when the process starts, so the user's own
+# setting is switched for the run (put back by cleanup); the argument is for the app's web content.
+PREVIOUS_STYLE="$(defaults read -g AppleInterfaceStyle 2>/dev/null || true)"
 case "$APPEARANCE" in
-  dark) APPEARANCE_ARGS=(-AppleInterfaceStyle Dark) ;;
+  dark) APPEARANCE_ARGS=(-AppleInterfaceStyle Dark); defaults write -g AppleInterfaceStyle -string Dark ;;
   light) APPEARANCE_ARGS=(); defaults delete -g AppleInterfaceStyle >/dev/null 2>&1 || true ;;
   *) echo "::error::APPEARANCE must be dark or light, not '$APPEARANCE'"; exit 1 ;;
 esac
@@ -70,8 +73,13 @@ trust_ca() {
   fi
 }
 
-untrust_ca() {
+cleanup() {
   stop_app
+  if [ -n "$PREVIOUS_STYLE" ]; then
+    defaults write -g AppleInterfaceStyle -string "$PREVIOUS_STYLE"
+  else
+    defaults delete -g AppleInterfaceStyle >/dev/null 2>&1 || true
+  fi
   if sudo -n true >/dev/null 2>&1; then
     sudo -n security remove-trusted-cert -d "$CA_CERT" >/dev/null 2>&1 || true
     sudo -n security delete-certificate -c "StudyAtrium store screenshots throwaway CA" /Library/Keychains/System.keychain >/dev/null 2>&1 || true
@@ -130,7 +138,7 @@ log "language: $LANGUAGE ($APPLE_LOCALE), appearance: $APPEARANCE; display: $dis
 [ "$backing" = 2 ] || echo "::warning::the display has no 2x backing, the Mac screenshots are ${EXPECTED_W}x${EXPECTED_H} (accepted, but not the preferred 2880x1800)"
 
 screens_init
-trap untrust_ca EXIT
+trap cleanup EXIT
 trust_ca
 calibrate_window || exit 1
 
