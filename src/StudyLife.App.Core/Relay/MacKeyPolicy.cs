@@ -23,6 +23,8 @@ public static class MacKeyPolicy
     public const string ExpectedBlobBase64 =
         "MEAMAjExMDowCQwCb2uhAwEB/zAJDAJvYaEDAQH/MAsMBG9kZWyhAwEB/zAVDARvc2duoAYMBHJzZWMwBaYDAgEB";
 
+    private static readonly Asn1Tag BlobTag = new(TagClass.ContextSpecific, 3);
+
     private static readonly byte[] ExpectedBlob = Convert.FromBase64String(ExpectedBlobBase64);
 
     /// <summary>True only when the attestation's leaf certificate has the extension exactly once and its
@@ -52,8 +54,9 @@ public static class MacKeyPolicy
     /// <summary>The comparison with Apple's constant, byte for byte.</summary>
     internal static bool Matches(ReadOnlySpan<byte> blob) => blob.SequenceEqual(ExpectedBlob);
 
-    /// <summary>The blob inside the extension's value: a DER SEQUENCE holding a single OCTET STRING, nothing
-    /// else and nothing after it. Null when the value is not of that form.</summary>
+    /// <summary>The blob inside the extension's value, as a real macOS attestation writes it: a DER SEQUENCE
+    /// holding exactly one explicit <c>[3]</c> element that holds exactly one OCTET STRING, nothing else and
+    /// nothing after it. Null when the value is not of that form.</summary>
     internal static byte[]? BlobOf(ReadOnlyMemory<byte> extensionValue)
     {
         try
@@ -61,8 +64,10 @@ public static class MacKeyPolicy
             var outer = new AsnReader(extensionValue, AsnEncodingRules.DER);
             var sequence = outer.ReadSequence();
             outer.ThrowIfNotEmpty();
-            var blob = sequence.ReadOctetString();
+            var tagged = sequence.ReadSequence(BlobTag);
             sequence.ThrowIfNotEmpty();
+            var blob = tagged.ReadOctetString();
+            tagged.ThrowIfNotEmpty();
             return blob;
         }
         catch (AsnContentException)

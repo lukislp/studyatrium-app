@@ -71,6 +71,60 @@ public class MacKeyPolicyTests
         Assert.False(MacKeyPolicy.Satisfied(attestation));
     }
 
+    private const string RealExtensionValueHex =
+        "3046a344044230400c023131303a30090c026f6ba1030101ff30090c026f61a1030101ff300b0c046f64656ca1030101ff30150c046f73676ea0060c04727365633005a603020101";
+
+    [Fact]
+    public void TheValueOfARealMacAttestation_IsApplesConstantInTheExpectedLayout()
+    {
+        var value = Convert.FromHexString(RealExtensionValueHex);
+
+        Assert.Equal(value, AttestationBuilder.ExtensionValue(AttestationBuilder.AppleBlob));
+        Assert.True(MacKeyPolicy.Satisfied(WithBlob(value)));
+    }
+
+    [Fact]
+    public void TheRealValueWithAMutation_DoesNotSatisfy()
+    {
+        var real = Convert.FromHexString(RealExtensionValueHex);
+        var blob = AttestationBuilder.AppleBlob;
+        byte[] Wrap(Func<AsnWriter, Action> body)
+        {
+            var writer = new AsnWriter(AsnEncodingRules.DER);
+            using (writer.PushSequence())
+                body(writer)();
+            return writer.Encode();
+        }
+
+        var missingTag = Wrap(w => () => w.WriteOctetString(blob));
+        var wrongTag = Wrap(w => () => { using (w.PushSequence(new Asn1Tag(TagClass.ContextSpecific, 2))) w.WriteOctetString(blob); });
+        var universalSequence = Wrap(w => () => { using (w.PushSequence()) w.WriteOctetString(blob); });
+        var extraInside = Wrap(w => () => { using (w.PushSequence(new Asn1Tag(TagClass.ContextSpecific, 3))) { w.WriteOctetString(blob); w.WriteOctetString(blob); } });
+        var extraOutside = Wrap(w => () =>
+        {
+            using (w.PushSequence(new Asn1Tag(TagClass.ContextSpecific, 3))) w.WriteOctetString(blob);
+            w.WriteOctetString(blob);
+        });
+        var twoTagged = Wrap(w => () =>
+        {
+            using (w.PushSequence(new Asn1Tag(TagClass.ContextSpecific, 3))) w.WriteOctetString(blob);
+            using (w.PushSequence(new Asn1Tag(TagClass.ContextSpecific, 3))) w.WriteOctetString(blob);
+        });
+        var notAnOctetString = Wrap(w => () => { using (w.PushSequence(new Asn1Tag(TagClass.ContextSpecific, 3))) w.WriteInteger(1); });
+        var empty = Wrap(w => () => { });
+        var flipped = (byte[])real.Clone();
+        flipped[^1] ^= 0x01;
+
+        foreach (var value in new[]
+        {
+            missingTag, wrongTag, universalSequence, extraInside, extraOutside, twoTagged, notAnOctetString, empty, flipped,
+            [.. real, 0x00], real[..^1], real[1..],
+        })
+        {
+            Assert.False(MacKeyPolicy.Satisfied(WithBlob(value)));
+        }
+    }
+
     [Fact]
     public void AValueThatIsNotTheExpectedDer_DoesNotSatisfy()
     {

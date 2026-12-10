@@ -10,11 +10,12 @@ namespace StudyLife.App.Core.Tests.Relay;
 /// certificate with the extensions the test asks for. Nothing here is a real attestation.</summary>
 internal static class AttestationBuilder
 {
-    /// <summary>The extension value as Apple writes it: a DER SEQUENCE holding one OCTET STRING.</summary>
+    /// <summary>The extension value as macOS writes it: SEQUENCE { [3] EXPLICIT { OCTET STRING } }.</summary>
     public static byte[] ExtensionValue(byte[] blob)
     {
         var writer = new AsnWriter(AsnEncodingRules.DER);
         using (writer.PushSequence())
+        using (writer.PushSequence(new Asn1Tag(TagClass.ContextSpecific, 3)))
             writer.WriteOctetString(blob);
         return writer.Encode();
     }
