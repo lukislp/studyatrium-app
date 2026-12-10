@@ -158,6 +158,11 @@ function storeScreenshotHideScrollbars() {
     var hide = function () {
         document.querySelectorAll('html, body, body *').forEach(function (el) {
             if (el.style.scrollbarWidth !== 'none') el.style.scrollbarWidth = 'none';
+            // A sideways scroller (the stats charts) still draws its overlay scrollbar through the rules above;
+            // its content is meant to be seen as it is, so it is clipped instead of scrolled. Vertical scrolling
+            // (the calendar grid) is left as it is.
+            var overflowX = getComputedStyle(el).overflowX;
+            if ((overflowX === 'auto' || overflowX === 'scroll') && el.style.overflowX !== 'hidden') el.style.overflowX = 'hidden';
         });
     };
     hide();
