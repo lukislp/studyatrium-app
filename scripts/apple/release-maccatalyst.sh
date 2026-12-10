@@ -91,17 +91,14 @@ plutil -replace CFBundleIconFile -string "$icon_file" "$BUILT_APP/Contents/Info.
 
 # --- 1b. The notification service extension, built for Mac Catalyst from the same Xcode project the iOS
 # release uses (native/ios-signing), and embedded in the unsigned app so that both variants are made from
-# it. Signed separately below (before the app, with its own profile); the Developer ID ZIP drops it. ---
+# it (-target with SDK_VARIANT=iosmac: the scheme route fails because the scheme also contains the iOS-only
+# host app, and a plain -sdk macosx build makes a native macOS binary, not a Catalyst one). Signed separately below (before the app, with its own profile); the Developer ID ZIP drops it. ---
 case "$SIGN_MODE" in app-store) EXT_TEAM="$APPLE_TEAM_ID" ;; *) EXT_TEAM="" ;; esac
 [ -x "$XCODEGEN" ] || fail "XcodeGen not found at $XCODEGEN (scripts/apple/install-xcodegen.sh)"
 (cd native/ios-signing \
   && "$XCODEGEN" generate > /dev/null \
-  && xcodebuild -project StudyLifeShell.xcodeproj -scheme StudyLifePushShell -configuration Release \
-      -destination "generic/platform=macOS,variant=Mac Catalyst" -derivedDataPath build-maccatalyst \
-      ARCHS="arm64 x86_64" ONLY_ACTIVE_ARCH=NO \
-      MARKETING_VERSION="$APP_VERSION" CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
-      DEVELOPMENT_TEAM="$EXT_TEAM" CODE_SIGNING_ALLOWED=NO build -quiet)
-BUILT_PUSH_APPEX="native/ios-signing/build-maccatalyst/Build/Products/Release-maccatalyst/$PUSH_APPEX_NAME"
+  && xcodebuild -project StudyLifeShell.xcodeproj -target StudyLifePushShell -configuration Release       -sdk macosx SDK_VARIANT=iosmac SUPPORTS_MACCATALYST=YES SYMROOT="$PWD/build-maccatalyst"       ARCHS="arm64 x86_64" ONLY_ACTIVE_ARCH=NO       MARKETING_VERSION="$APP_VERSION" CURRENT_PROJECT_VERSION="$BUILD_NUMBER"       DEVELOPMENT_TEAM="$EXT_TEAM" CODE_SIGNING_ALLOWED=NO build -quiet)
+BUILT_PUSH_APPEX="native/ios-signing/build-maccatalyst/Release-maccatalyst/$PUSH_APPEX_NAME"
 [ -d "$BUILT_PUSH_APPEX" ] || fail "xcodebuild produced no Mac Catalyst notification service extension ($BUILT_PUSH_APPEX)"
 appex_info() { [ -f "$1/Contents/Info.plist" ] && echo "$1/Contents/Info.plist" || echo "$1/Info.plist"; }
 check_push_appex() {

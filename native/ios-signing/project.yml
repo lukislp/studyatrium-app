@@ -260,8 +260,8 @@ targets:
         GENERATE_INFOPLIST_FILE: NO
         CURRENT_PROJECT_VERSION: 1
         MARKETING_VERSION: "1.0"
-        # Also built for Mac Catalyst (scripts/apple/release-maccatalyst.sh builds this target's scheme
-        # with -destination "generic/platform=macOS,variant=Mac Catalyst" and embeds the result in the Mac
+        # Also built for Mac Catalyst (scripts/apple/release-maccatalyst.sh builds this target
+        # with -sdk macosx SDK_VARIANT=iosmac and embeds the result in the Mac
         # App Store app). Same bundle id as on iOS: the extension of a Catalyst app keeps its identifier.
         SUPPORTS_MACCATALYST: YES
         DERIVE_MACCATALYST_PRODUCT_BUNDLE_IDENTIFIER: NO

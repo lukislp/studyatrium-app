@@ -343,8 +343,9 @@ class MacCatalystWiringTests(unittest.TestCase):
         self.assertRegex(block, r"(?m)^        DERIVE_MACCATALYST_PRODUCT_BUNDLE_IDENTIFIER: NO$")
 
     def test_the_release_script_builds_checks_and_embeds_it(self):
-        self.assertIn(f"-scheme {TARGET}", self.script)
-        self.assertIn('-destination "generic/platform=macOS,variant=Mac Catalyst"', self.script)
+        self.assertIn(f"-target {TARGET}", self.script)
+        self.assertIn("-sdk macosx SDK_VARIANT=iosmac SUPPORTS_MACCATALYST=YES", self.script)
+        self.assertNotIn("-scheme", self.script)
         self.assertIn(EXTENSION_POINT, self.script)
         self.assertIn('PUSH_APP_ID="$APP_ID.push"', self.script)
         self.assertIn('ditto "$BUILT_PUSH_APPEX" "$BUILT_APP/Contents/PlugIns/$PUSH_APPEX_NAME"', self.script)
