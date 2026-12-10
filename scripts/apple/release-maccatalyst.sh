@@ -1,19 +1,24 @@
 #!/bin/bash
 # Builds the Mac Catalyst app once and packages it twice:
 #   - StudyAtrium-macos.pkg: App Sandbox, "Apple Distribution" + Mac App Store profile, signed
-#     with the "Mac Installer Distribution" certificate -> TestFlight.
+#     with the "Mac Installer Distribution" certificate -> TestFlight. Carries the notification
+#     service extension (Contents/PlugIns/StudyLifePushShell.appex) with its own profile
+#     (app.studylife.mobile.push, secret APPLE_PROFILE_MAC_PUSH_BASE64); without that profile the
+#     app-store run fails by name, it never ships push without the extension.
 #   - StudyAtrium-macos.zip: the GitHub release asset. "Developer ID Application" + hardened
 #     runtime, notarized and stapled when the Developer ID secrets exist; otherwise ad-hoc
-#     signed exactly like the unsigned builds before (Gatekeeper asks once).
+#     signed exactly like the unsigned builds before (Gatekeeper asks once). No relay push in it:
+#     no push entitlement, no extension (PlugIns/ is removed).
 #
 # Run from the repo root with ./studylife checked out and the csproj reduced to the single
-# net10.0-maccatalyst target (see test-maccatalyst in ci-cd.yml, build-macos in release.yml and
-# testflight-macos in apple-testflight.yml).
+# net10.0-maccatalyst target and XcodeGen installed (see test-maccatalyst in ci-cd.yml, build-macos
+# in release.yml and testflight-macos in apple-testflight.yml).
 #
 # Environment:
 #   SIGN_MODE        app-store (release) or adhoc (pull requests: ad-hoc signatures with the
 #                    real entitlements, unsigned .pkg, no notarization - nothing secret needed)
 #   APP_VERSION      x.y.z;  BUILD_NUMBER optional (major*10000+minor*100+patch)
+#   XCODEGEN         xcodegen binary (default ~/tools/xcodegen/bin/xcodegen)
 #   app-store only, from scripts/apple/keychain.sh setup:
 #   APPLE_TEAM_ID, SIGNING_KEYCHAIN, DISTRIBUTION_IDENTITY, INSTALLER_IDENTITY, PROFILE_DIR,
 #   DEVELOPER_ID_IDENTITY (empty = no notarized ZIP), ASC_API_KEY_PATH, ASC_API_KEY_ID,
@@ -34,6 +39,11 @@ ZIP_OUTPUT="$ROOT/StudyAtrium-macos.zip"
 MAS_ENTITLEMENTS="$ROOT/src/StudyLife.App/Platforms/MacCatalyst/Entitlements.plist"
 DEVID_ENTITLEMENTS="$ROOT/scripts/apple/entitlements/maccatalyst-developer-id.plist"
 PUSH_ENTITLEMENTS="$ROOT/scripts/apple/entitlements/maccatalyst-push.plist"
+EXT_ENTITLEMENTS="$ROOT/scripts/apple/entitlements/maccatalyst-extension.plist"
+EXT_GROUP_ENTITLEMENTS="$ROOT/scripts/apple/entitlements/maccatalyst-group.plist"
+XCODEGEN="${XCODEGEN:-$HOME/tools/xcodegen/bin/xcodegen}"
+PUSH_APPEX_NAME="StudyLifePushShell.appex"
+PUSH_APP_ID="$APP_ID.push"
 
 case "$SIGN_MODE" in
   app-store)
@@ -78,6 +88,43 @@ for pt in 16 32 128 256 512; do
 done
 iconutil -c icns -o "$BUILT_APP/Contents/Resources/$icon_file.icns" "$ICONSET_DIR"
 plutil -replace CFBundleIconFile -string "$icon_file" "$BUILT_APP/Contents/Info.plist"
+
+# --- 1b. The notification service extension, built for Mac Catalyst from the same Xcode project the iOS
+# release uses (native/ios-signing), and embedded in the unsigned app so that both variants are made from
+# it. Signed separately below (before the app, with its own profile); the Developer ID ZIP drops it. ---
+case "$SIGN_MODE" in app-store) EXT_TEAM="$APPLE_TEAM_ID" ;; *) EXT_TEAM="" ;; esac
+[ -x "$XCODEGEN" ] || fail "XcodeGen not found at $XCODEGEN (scripts/apple/install-xcodegen.sh)"
+(cd native/ios-signing \
+  && "$XCODEGEN" generate > /dev/null \
+  && xcodebuild -project StudyLifeShell.xcodeproj -scheme StudyLifePushShell -configuration Release \
+      -destination "generic/platform=macOS,variant=Mac Catalyst" -derivedDataPath build-maccatalyst \
+      ARCHS="arm64 x86_64" ONLY_ACTIVE_ARCH=NO \
+      MARKETING_VERSION="$APP_VERSION" CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
+      DEVELOPMENT_TEAM="$EXT_TEAM" CODE_SIGNING_ALLOWED=NO build -quiet)
+BUILT_PUSH_APPEX="native/ios-signing/build-maccatalyst/Build/Products/Release-maccatalyst/$PUSH_APPEX_NAME"
+[ -d "$BUILT_PUSH_APPEX" ] || fail "xcodebuild produced no Mac Catalyst notification service extension ($BUILT_PUSH_APPEX)"
+appex_info() { [ -f "$1/Contents/Info.plist" ] && echo "$1/Contents/Info.plist" || echo "$1/Info.plist"; }
+check_push_appex() {
+  local appex="$1" info exe archs
+  info="$(appex_info "$appex")"
+  [ -f "$info" ] || fail "$appex has no Info.plist"
+  [ "$(plutil -extract NSExtension.NSExtensionPointIdentifier raw -o - "$info")" = com.apple.usernotifications.service ] \
+    || fail "$PUSH_APPEX_NAME is not a notification service extension"
+  [ "$(plutil -extract CFBundleIdentifier raw -o - "$info")" = "$PUSH_APP_ID" ] \
+    || fail "$PUSH_APPEX_NAME has bundle id $(plutil -extract CFBundleIdentifier raw -o - "$info"), expected $PUSH_APP_ID"
+  exe="$(find "$appex" -type f -path "*/MacOS/*" | head -1)"
+  [ -n "$exe" ] || fail "$appex has no executable in Contents/MacOS - not a macOS-style bundle"
+  archs="$(lipo -archs "$exe")"
+  [[ " $archs " == *" arm64 "* && " $archs " == *" x86_64 "* ]] || fail "$exe is not universal ($archs)"
+  echo "Notification service extension: $PUSH_APPEX_NAME ($PUSH_APP_ID, $archs)"
+}
+check_push_appex "$BUILT_PUSH_APPEX"
+mkdir -p "$BUILT_APP/Contents/PlugIns"
+rm -rf "$BUILT_APP/Contents/PlugIns/$PUSH_APPEX_NAME"
+ditto "$BUILT_PUSH_APPEX" "$BUILT_APP/Contents/PlugIns/$PUSH_APPEX_NAME"
+EMBEDDED_APPEX_INFO="$(appex_info "$BUILT_APP/Contents/PlugIns/$PUSH_APPEX_NAME")"
+plutil -replace CFBundleShortVersionString -string "$APP_VERSION" "$EMBEDDED_APPEX_INFO"
+plutil -replace CFBundleVersion -string "$BUILD_NUMBER" "$EMBEDDED_APPEX_INFO"
 
 # App Store Connect requirements for a Mac Catalyst app, checked before anything is signed:
 # an arm64 slice (91167), CFBundleIconName (90794) and an .icns with the 512pt@2x image (90236).
@@ -130,7 +177,8 @@ copy_app() {
 }
 
 # sign_app <app> <identity> <entitlements> <hardened: yes|no> [keychain]
-# Inside out: every nested Mach-O file (MonoBundle dylibs, frameworks) first, then the app.
+# Inside out: every nested Mach-O file (MonoBundle dylibs, frameworks) first, then the app. An embedded
+# .appex is left alone: sign_push_extension signed it with its own entitlements and profile before.
 sign_app() {
   local app="$1" identity="$2" ents="$3" hardened="$4" keychain="${5:-}"
   local opts="" exe f
@@ -141,19 +189,47 @@ sign_app() {
   fi
   [ -n "$keychain" ] && opts="$opts --keychain $keychain"
   exe="$app/Contents/MacOS/$(plutil -extract CFBundleExecutable raw -o - "$app/Contents/Info.plist")"
-  find "$app/Contents" -type f ! -path "*/_CodeSignature/*" ! -path "$exe" -print0 \
+  find "$app/Contents" -type f ! -path "*/_CodeSignature/*" ! -path "*.appex/*" ! -path "$exe" -print0 \
     | xargs -0 file | { grep "Mach-O" || true; } | cut -d: -f1 | awk '{ print length, $0 }' | sort -rn | cut -d' ' -f2- \
     | while read -r f; do
         # shellcheck disable=SC2086
         codesign -f -s "$identity" $opts "$f"
       done
-  find "$app/Contents" -depth -type d \( -name "*.framework" -o -name "*.appex" \) | while read -r f; do
+  find "$app/Contents" -depth -type d -name "*.framework" ! -path "*.appex/*" | while read -r f; do
     # shellcheck disable=SC2086
     codesign -f -s "$identity" $opts "$f"
   done
   # shellcheck disable=SC2086
   codesign -f -s "$identity" $opts --entitlements "$ents" "$app"
   codesign --verify --deep --strict --verbose=2 "$app"
+}
+
+# sign_push_extension <app> <identity> <keychain|"">: app-store mode takes the extension's own Mac Catalyst
+# App Store profile (app.studylife.mobile.push) and signs it with the sandbox and the App Group; ad hoc
+# (pull requests) signs it with the sandbox only, because the App Group is restricted and needs a profile.
+sign_push_extension() {
+  local app="$1" identity="$2" keychain="${3:-}" appex ents="$WORK/ext-ents.plist" profile opts=""
+  appex="$app/Contents/PlugIns/$PUSH_APPEX_NAME"
+  [ -d "$appex" ] || fail "$app has no $PUSH_APPEX_NAME in Contents/PlugIns"
+  [ -n "$keychain" ] && opts="--keychain $keychain"
+  if [ "$SIGN_MODE" = app-store ]; then
+    profile="$($SIGNING find-profile "$PROFILE_DIR" --bundle-id "$PUSH_APP_ID" --team "$APPLE_TEAM_ID" --platform maccatalyst 2>&1)" \
+      || fail "no Mac Catalyst App Store provisioning profile for $PUSH_APP_ID (the notification service extension) in $PROFILE_DIR. Create it in the Apple Developer portal (App ID $PUSH_APP_ID with the App Groups capability and group.app.studylife.mobile, profile type Mac App Store Connect, platform macOS Catalyst) and store it as the secret APPLE_PROFILE_MAC_PUSH_BASE64. The Mac App Store build is never released with push entitlements and without this extension."
+    $SIGNING check-profile "$profile" --bundle-id "$PUSH_APP_ID" --team "$APPLE_TEAM_ID" --kind app-store --platform maccatalyst
+    cp "$profile" "$appex/Contents/embedded.provisionprofile"
+    $SIGNING entitlements --declared "$EXT_ENTITLEMENTS" --declared "$EXT_GROUP_ENTITLEMENTS" --profile "$profile" --out "$ents"
+  else
+    $SIGNING entitlements --declared "$EXT_ENTITLEMENTS" --out "$ents"
+  fi
+  find "$appex/Contents" -type f ! -path "*/_CodeSignature/*" ! -path "*/MacOS/*" -print0 \
+    | xargs -0 file | { grep "Mach-O" || true; } | cut -d: -f1 | while read -r f; do
+        # shellcheck disable=SC2086
+        codesign -f -s "$identity" $opts "$f"
+      done
+  # shellcheck disable=SC2086
+  codesign -f -s "$identity" $opts --entitlements "$ents" "$appex"
+  codesign --verify --strict --verbose=2 "$appex"
+  echo "Signed $PUSH_APP_ID"
 }
 
 # smoke_launch <app>: the hardened runtime and the sandbox both kill a misconfigured .NET app
@@ -206,12 +282,14 @@ if [ "$SIGN_MODE" = app-store ]; then
   $SIGNING entitlements --declared "$MAS_ENTITLEMENTS" --declared "$PUSH_ENTITLEMENTS" --profile "$PROFILE" --out "$WORK/mas-ents.plist"
   # Relay push (aps-environment) and the notification service extension ship together or not at all.
   $SIGNING check-push-bundle --entitlements "$WORK/mas-ents.plist" --app "$MAS_APP" --bundle-id "$APP_ID"
+  sign_push_extension "$MAS_APP" "$DISTRIBUTION_IDENTITY" "$SIGNING_KEYCHAIN"
   sign_app "$MAS_APP" "$DISTRIBUTION_IDENTITY" "$WORK/mas-ents.plist" no "$SIGNING_KEYCHAIN"
   productbuild --component "$MAS_APP" /Applications --sign "$INSTALLER_IDENTITY" \
     --keychain "$SIGNING_KEYCHAIN" "$PKG_OUTPUT"
   pkgutil --check-signature "$PKG_OUTPUT"
 else
   $SIGNING entitlements --declared "$MAS_ENTITLEMENTS" --out "$WORK/mas-ents.plist"
+  sign_push_extension "$MAS_APP" -
   sign_app "$MAS_APP" - "$WORK/mas-ents.plist" no
   # An Apple Distribution signature only runs once the App Store re-signs it, so the sandboxed
   # variant can only be launch-tested ad hoc - which is exactly what pull requests do.
@@ -222,6 +300,9 @@ summary_row "TestFlight package SHA-256" "\`$(shasum -a 256 "$PKG_OUTPUT" | cut 
 
 # --- 3. GitHub release ZIP ---
 ZIP_APP="$(copy_app direct)"
+# No relay push in the Developer ID ZIP: it has no push entitlement (a Developer ID profile cannot carry it
+# here) and so no use for the extension. PlugIns/ goes out before anything is signed.
+rm -rf "$ZIP_APP/Contents/PlugIns"
 if [ -n "$DEVELOPER_ID_IDENTITY" ]; then
   : "${ASC_API_KEY_PATH:?}" "${ASC_API_KEY_ID:?}" "${ASC_API_ISSUER_ID:?}"
   sign_app "$ZIP_APP" "$DEVELOPER_ID_IDENTITY" "$DEVID_ENTITLEMENTS" yes "$SIGNING_KEYCHAIN"

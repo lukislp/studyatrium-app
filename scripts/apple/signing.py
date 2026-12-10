@@ -30,8 +30,10 @@ Commands:
       notification service extension (Contents/PlugIns/*.appex of the point com.apple.usernotifications.service
       with the bundle id ID.push): the app would register for relay push, and nothing could decrypt it.
 
-  find-profile <dir> --bundle-id ID --team TEAM
-      Print the path of the profile in <dir> whose application identifier is TEAM.ID.
+  find-profile <dir> --bundle-id ID --team TEAM [--platform ios|maccatalyst]
+      Print the path of the profile in <dir> whose application identifier is TEAM.ID (and, with
+      --platform, that is a profile of that platform: an iOS and a Mac profile of one bundle id can sit
+      in the same directory).
 """
 
 from __future__ import annotations
@@ -219,16 +221,17 @@ def check_push_bundle(entitlements: dict, app: Path, bundle_id: str) -> None:
             "the extension is never released")
 
 
-def find_profile(directory: Path, bundle_id: str, team: str) -> Path:
+def find_profile(directory: Path, bundle_id: str, team: str, platform: str | None = None) -> Path:
     wanted = f"{team}.{bundle_id}"
     matches = []
     for path in sorted(directory.iterdir()):
         if path.suffix not in (".mobileprovision", ".provisionprofile"):
             continue
-        if app_identifier(read_profile(path)) == wanted:
+        profile = read_profile(path)
+        if app_identifier(profile) == wanted and (platform is None or platform_family(profile) == platform):
             matches.append(path)
     if not matches:
-        raise SigningError(f"no profile for {wanted} in {directory}")
+        raise SigningError(f"no {platform + ' ' if platform else ''}profile for {wanted} in {directory}")
     if len(matches) > 1:
         raise SigningError(f"more than one profile for {wanted}: {', '.join(map(str, matches))}")
     return matches[0]
@@ -262,6 +265,7 @@ def main(argv: list[str] | None = None) -> int:
     f.add_argument("directory", type=Path)
     f.add_argument("--bundle-id", required=True)
     f.add_argument("--team", required=True)
+    f.add_argument("--platform", choices=["ios", "maccatalyst"])
 
     args = parser.parse_args(argv)
     try:
@@ -280,7 +284,7 @@ def main(argv: list[str] | None = None) -> int:
         elif args.command == "check-push-bundle":
             check_push_bundle(load_plist_bytes(args.entitlements.read_bytes()), args.app, args.bundle_id)
         elif args.command == "find-profile":
-            print(find_profile(args.directory, args.bundle_id, args.team))
+            print(find_profile(args.directory, args.bundle_id, args.team, args.platform))
     except SigningError as exc:
         print(f"::error::{exc}", file=sys.stderr)
         return 1

@@ -350,6 +350,47 @@ class PushBundleGuard(unittest.TestCase):
         self.assertNotIn("PUSH_ENTITLEMENTS", adhoc.split("smoke_launch")[0])
 
 
+class MacExtensionProfile(unittest.TestCase):
+    def load(self, name):
+        return signing.load_plist_bytes((REPO_ENTITLEMENTS / name).read_bytes())
+
+    def test_the_extension_is_signed_with_the_sandbox_and_the_group_its_profile_grants(self):
+        declared = {**self.load("maccatalyst-extension.plist"), **self.load("maccatalyst-group.plist")}
+        ents = signing.build_entitlements(declared, mac_profile("app.studylife.mobile.push", push=True))
+        self.assertIs(ents["com.apple.security.app-sandbox"], True)
+        self.assertEqual(ents["com.apple.security.application-groups"], ["group.app.studylife.mobile"])
+        self.assertEqual(ents["com.apple.application-identifier"], f"{TEAM}.app.studylife.mobile.push")
+
+    def test_a_profile_without_the_group_is_named(self):
+        declared = {**self.load("maccatalyst-extension.plist"), **self.load("maccatalyst-group.plist")}
+        with self.assertRaisesRegex(signing.SigningError, "com.apple.security.application-groups"):
+            signing.build_entitlements(declared, mac_profile("app.studylife.mobile.push"))
+
+    def test_the_ad_hoc_extension_carries_the_sandbox_only(self):
+        ents = signing.build_entitlements(self.load("maccatalyst-extension.plist"), None)
+        self.assertEqual(ents, {"com.apple.security.app-sandbox": True})
+
+
+class FindProfileByPlatform(unittest.TestCase):
+    def test_the_ios_and_the_mac_profile_of_one_bundle_id_are_told_apart(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            d = Path(tmp)
+            write_profile(d, "push.mobileprovision", ios_profile("app.studylife.mobile.push"))
+            mac = write_profile(d, "mac-push.provisionprofile", mac_profile("app.studylife.mobile.push"))
+            self.assertEqual(signing.find_profile(d, "app.studylife.mobile.push", TEAM, "maccatalyst"), mac)
+            with self.assertRaisesRegex(signing.SigningError, "more than one"):
+                signing.find_profile(d, "app.studylife.mobile.push", TEAM)
+
+    def test_a_missing_mac_profile_is_named(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            d = Path(tmp)
+            write_profile(d, "push.mobileprovision", ios_profile("app.studylife.mobile.push"))
+            with self.assertRaisesRegex(signing.SigningError, "no maccatalyst profile for ABCDE12345.app.studylife.mobile.push"):
+                signing.find_profile(d, "app.studylife.mobile.push", TEAM, "maccatalyst")
+            self.assertEqual(signing.main(["find-profile", str(d), "--bundle-id", "app.studylife.mobile.push",
+                                           "--team", TEAM, "--platform", "maccatalyst"]), 1)
+
+
 class MergedDeclarations(unittest.TestCase):
     def test_several_declared_files_are_merged(self):
         with tempfile.TemporaryDirectory() as tmp:
