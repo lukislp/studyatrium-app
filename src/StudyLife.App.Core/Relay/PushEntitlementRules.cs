@@ -30,13 +30,13 @@ public static class PushEntitlementRules
         bool isSimulator,
         string? signedApsEnvironment = null,
         bool hasStoreReceipt = false) => platform switch
-    {
-        RelayPlatform.Ios => profileText is not null
-            ? profileText.Contains(IosMarker, StringComparison.Ordinal)
-            : !isSimulator,
-        RelayPlatform.MacOs => !string.IsNullOrEmpty(signedApsEnvironment)
-            || (profileText is not null && profileText.Contains(MacMarker, StringComparison.Ordinal))
-            || (signedApsEnvironment is null && hasStoreReceipt),
-        _ => false,
-    };
+        {
+            RelayPlatform.Ios => profileText is not null
+                ? profileText.Contains(IosMarker, StringComparison.Ordinal)
+                : !isSimulator,
+            RelayPlatform.MacOs => !string.IsNullOrEmpty(signedApsEnvironment)
+                || (profileText is not null && profileText.Contains(MacMarker, StringComparison.Ordinal))
+                || (signedApsEnvironment is null && hasStoreReceipt),
+            _ => false,
+        };
 }
