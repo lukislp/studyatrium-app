@@ -1,4 +1,5 @@
 #if IOS || MACCATALYST
+using System.Runtime.InteropServices;
 using Foundation;
 using StudyLife.App.Core.Relay;
 #endif
@@ -67,9 +68,11 @@ public static class AppleSigningInfo
         {
 #if IOS || MACCATALYST
             // TestFlight/App Store builds of the iPhone app carry no embedded.mobileprovision (see above) but
-            // are always signed with aps-environment; the Mac app keeps its profile in
-            // Contents/embedded.provisionprofile and has push only with it (PushEntitlementRules).
-            return _hasPushEntitlement ??= PushEntitlementRules.Granted(RelayPlatformInfo.Current, ReadProfile(), IsSimulator);
+            // are always signed with aps-environment. The Mac App Store/TestFlight build has no profile either
+            // (Apple drops it when re-signing), so on the Mac the running process's own code-signing
+            // entitlement decides, the profile is a second source (PushEntitlementRules).
+            return _hasPushEntitlement ??= PushEntitlementRules.Granted(
+                RelayPlatformInfo.Current, ReadProfile(), IsSimulator, ReadSignedApsEnvironment(), HasStoreReceipt());
 #else
             return false;
 #endif
@@ -103,6 +106,82 @@ public static class AppleSigningInfo
         false;
 #else
         ObjCRuntime.Runtime.Arch == ObjCRuntime.Arch.SIMULATOR;
+#endif
+
+#if MACCATALYST
+    private const string SecurityLib = "/System/Library/Frameworks/Security.framework/Security";
+    private const string CoreFoundationLib = "/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation";
+
+    [DllImport(SecurityLib)]
+    private static extern IntPtr SecTaskCreateFromSelf(IntPtr allocator);
+
+    [DllImport(SecurityLib)]
+    private static extern IntPtr SecTaskCopyValueForEntitlement(IntPtr task, IntPtr entitlement, out IntPtr error);
+
+    [DllImport(CoreFoundationLib)]
+    private static extern void CFRelease(IntPtr cf);
+
+    [DllImport(CoreFoundationLib)]
+    private static extern nint CFGetTypeID(IntPtr cf);
+
+    [DllImport(CoreFoundationLib)]
+    private static extern nint CFStringGetTypeID();
+
+    /// <summary>The value of com.apple.developer.aps-environment in this process's code signature: the
+    /// string, "" when the signature has no such string value, null when the signature cannot be read
+    /// (SecTask unavailable at runtime).</summary>
+    private static string? ReadSignedApsEnvironment()
+    {
+        var task = IntPtr.Zero;
+        try
+        {
+            task = SecTaskCreateFromSelf(IntPtr.Zero);
+            if (task == IntPtr.Zero)
+                return null;
+
+            using var key = new NSString("com.apple.developer.aps-environment");
+            var value = SecTaskCopyValueForEntitlement(task, key.Handle, out var error);
+            if (error != IntPtr.Zero)
+                CFRelease(error);
+            if (value == IntPtr.Zero)
+                return "";
+            try
+            {
+                return CFGetTypeID(value) == CFStringGetTypeID()
+                    ? NSString.FromHandle(value) ?? ""
+                    : "";
+            }
+            finally
+            {
+                CFRelease(value);
+            }
+        }
+        catch
+        {
+            return null;
+        }
+        finally
+        {
+            if (task != IntPtr.Zero)
+                CFRelease(task);
+        }
+    }
+
+    private static bool HasStoreReceipt()
+    {
+        try
+        {
+            return File.Exists(Path.Combine(NSBundle.MainBundle.BundlePath, "Contents", "_MASReceipt", "receipt"));
+        }
+        catch
+        {
+            return false;
+        }
+    }
+#else
+    private static string? ReadSignedApsEnvironment() => null;
+
+    private static bool HasStoreReceipt() => false;
 #endif
 
 #if IOS
