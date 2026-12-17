@@ -17,12 +17,18 @@ Commands:
                 --platform ios|maccatalyst
       Fail with a readable message unless the profile matches.
 
-  entitlements --declared PLIST --out PLIST [--profile FILE]
-      Write the entitlements to sign with: the declared ones from the repo plus the identity
+  entitlements --declared PLIST [--declared PLIST ...] --out PLIST [--profile FILE]
+      Write the entitlements to sign with: the declared ones from the repo (several files are merged,
+      a later one wins) plus the identity
       keys the profile grants (application identifier, team, get-task-allow,
       beta-reports-active). Every declared, profile-gated entitlement must be allowed by the
       profile, otherwise the command fails and names the capability to enable. Without
       --profile (ad-hoc test builds) only the declared entitlements are written.
+
+  check-push-bundle --entitlements PLIST --app APP --bundle-id ID
+      Fail when the entitlements to sign a Mac app with name aps-environment but the bundle has no
+      notification service extension (Contents/PlugIns/*.appex of the point com.apple.usernotifications.service
+      with the bundle id ID.push): the app would register for relay push, and nothing could decrypt it.
 
   find-profile <dir> --bundle-id ID --team TEAM
       Print the path of the profile in <dir> whose application identifier is TEAM.ID.
@@ -187,6 +193,32 @@ def build_entitlements(declared: dict, profile: dict | None) -> dict:
     return result
 
 
+MAC_PUSH_KEY = "com.apple.developer.aps-environment"
+PUSH_EXTENSION_POINT = "com.apple.usernotifications.service"
+
+
+def check_push_bundle(entitlements: dict, app: Path, bundle_id: str) -> None:
+    """The Mac guard: push entitlements and the notification service extension ship together or not at all."""
+    if MAC_PUSH_KEY not in entitlements and "aps-environment" not in entitlements:
+        return
+    plugins = app / "Contents" / "PlugIns"
+    expected = f"{bundle_id}.push"
+    found = []
+    if plugins.is_dir():
+        for appex in sorted(plugins.glob("*.appex")):
+            for info_path in (appex / "Contents" / "Info.plist", appex / "Info.plist"):
+                if info_path.is_file():
+                    info = load_plist_bytes(info_path.read_bytes())
+                    point = (info.get("NSExtension") or {}).get("NSExtensionPointIdentifier")
+                    found.append((info.get("CFBundleIdentifier"), point))
+                    break
+    if (expected, PUSH_EXTENSION_POINT) not in found:
+        raise SigningError(
+            f"the entitlements name {MAC_PUSH_KEY} but {app} has no notification service extension "
+            f"{expected} in Contents/PlugIns (found: {found or 'none'}); a Mac build with push and without "
+            "the extension is never released")
+
+
 def find_profile(directory: Path, bundle_id: str, team: str) -> Path:
     wanted = f"{team}.{bundle_id}"
     matches = []
@@ -217,9 +249,14 @@ def main(argv: list[str] | None = None) -> int:
     c.add_argument("--platform", required=True, choices=["ios", "maccatalyst"])
 
     e = sub.add_parser("entitlements")
-    e.add_argument("--declared", required=True, type=Path)
+    e.add_argument("--declared", required=True, type=Path, action="append")
     e.add_argument("--out", required=True, type=Path)
     e.add_argument("--profile", type=Path)
+
+    b = sub.add_parser("check-push-bundle")
+    b.add_argument("--entitlements", required=True, type=Path)
+    b.add_argument("--app", required=True, type=Path)
+    b.add_argument("--bundle-id", required=True)
 
     f = sub.add_parser("find-profile")
     f.add_argument("directory", type=Path)
@@ -235,9 +272,13 @@ def main(argv: list[str] | None = None) -> int:
                                          args.team, args.kind, args.platform):
                 print(f"::warning::{warning}")
         elif args.command == "entitlements":
-            declared = load_plist_bytes(args.declared.read_bytes())
+            declared = {}
+            for path in args.declared:
+                declared.update(load_plist_bytes(path.read_bytes()))
             profile = read_profile(args.profile) if args.profile else None
             args.out.write_bytes(plistlib.dumps(build_entitlements(declared, profile)))
+        elif args.command == "check-push-bundle":
+            check_push_bundle(load_plist_bytes(args.entitlements.read_bytes()), args.app, args.bundle_id)
         elif args.command == "find-profile":
             print(find_profile(args.directory, args.bundle_id, args.team))
     except SigningError as exc:

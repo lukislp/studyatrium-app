@@ -1,5 +1,6 @@
-#if IOS
+#if IOS || MACCATALYST
 using Foundation;
+using StudyLife.App.Core.Relay;
 #endif
 
 namespace StudyLife.App.Services;
@@ -30,8 +31,10 @@ public static class AppleSigningInfo
 {
 #if IOS
     private static bool? _hasAssociatedDomains;
-    private static bool? _hasPushEntitlement;
     private static bool? _hasAppAttestEntitlement;
+#endif
+#if IOS || MACCATALYST
+    private static bool? _hasPushEntitlement;
 #endif
 
     /// <summary>True = signed with the Associated Domains entitlement (only possible with a
@@ -62,12 +65,11 @@ public static class AppleSigningInfo
     {
         get
         {
-#if IOS
-            // TestFlight/App Store builds carry no embedded.mobileprovision (see above) but are
-            // always signed with aps-environment - without this, NativePush never registered.
-            return _hasPushEntitlement ??= ReadProfile() is { } profile
-                ? profile.Contains("aps-environment")
-                : !IsSimulator;
+#if IOS || MACCATALYST
+            // TestFlight/App Store builds of the iPhone app carry no embedded.mobileprovision (see above) but
+            // are always signed with aps-environment; the Mac app keeps its profile in
+            // Contents/embedded.provisionprofile and has push only with it (PushEntitlementRules).
+            return _hasPushEntitlement ??= PushEntitlementRules.Granted(RelayPlatformInfo.Current, ReadProfile(), IsSimulator);
 #else
             return false;
 #endif
@@ -95,11 +97,18 @@ public static class AppleSigningInfo
         }
     }
 
-#if IOS
-    private static bool IsSimulator => ObjCRuntime.Runtime.Arch == ObjCRuntime.Arch.SIMULATOR;
+#if IOS || MACCATALYST
+    private static bool IsSimulator =>
+#if MACCATALYST
+        false;
+#else
+        ObjCRuntime.Runtime.Arch == ObjCRuntime.Arch.SIMULATOR;
+#endif
 
+#if IOS
     private static bool ProfileContainsMarkers(params string[] markers)
         => ReadProfile() is { } profile && markers.All(profile.Contains);
+#endif
 
     /// <summary>embedded.mobileprovision as text, or null if the bundle has none (TestFlight/
     /// App Store install or simulator); "" if it exists but cannot be read.</summary>
@@ -107,9 +116,15 @@ public static class AppleSigningInfo
     {
         try
         {
+#if MACCATALYST
+            var path = Path.Combine(NSBundle.MainBundle.BundlePath, "Contents", "embedded.provisionprofile");
+            if (!File.Exists(path))
+                return null;
+#else
             var path = NSBundle.MainBundle.PathForResource("embedded", "mobileprovision");
             if (path == null)
                 return null;
+#endif
 
             // Latin1 = lossless byte-to-char mapping; the entitlements plist sits inside the
             // CMS container as plaintext XML, so a marker search is enough.

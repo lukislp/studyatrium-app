@@ -43,12 +43,15 @@ def ios_profile(bundle="app.studylife.mobile", **extra_ents):
             "ExpirationDate": FUTURE, "Platform": ["iOS"], "Entitlements": ents}
 
 
-def mac_profile(bundle="app.studylife.mobile", developer_id=False):
+def mac_profile(bundle="app.studylife.mobile", developer_id=False, push=False):
     ents = {
         "com.apple.application-identifier": f"{TEAM}.{bundle}",
         "com.apple.developer.team-identifier": TEAM,
         "keychain-access-groups": [f"{TEAM}.*"],
     }
+    if push:
+        ents["com.apple.developer.aps-environment"] = "production"
+        ents["com.apple.security.application-groups"] = ["group.app.studylife.mobile"]
     profile = {"Name": "StudyLife Mac", "TeamIdentifier": [TEAM], "ExpirationDate": FUTURE,
                "Entitlements": ents}
     if developer_id:
@@ -196,6 +199,29 @@ class RepoEntitlementFiles(unittest.TestCase):
         ents = signing.build_entitlements(signing.load_plist_bytes(path.read_bytes()), mac_profile())
         self.assertIs(ents["com.apple.security.app-sandbox"], True)
 
+    def test_maccatalyst_push_needs_a_profile_that_grants_it(self):
+        base = signing.load_plist_bytes(
+            (REPO_ROOT / "src/StudyLife.App/Platforms/MacCatalyst/Entitlements.plist").read_bytes())
+        base.update(self.load("maccatalyst-push.plist"))
+        ents = signing.build_entitlements(base, mac_profile(push=True))
+        self.assertEqual(ents["com.apple.developer.aps-environment"], "production")
+        self.assertEqual(ents["com.apple.security.application-groups"], ["group.app.studylife.mobile"])
+        self.assertIs(ents["com.apple.security.app-sandbox"], True)
+        with self.assertRaisesRegex(signing.SigningError, r"com\.apple\.developer\.aps-environment \(not in the profile"):
+            signing.build_entitlements(base, mac_profile())
+
+    def test_the_mac_app_store_basics_carry_no_restricted_entitlement(self):
+        basics = signing.load_plist_bytes(
+            (REPO_ROOT / "src/StudyLife.App/Platforms/MacCatalyst/Entitlements.plist").read_bytes())
+        self.assertEqual(signing.build_entitlements(basics, None), basics)
+        for key in basics:
+            self.assertFalse(signing._is_gated(key), key)
+
+    def test_developer_id_carries_no_push(self):
+        ents = self.load("maccatalyst-developer-id.plist")
+        self.assertNotIn("com.apple.developer.aps-environment", ents)
+        self.assertNotIn("com.apple.security.application-groups", ents)
+
     def test_developer_id_not_sandboxed(self):
         ents = self.load("maccatalyst-developer-id.plist")
         self.assertNotIn("com.apple.security.app-sandbox", ents)
@@ -257,6 +283,85 @@ class AppAttestEntitlement(unittest.TestCase):
     def test_ad_hoc_build_carries_the_declared_value(self):
         ents = signing.build_entitlements(self.declared("ios-app.plist"), None)
         self.assertEqual(ents[APP_ATTEST], "production")
+
+
+def make_app(root: Path, appex_id: str | None = "app.studylife.mobile.push",
+             point: str = "com.apple.usernotifications.service", flat: bool = False) -> Path:
+    app = root / "StudyLife.App.app"
+    (app / "Contents").mkdir(parents=True)
+    if appex_id is not None:
+        appex = app / "Contents" / "PlugIns" / "StudyLifePushShell.appex"
+        info = appex if flat else appex / "Contents"
+        info.mkdir(parents=True)
+        (info / "Info.plist").write_bytes(plistlib.dumps(
+            {"CFBundleIdentifier": appex_id, "NSExtension": {"NSExtensionPointIdentifier": point}}))
+    return app
+
+
+class PushBundleGuard(unittest.TestCase):
+    PUSH = {"com.apple.developer.aps-environment": "production"}
+
+    def check(self, entitlements, app):
+        signing.check_push_bundle(entitlements, app, "app.studylife.mobile")
+
+    def test_push_with_the_extension_passes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            self.check(self.PUSH, make_app(Path(tmp)))
+
+    def test_a_flat_extension_bundle_passes_too(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            self.check(self.PUSH, make_app(Path(tmp), flat=True))
+
+    def test_push_without_the_extension_fails_the_release(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            with self.assertRaisesRegex(signing.SigningError, "app.studylife.mobile.push"):
+                self.check(self.PUSH, make_app(Path(tmp), appex_id=None))
+
+    def test_another_extension_is_not_the_push_extension(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            with self.assertRaises(signing.SigningError):
+                self.check(self.PUSH, make_app(Path(tmp), appex_id="app.studylife.mobile.share"))
+            with self.assertRaises(signing.SigningError):
+                self.check(self.PUSH, make_app(Path(tmp) / "b", point="com.apple.share-services"))
+
+    def test_without_push_no_extension_is_needed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            self.check({"com.apple.security.app-sandbox": True}, make_app(Path(tmp), appex_id=None))
+
+    def test_cli(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            ents = root / "ents.plist"
+            ents.write_bytes(plistlib.dumps(self.PUSH))
+            good = make_app(root / "good")
+            bad = make_app(root / "bad", appex_id=None)
+            args = ["check-push-bundle", "--entitlements", str(ents), "--bundle-id", "app.studylife.mobile"]
+            self.assertEqual(signing.main(args + ["--app", str(good)]), 0)
+            self.assertEqual(signing.main(args + ["--app", str(bad)]), 1)
+
+    def test_release_script_runs_the_guard_before_it_signs(self):
+        script = (REPO_ROOT / "scripts/apple/release-maccatalyst.sh").read_text(encoding="utf-8")
+        merge = script.index('--declared "$PUSH_ENTITLEMENTS"')
+        guard = script.index("check-push-bundle")
+        sign = script.index('sign_app "$MAS_APP" "$DISTRIBUTION_IDENTITY"')
+        self.assertLess(merge, guard)
+        self.assertLess(guard, sign)
+        adhoc = script[script.index("else\n  $SIGNING entitlements --declared"):]
+        self.assertNotIn("PUSH_ENTITLEMENTS", adhoc.split("smoke_launch")[0])
+
+
+class MergedDeclarations(unittest.TestCase):
+    def test_several_declared_files_are_merged(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "a.plist").write_bytes(plistlib.dumps({"com.apple.security.app-sandbox": True}))
+            (root / "b.plist").write_bytes(plistlib.dumps({"com.apple.security.print": True}))
+            out = root / "out.plist"
+            code = signing.main(["entitlements", "--declared", str(root / "a.plist"),
+                                 "--declared", str(root / "b.plist"), "--out", str(out)])
+            self.assertEqual(code, 0)
+            self.assertEqual(plistlib.loads(out.read_bytes()),
+                             {"com.apple.security.app-sandbox": True, "com.apple.security.print": True})
 
 
 class FindProfile(unittest.TestCase):
