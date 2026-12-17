@@ -24,6 +24,9 @@
 #   APPLE_PROFILE_WATCH_BASE64
 #   APPLE_PROFILE_WATCH_WIDGETS_BASE64
 #   APPLE_PROFILE_MAC_BASE64            Mac Catalyst App Store profile (macos only)
+#   APPLE_PROFILE_MAC_PUSH_BASE64       Mac Catalyst App Store profile of app.studylife.mobile.push, the
+#                                       notification service extension (macos only; optional here: the
+#                                       release script fails by name when the Mac build needs it and it is missing)
 #   ASC_API_KEY_P8_BASE64               App Store Connect API key (.p8), base64
 #   ASC_API_KEY_ID
 #   ASC_API_ISSUER_ID
@@ -195,6 +198,9 @@ setup() {
       export_env DEVELOPER_ID_IDENTITY ""
     fi
     install_profile APPLE_PROFILE_MAC_BASE64 mac.provisionprofile
+    if [ -n "${APPLE_PROFILE_MAC_PUSH_BASE64:-}" ]; then
+      install_profile APPLE_PROFILE_MAC_PUSH_BASE64 mac-push.provisionprofile
+    fi
   fi
 
   [[ "$ASC_API_KEY_ID" =~ ^[A-Z0-9]{8,12}$ ]] || fail "ASC_API_KEY_ID does not look like a key id."

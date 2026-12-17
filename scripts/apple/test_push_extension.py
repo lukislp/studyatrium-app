@@ -328,5 +328,79 @@ class ReleaseWiringTests(unittest.TestCase):
                 self.assertIn(f"`{value}`", section)
 
 
+MAC_SECRET = "APPLE_PROFILE_MAC_PUSH_BASE64"
+
+
+class MacCatalystWiringTests(unittest.TestCase):
+    """The Mac App Store app embeds the same extension, built for Mac Catalyst; push and the extension ship together."""
+
+    def setUp(self):
+        self.script = read(ROOT / "scripts" / "apple" / "release-maccatalyst.sh")
+
+    def test_the_target_is_also_built_for_mac_catalyst(self):
+        block = targets()[TARGET]
+        self.assertRegex(block, r"(?m)^        SUPPORTS_MACCATALYST: YES$")
+        self.assertRegex(block, r"(?m)^        DERIVE_MACCATALYST_PRODUCT_BUNDLE_IDENTIFIER: NO$")
+
+    def test_the_release_script_builds_checks_and_embeds_it(self):
+        self.assertIn(f"-target {TARGET}", self.script)
+        self.assertIn("-sdk macosx SDK_VARIANT=iosmac SUPPORTS_MACCATALYST=YES", self.script)
+        self.assertNotIn("-scheme", self.script)
+        self.assertIn(EXTENSION_POINT, self.script)
+        self.assertIn('PUSH_APP_ID="$APP_ID.push"', self.script)
+        self.assertIn('ditto "$BUILT_PUSH_APPEX" "$BUILT_APP/Contents/PlugIns/$PUSH_APPEX_NAME"', self.script)
+        self.assertIn(f'PUSH_APPEX_NAME="{TARGET}.appex"', self.script)
+
+    def test_the_extension_is_signed_before_the_app_with_its_own_profile(self):
+        self.assertIn('find-profile "$PROFILE_DIR" --bundle-id "$PUSH_APP_ID" --team "$APPLE_TEAM_ID" --platform maccatalyst',
+                      self.script)
+        store = self.script.index('sign_push_extension "$MAS_APP" "$DISTRIBUTION_IDENTITY"')
+        adhoc = self.script.index('sign_push_extension "$MAS_APP" -')
+        self.assertLess(store, self.script.index('sign_app "$MAS_APP" "$DISTRIBUTION_IDENTITY"'))
+        self.assertLess(adhoc, self.script.index('sign_app "$MAS_APP" - '))
+
+    def test_the_app_signing_leaves_the_extension_alone(self):
+        body = self.script.split("sign_app() {", 1)[1].split("\n}\n", 1)[0]
+        self.assertIn('! -path "*.appex/*"', body)
+        self.assertNotIn('-name "*.appex"', body)
+
+    def test_a_missing_profile_fails_the_release_by_name(self):
+        self.assertIn("no Mac Catalyst App Store provisioning profile for $PUSH_APP_ID", self.script)
+        self.assertIn(MAC_SECRET, self.script)
+        self.assertIn("never released with push entitlements and without this extension", self.script)
+
+    def test_the_guard_checks_the_bundle_before_the_signing(self):
+        guard = self.script.index("check-push-bundle")
+        self.assertLess(guard, self.script.index('sign_push_extension "$MAS_APP" "$DISTRIBUTION_IDENTITY"'))
+
+    def test_the_developer_id_zip_drops_the_plugins_before_it_is_signed(self):
+        zip_part = self.script.split('ZIP_APP="$(copy_app direct)"', 1)[1]
+        self.assertLess(zip_part.index('rm -rf "$ZIP_APP/Contents/PlugIns"'), zip_part.index("sign_app"))
+
+    def test_the_extension_entitlements(self):
+        sandbox = read(ROOT / "scripts" / "apple" / "entitlements" / "maccatalyst-extension.plist")
+        group = read(ROOT / "scripts" / "apple" / "entitlements" / "maccatalyst-group.plist")
+        self.assertEqual(re.findall(r"<key>([^<]+)</key>", sandbox), ["com.apple.security.app-sandbox"])
+        self.assertEqual(re.findall(r"<key>([^<]+)</key>", group), ["com.apple.security.application-groups"])
+        self.assertIn(f"<string>{APP_GROUP}</string>", group)
+        self.assertNotIn(f"<string>{APP_GROUP}</string>", sandbox, "the group needs a profile: ad-hoc builds must not carry it")
+
+    def test_the_profile_secret_is_optional_in_the_keychain_script_and_passed_by_the_testflight_job(self):
+        keychain = read(ROOT / "scripts" / "apple" / "keychain.sh")
+        self.assertIn(f"install_profile {MAC_SECRET} mac-push.provisionprofile", keychain)
+        macos_line = re.search(r"^\s+macos\) echo \"(.*)\" ;;$", keychain, re.M).group(1)
+        self.assertNotIn(MAC_SECRET, macos_line.split(), "required only when the build needs the extension, and then by name")
+        workflow = read(ROOT / ".github" / "workflows" / "apple-testflight.yml")
+        self.assertEqual(workflow.count(f"{MAC_SECRET}: ${{{{ secrets.{MAC_SECRET} }}}}"), 2)
+
+    def test_every_job_that_runs_the_mac_release_script_installs_xcodegen(self):
+        for name in ("ci-cd.yml", "release.yml", "apple-testflight.yml"):
+            text = read(ROOT / ".github" / "workflows" / name)
+            for job in re.split(r"(?m)^  (?=[\w-]+:\n)", text):
+                if "run: bash scripts/apple/release-maccatalyst.sh" in job:
+                    with self.subTest(workflow=name, job=job.split(":", 1)[0]):
+                        self.assertIn("install-xcodegen.sh", job)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -547,10 +547,10 @@ the App Group is `group.app.studylife.mobile`):
 
 | Bundle ID | Bundle | Capabilities |
 | --- | --- | --- |
-| `app.studylife.mobile` | iOS app, also the Mac Catalyst app (same ID, one App Store Connect record with iOS and macOS) | App Groups, Push Notifications, HealthKit, App Attest (signed into the iOS app only) |
+| `app.studylife.mobile` | iOS app, also the Mac Catalyst app (same ID, one App Store Connect record with iOS and macOS) | App Groups, Push Notifications, HealthKit, App Attest (signed into the iOS app only; the Mac needs none) |
 | `app.studylife.mobile.widgets` | widgets / Live Activity extension | App Groups |
 | `app.studylife.mobile.share` | share extension | App Groups |
-| `app.studylife.mobile.push` | notification service extension (decrypts the content of alerts sent through the push relay) | App Groups |
+| `app.studylife.mobile.push` | notification service extension (decrypts the content of alerts sent through the push relay), on iOS and, with its own Mac Catalyst App Store profile, in the Mac App Store app | App Groups |
 | `app.studylife.mobile.intents` | App Intents extension (all Siri App Shortcuts, also with the app closed) | App Groups |
 | `app.studylife.mobile.watchkitapp` | Apple Watch app | App Groups |
 | `app.studylife.mobile.watchkitapp.widgets` | watch complications | App Groups |
@@ -585,7 +585,8 @@ user's server offers the relay (by default; owner decision 2026-12-01).
 | Mac Installer Distribution certificate (common name "3rd Party Mac Developer Installer") | the TestFlight `.pkg` | 1 year |
 | Developer ID Application certificate (optional; required for `macos_zip_only`) | notarized `StudyAtrium-macos.zip` | several years (see the portal) |
 | App Store profiles (iOS) for the seven bundle IDs above | iOS | 1 year, or until the certificate is revoked |
-| Mac Catalyst App Store profile for `app.studylife.mobile` | Mac TestFlight | 1 year |
+| Mac Catalyst App Store profile for `app.studylife.mobile` (with Push Notifications and the App Group for relay push) | Mac TestFlight | 1 year |
+| Mac Catalyst App Store profile for `app.studylife.mobile.push` (App Group) | Mac TestFlight: the notification service extension | 1 year |
 | App Store Connect API key, role **Developer** (team key) | TestFlight upload (`altool`) and notarization (`notarytool`) | until revoked |
 
 Export each certificate with its private key as `.p12`. macOS only imports the legacy
@@ -611,6 +612,7 @@ file):
 | `APPLE_PROFILE_WATCH_BASE64` | profile for `app.studylife.mobile.watchkitapp` | `testflight-ios` |
 | `APPLE_PROFILE_WATCH_WIDGETS_BASE64` | profile for `app.studylife.mobile.watchkitapp.widgets` | `testflight-ios` |
 | `APPLE_PROFILE_MAC_BASE64` | Mac Catalyst App Store profile for `app.studylife.mobile` | `testflight-macos` |
+| `APPLE_PROFILE_MAC_PUSH_BASE64` | Mac Catalyst App Store profile for `app.studylife.mobile.push`; the Mac release fails by name without it (push entitlements never ship without the extension) | `testflight-macos` |
 | `ASC_API_KEY_P8_BASE64` | App Store Connect API key (`AuthKey_<id>.p8`) | both |
 | `ASC_API_KEY_ID` / `ASC_API_ISSUER_ID` | key ID and issuer ID of that key | both |
 
@@ -1328,8 +1330,14 @@ device is locked, and how iOS shows the replaced text.
 Pure Swift (no .NET in an extension), embedded under `StudyLife.App.app/PlugIns/`, signed with the
 App Group entitlement like the other embedded bundles
 (`scripts/apple/entitlements/ios-extension.plist`). `scripts/apple/release-ios.sh` fails if it is
-missing or is not a notification service extension. iOS only: the Mac Catalyst app ships no
-extensions.
+missing or is not a notification service extension. The Mac App Store app embeds the same extension, built
+for Mac Catalyst from the same Xcode target (`SUPPORTS_MACCATALYST`) by `scripts/apple/release-maccatalyst.sh`
+into `Contents/PlugIns/`, signed first with its own Mac profile and the entitlements of
+`maccatalyst-extension.plist` (App Sandbox) and `maccatalyst-group.plist` (App Group, app-store mode only).
+The script fails by name when `APPLE_PROFILE_MAC_PUSH_BASE64` is missing, and `signing.py check-push-bundle`
+fails any Mac build that has the push entitlements without the extension. The Developer ID ZIP has neither.
+Not yet tried on a Mac: that the Catalyst extension builds and loads, that the App Group serves as the
+keychain access group on macOS, and that the extension reads what the app wrote.
 
 ## Telemetry (native)
 

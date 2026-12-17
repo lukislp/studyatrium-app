@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Entitlements of the notification service extension in the Mac App Store app
+     (app.studylife.mobile.push, Contents/PlugIns/StudyLifePushShell.appex). The Mac App Store requires every
+     extension to be sandboxed. The App Group (the keychain access group of the content key) comes from
+     maccatalyst-group.plist and is signed in only with the extension's own profile
+     (scripts/apple/release-maccatalyst.sh, app-store mode): it is restricted, and an ad-hoc build with it
+     would not load. The extension needs no network and no file access. -->
+<plist version="1.0">
+<dict>
+    <key>com.apple.security.app-sandbox</key>
+    <true/>
+</dict>
+</plist>
