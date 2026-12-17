@@ -17,11 +17,36 @@ public enum PushEnvironment
     Development,
 }
 
+/// <summary>The platforms of the relay contract: the <c>platform</c> member of a registration.</summary>
+public enum RelayPlatform
+{
+    /// <summary>iPhone and iPad.</summary>
+    Ios,
+
+    /// <summary>The Mac (the app runs there as Mac Catalyst).</summary>
+    MacOs,
+}
+
 /// <summary>The names the contract writes for the app's own terms.</summary>
 public static class RelayNames
 {
-    /// <summary>The only platform the contract knows today.</summary>
-    public const string Platform = "ios";
+    public static string? WireName(this RelayPlatform platform) => platform switch
+    {
+        RelayPlatform.Ios => "ios",
+        RelayPlatform.MacOs => "macos",
+        _ => null,
+    };
+
+    /// <summary>
+    /// True when a device of this platform may ask for this push type. Live Activities exist on iOS only; the
+    /// Mac never asks for them. An unknown platform allows nothing.
+    /// </summary>
+    public static bool Allows(this RelayPlatform platform, PushType type) => platform switch
+    {
+        RelayPlatform.Ios => true,
+        RelayPlatform.MacOs => type != PushType.LiveActivity,
+        _ => false,
+    };
 
     public static string? WireName(this PushType type) => type switch
     {

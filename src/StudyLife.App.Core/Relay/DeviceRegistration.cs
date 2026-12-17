@@ -131,7 +131,7 @@ public sealed class DeviceRegistration(
     private async Task<RegistrationOutcome> RegisterAsync(Run run, CancellationToken cancellationToken)
     {
         var request = run.Request;
-        if (RegistrationDocument.Create(relay.AppId, request.Environment, request.PushToken, request.Types, request.ServerId) is not { } document)
+        if (RegistrationDocument.Create(relay.AppId, request.Platform, request.Environment, request.PushToken, request.Types, request.ServerId) is not { } document)
             return new RegistrationOutcome.Refused(RefusalClass.Request);
 
         var (challenge, failure) = await ChallengeAsync(cancellationToken);
@@ -152,7 +152,7 @@ public sealed class DeviceRegistration(
     private async Task<RegistrationOutcome> RenewAsync(Run run, DeviceRegistrationState state, CancellationToken cancellationToken)
     {
         var request = run.Request;
-        if (RegistrationDocument.Create(relay.AppId, request.Environment, request.PushToken, request.Types, request.ServerId, state.Ticket) is not { } document)
+        if (RegistrationDocument.Create(relay.AppId, request.Platform, request.Environment, request.PushToken, request.Types, request.ServerId, state.Ticket) is not { } document)
             return new RegistrationOutcome.Refused(RefusalClass.Request);
 
         var (challenge, failure) = await ChallengeAsync(cancellationToken);

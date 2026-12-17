@@ -2,6 +2,7 @@ namespace StudyLife.App.Core.Relay;
 
 /// <summary>What the app wants registered: its server, this device's push token and the push types.</summary>
 public sealed record DeviceRegistrationRequest(
+    RelayPlatform Platform,
     ServerId ServerId,
     PushToken PushToken,
     PushEnvironment Environment,

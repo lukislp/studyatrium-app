@@ -38,7 +38,7 @@ public class RelaySecretsTests
     [Fact]
     public void TheValuesTheDeviceHolds_DoNotPrintTheirSecrets()
     {
-        var request = new DeviceRegistrationRequest(Server, Token, PushEnvironment.Production, [PushType.Alert]);
+        var request = new DeviceRegistrationRequest(RelayPlatform.Ios, Server, Token, PushEnvironment.Production, [PushType.Alert]);
         var state = new DeviceRegistrationState(
             Ticket, DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch, FakeRelay.DeviceRef, KeyHandle,
             Server, Token, PushEnvironment.Production, [PushType.Alert]);
@@ -65,7 +65,7 @@ public class RelaySecretsTests
         AssertSilent(RelayHandOverMarker.Of(Server, handOver));
         AssertSilent(RelayHandOverMarker.Pending(RelayHandOverMarker.Of(Server, handOver)));
         AssertSilent(new RelayOffer(true, "example-app", "relay.v1", Server.Value, ["alert"]));
-        AssertSilent(new RelayPlan(Server, [PushType.Alert]));
+        AssertSilent(new RelayPlan(RelayPlatform.Ios, Server, [PushType.Alert]));
         AssertSilent(new RelayRuns());
     }
 
@@ -119,7 +119,7 @@ public class RelaySecretsTests
     [Fact]
     public void WhatTravelsToAndFromTheRelay_DoesNotPrintItsSecrets()
     {
-        var document = RegistrationDocument.Create("example-app", PushEnvironment.Production, Token, [PushType.Alert], Server, Ticket)!;
+        var document = RegistrationDocument.Create("example-app", RelayPlatform.Ios, PushEnvironment.Production, Token, [PushType.Alert], Server, Ticket)!;
         var wrapper = RegisterWrapper.Build(Challenge1, document, KeyBytes)!;
         var answer = FakeRelay.Accepted(TicketText, 1_800_000_000);
 
@@ -157,7 +157,7 @@ public class RelaySecretsTests
             new FakeRegistrationStore(), new FakeContentKeyStore(), new FakeClock(DateTimeOffset.UnixEpoch));
 
         var outcome = await registration.RunAsync(
-            new DeviceRegistrationRequest(Server, Token, PushEnvironment.Production, [PushType.Alert]), RegistrationOccasion.AppStart);
+            new DeviceRegistrationRequest(RelayPlatform.Ios, Server, Token, PushEnvironment.Production, [PushType.Alert]), RegistrationOccasion.AppStart);
 
         Assert.Equal(new RegistrationOutcome.RetryLater(RetryCause.Attestation), outcome);
         AssertSilent(outcome);

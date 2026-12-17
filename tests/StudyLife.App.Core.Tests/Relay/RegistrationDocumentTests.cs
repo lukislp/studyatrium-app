@@ -60,15 +60,16 @@ public class RegistrationDocumentTests
         var types = root.GetProperty("types").EnumerateArray()
             .Select(t => Enum.GetValues<PushType>().Cast<PushType?>().SingleOrDefault(p => p!.Value.WireName() == t.GetString()))
             .ToList();
+        var platform = Enum.GetValues<RelayPlatform>().Cast<RelayPlatform?>().SingleOrDefault(p => p!.Value.WireName() == root.Text("platform"));
         var token = PushToken.Parse(root.Text("token"));
         var serverId = ServerId.Parse(root.Text("server_id"));
         var hasTicket = root.TryGetProperty("ticket", out var ticketText);
         var ticket = hasTicket ? Ticket.Parse(ticketText.GetString()) : null;
 
-        if (root.Text("platform") != RelayNames.Platform || environment is null || types.Contains(null)
+        if (platform is null || environment is null || types.Contains(null)
             || token is null || serverId is null || (hasTicket && ticket is null))
             return null;
-        return RegistrationDocument.Create(root.Text("app"), environment.Value, token, [.. types.Select(t => t!.Value)], serverId, ticket);
+        return RegistrationDocument.Create(root.Text("app"), platform.Value, environment.Value, token, [.. types.Select(t => t!.Value)], serverId, ticket);
     }
 
     [Theory]
@@ -112,7 +113,9 @@ public class RegistrationDocumentTests
         var vector = Vectors.Case("registration.json", "parse", name);
 
         Assert.Null(Write(vector.Text("body")));
-        Assert.Equal("ios", RelayNames.Platform);
+        Assert.Equal("ios", RelayPlatform.Ios.WireName());
+        Assert.Equal("macos", RelayPlatform.MacOs.WireName());
+        Assert.Null(((RelayPlatform)99).WireName());
     }
 
     [Fact]
@@ -120,17 +123,46 @@ public class RegistrationDocumentTests
     {
         var token = PushToken.Parse(new string('a', 64))!;
         var server = ServerId.Parse(Vectors.Load("keys.json").GetProperty("server_a").Text("server_id"))!;
-        RegistrationDocument? With(params PushType[] types) => RegistrationDocument.Create("example-app", PushEnvironment.Production, token, types, server);
+        RegistrationDocument? With(params PushType[] types) => RegistrationDocument.Create("example-app", RelayPlatform.Ios, PushEnvironment.Production, token, types, server);
 
         Assert.NotNull(With(PushType.Alert));
         Assert.NotNull(With(PushType.LiveActivity, PushType.Alert, PushType.Background));
         Assert.Null(With());
         Assert.Null(With(PushType.Alert, PushType.Alert));
         Assert.Null(With((PushType)99));
-        Assert.Null(RegistrationDocument.Create("Example", PushEnvironment.Production, token, [PushType.Alert], server));
-        Assert.Null(RegistrationDocument.Create("example-app", (PushEnvironment)99, token, [PushType.Alert], server));
+        Assert.Null(RegistrationDocument.Create("Example", RelayPlatform.Ios, PushEnvironment.Production, token, [PushType.Alert], server));
+        Assert.Null(RegistrationDocument.Create("example-app", RelayPlatform.Ios, (PushEnvironment)99, token, [PushType.Alert], server));
         Assert.EndsWith("\"types\":[\"liveactivity\",\"alert\"]}",
             System.Text.Encoding.ASCII.GetString(With(PushType.LiveActivity, PushType.Alert)!.Bytes.Span), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void TheMac_WritesItsPlatformAndNeverAsksForALiveActivity()
+    {
+        var token = PushToken.Parse(new string('a', 64))!;
+        var server = ServerId.Parse(Vectors.Load("keys.json").GetProperty("server_a").Text("server_id"))!;
+        RegistrationDocument? With(RelayPlatform platform, params PushType[] types) =>
+            RegistrationDocument.Create("example-app", platform, PushEnvironment.Production, token, types, server);
+
+        var mac = With(RelayPlatform.MacOs, PushType.Alert, PushType.Background);
+        Assert.NotNull(mac);
+        Assert.Contains("\"platform\":\"macos\"", System.Text.Encoding.ASCII.GetString(mac!.Bytes.Span), StringComparison.Ordinal);
+        Assert.Null(With(RelayPlatform.MacOs, PushType.Alert, PushType.LiveActivity));
+        Assert.NotNull(With(RelayPlatform.Ios, PushType.Alert, PushType.LiveActivity));
+        Assert.Null(With((RelayPlatform)99, PushType.Alert));
+    }
+
+    [Fact]
+    public void TheOffer_IsPlannedPerPlatform()
+    {
+        var relay = new RelayEndpoint("relay.example", "example-app");
+        var server = Vectors.Load("keys.json").GetProperty("server_a").Text("server_id");
+        var offer = new RelayOffer(true, "example-app", "relay.v1", server, ["alert", "liveactivity"]);
+
+        Assert.Equal([PushType.Alert, PushType.LiveActivity], RelayOfferRules.Plan(offer, relay, RelayPlatform.Ios)!.Types);
+        var mac = RelayOfferRules.Plan(offer, relay, RelayPlatform.MacOs)!;
+        Assert.Equal([PushType.Alert], mac.Types);
+        Assert.Equal(RelayPlatform.MacOs, mac.Platform);
     }
 
     // registration.json, "hash" -------------------------------------------------------------------
