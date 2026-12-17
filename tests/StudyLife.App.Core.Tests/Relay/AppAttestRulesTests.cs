@@ -35,6 +35,41 @@ public class AppAttestRulesTests
         Assert.Equal(expected, AppAttestRules.StatusOf(call, isAppAttestError: true, code));
     }
 
+    [Theory]
+    [InlineData(RelayPlatform.MacOs, AppAttestCall.GenerateAssertion, 0L, ProofStatus.KeyLost)]
+    [InlineData(RelayPlatform.MacOs, AppAttestCall.GenerateKey, 0L, ProofStatus.TryLater)]
+    [InlineData(RelayPlatform.MacOs, AppAttestCall.AttestKey, 0L, ProofStatus.TryLater)]
+    [InlineData(RelayPlatform.Ios, AppAttestCall.GenerateAssertion, 0L, ProofStatus.TryLater)]
+    [InlineData(RelayPlatform.MacOs, AppAttestCall.GenerateAssertion, 3L, ProofStatus.KeyLost)]
+    [InlineData(RelayPlatform.MacOs, AppAttestCall.GenerateAssertion, 1L, ProofStatus.NotSupported)]
+    [InlineData(RelayPlatform.MacOs, AppAttestCall.GenerateAssertion, 4L, ProofStatus.TryLater)]
+    [InlineData(RelayPlatform.MacOs, AppAttestCall.GenerateAssertion, 2L, ProofStatus.TryLater)]
+    public void OnTheMac_AnAssertionThatFailsWithUnknownSystemFailure_IsAKeyThatIsLost(
+        RelayPlatform platform, AppAttestCall call, long code, ProofStatus expected)
+    {
+        Assert.Equal(expected, AppAttestRules.StatusOf(platform, call, isAppAttestError: true, code));
+    }
+
+    [Fact]
+    public void TheIosOverload_IsTheTableOfIos()
+    {
+        foreach (var call in Enum.GetValues<AppAttestCall>())
+        {
+            for (long code = -3; code <= 6; code++)
+            {
+                Assert.Equal(
+                    AppAttestRules.StatusOf(RelayPlatform.Ios, call, true, code),
+                    AppAttestRules.StatusOf(call, true, code));
+            }
+        }
+    }
+
+    [Fact]
+    public void OnTheMac_AnErrorOfAnotherFramework_IsStillTryLater()
+    {
+        Assert.Equal(ProofStatus.TryLater, AppAttestRules.StatusOf(RelayPlatform.MacOs, AppAttestCall.GenerateAssertion, isAppAttestError: false, 0));
+    }
+
     [Fact]
     public void TheCodes_AreTheOnesOfDCError()
     {

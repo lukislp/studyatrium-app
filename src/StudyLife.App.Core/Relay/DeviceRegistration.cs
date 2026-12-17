@@ -73,6 +73,11 @@ public abstract record RegistrationOutcome
 /// a new content key is due follows <see cref="RenewalRule.NeedsNewContentKey"/> for the run. If that is
 /// refused as well, or cannot be made, the ticket and the content key stay and the outcome reports it; the
 /// caller tries again no earlier than at the next app start.</item>
+/// <item>A key that is gone from the device (<see cref="ProofStatus.KeyLost"/> on an assertion; on macOS
+/// also the <c>unknownSystemFailure</c> of a key from before a reboot, <see cref="AppAttestRules"/>): the
+/// same single new registration, again with the stored ticket kept until the new one is stored. A run
+/// attests at most one new key: the new registration never falls back to another.</item>
+/// <item>On macOS an attestation that fails <see cref="MacKeyPolicy"/> is not sent: <see cref="RegistrationOutcome.NotSupported"/>.</item>
 /// <item>Every other refusal, a limit, "unavailable" and "no answer": the stored ticket and content key
 /// stay as they are.</item>
 /// </list>
@@ -142,6 +147,10 @@ public sealed class DeviceRegistration(
         var attested = await Try(() => attestation.AttestNewKeyAsync(hash, cancellationToken), cancellationToken);
         if (!attested.Done || attested.Value is not { Status: ProofStatus.Made } proof)
             return ProofFailure(attested.Done ? attested.Value?.Status : null);
+        // A Mac whose attestation fails the key policy cannot register: nothing is sent, the stored ticket
+        // stays, and the app shows the generic hint. The relay decides finally for the ones that pass.
+        if (!AttestationPolicy.Allows(request.Platform, proof.Attestation.Span))
+            return new RegistrationOutcome.NotSupported();
 
         var answer = await SendAsync(challenge, document, proof.Attestation, cancellationToken);
         if (answer.Accepted is not { } ticket)

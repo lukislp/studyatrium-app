@@ -44,6 +44,110 @@ public class DeviceRegistrationTests
     private static string RegistrationText(RelayRequest request) =>
         Encoding.UTF8.GetString(Vectors.LenientBase64Url(Wrapper(request).Text("request")));
 
+    // The Mac --------------------------------------------------------------------------------------
+
+    private static readonly DeviceRegistrationRequest MacRequest =
+        new(RelayPlatform.MacOs, ServerA, Token, PushEnvironment.Production, [PushType.Alert]);
+
+    private int _macKeys;
+
+    /// <summary>A Mac whose attestations carry Apple's blob; each call makes a new key, as the service does.</summary>
+    private void TheMacAttestsWithTheBlob() =>
+        _attestation.OnAttest = () => KeyAttestation.Made("mac-key-" + ++_macKeys, AttestationBuilder.Passing());
+
+    [Fact]
+    public async Task AMacThatPassesTheKeyPolicy_RegistersAsMacos()
+    {
+        TheMacAttestsWithTheBlob();
+
+        var outcome = await Run(request: MacRequest);
+
+        Assert.IsType<RegistrationOutcome.Registered>(outcome);
+        Assert.Contains("\"platform\":\"macos\"", RegistrationText(_relay.Sent("/v1/register").Single()), StringComparison.Ordinal);
+        Assert.Equal("mac-key-1", _registrations.State!.KeyHandle);
+    }
+
+    [Fact]
+    public async Task AMacThatFailsTheKeyPolicy_IsNotSupported_AndNothingIsSent()
+    {
+        // The default fake attestation is no attestation object at all; a real one without the blob fails too.
+        foreach (var attestation in new[] { (byte[]?)null, AttestationBuilder.Object(AttestationBuilder.Leaf()) })
+        {
+            var bytes = attestation;
+            _attestation.OnAttest = () => KeyAttestation.Made("mac-key", bytes ?? [1, 2, 3]);
+
+            Assert.IsType<RegistrationOutcome.NotSupported>(await Run(request: MacRequest));
+        }
+
+        Assert.Empty(_relay.Sent("/v1/register"));
+        Assert.Null(_registrations.State);
+        Assert.Null(_contentKeys.Key);
+    }
+
+    [Fact]
+    public async Task AnIosAttestationWithoutTheBlob_IsNotChecked()
+    {
+        _attestation.OnAttest = () => KeyAttestation.Made("key-1", AttestationBuilder.Object(AttestationBuilder.Leaf()));
+
+        Assert.IsType<RegistrationOutcome.Registered>(await Run());
+    }
+
+    [Fact]
+    public async Task AMacWhoseKeyCannotSignAnyMore_AttestsOneNewKey_AndKeepsTheOldTicketUntilTheNewOneIsStored()
+    {
+        TheMacAttestsWithTheBlob();
+        await Run(request: MacRequest);
+        var old = _registrations.State!;
+        // The status the Mac glue gives to unknownSystemFailure on an assertion.
+        _attestation.OnAssert = _ => KeyAssertion.Failed(
+            AppAttestRules.StatusOf(RelayPlatform.MacOs, AppAttestCall.GenerateAssertion, isAppAttestError: true, AppAttestRules.UnknownSystemFailure));
+        var saves = _registrations.Saves;
+        _registrations.FailSave = true;
+
+        // The new ticket cannot be stored: the old one stays, and the run attested exactly one new key.
+        Assert.Equal(new RegistrationOutcome.RetryLater(RetryCause.Storage), await Run(request: MacRequest));
+        Assert.Same(old, _registrations.State);
+        Assert.Equal(0, _registrations.Clears);
+        Assert.Equal(2, _attestation.AttestedHashes.Count);
+
+        _registrations.FailSave = false;
+        Assert.IsType<RegistrationOutcome.Registered>(await Run(request: MacRequest));
+        Assert.Equal("mac-key-3", _registrations.State!.KeyHandle);
+        Assert.True(_registrations.Saves > saves);
+        Assert.Equal(3, _attestation.AttestedHashes.Count);
+    }
+
+    [Fact]
+    public async Task AMacThatLostItsKey_AttestsAtMostOneNewKeyPerRun_EvenWhenTheRelayRefusesIt()
+    {
+        TheMacAttestsWithTheBlob();
+        await Run(request: MacRequest);
+        var old = _registrations.State!;
+        _attestation.OnAssert = _ => KeyAssertion.Failed(ProofStatus.KeyLost);
+        _relay.OnRegister = _ => FakeRelay.Json(200, """{"result":"rejected","reason":"bad_attestation"}""");
+
+        Assert.Equal(new RegistrationOutcome.Refused(RefusalClass.DeviceProof), await Run(request: MacRequest));
+
+        Assert.Equal(2, _attestation.AttestedHashes.Count);
+        Assert.Single(_attestation.AssertedHashes);
+        Assert.Same(old, _registrations.State);
+    }
+
+    [Fact]
+    public async Task AMacThatLostItsKey_AndFailsTheKeyPolicyWithTheNewOne_KeepsTheTicket()
+    {
+        TheMacAttestsWithTheBlob();
+        await Run(request: MacRequest);
+        var old = _registrations.State!;
+        _attestation.OnAssert = _ => KeyAssertion.Failed(ProofStatus.KeyLost);
+        _attestation.OnAttest = () => KeyAttestation.Made("mac-key-2", AttestationBuilder.Object(AttestationBuilder.Leaf()));
+
+        Assert.IsType<RegistrationOutcome.NotSupported>(await Run(request: MacRequest));
+
+        Assert.Same(old, _registrations.State);
+        Assert.Single(_relay.Sent("/v1/register"));
+    }
+
     // First registration --------------------------------------------------------------------------
 
     [Fact]

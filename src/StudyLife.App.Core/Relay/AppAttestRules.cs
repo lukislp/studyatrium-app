@@ -25,7 +25,8 @@ public enum AppAttestCall
 /// <item><term><c>invalidKey</c> (3) on <c>generateKey</c> or <c>attestKey</c></term><description><see cref="ProofStatus.TryLater"/>:
 /// the key was made in the same call, and the next call makes a new one</description></item>
 /// <item><term><c>serverUnavailable</c> (4)</term><description><see cref="ProofStatus.TryLater"/></description></item>
-/// <item><term><c>unknownSystemFailure</c> (0)</term><description><see cref="ProofStatus.TryLater"/></description></item>
+/// <item><term><c>unknownSystemFailure</c> (0)</term><description><see cref="ProofStatus.TryLater"/>; on macOS
+/// <see cref="ProofStatus.KeyLost"/> for an assertion (a key from before a reboot, macOS 27.2.1)</description></item>
 /// <item><term><c>invalidInput</c> (2)</term><description><see cref="ProofStatus.TryLater"/>: the app checks the
 /// hash and the key handle before it calls, so this is not expected; it is never guessed to be a lost key</description></item>
 /// <item><term>a code this table does not know, or an error of another framework</term><description><see cref="ProofStatus.TryLater"/></description></item>
@@ -57,7 +58,16 @@ public static class AppAttestRules
     /// <param name="call">The call that failed.</param>
     /// <param name="isAppAttestError">True when the error's domain is the DeviceCheck framework's.</param>
     /// <param name="code">The error's code.</param>
-    public static ProofStatus StatusOf(AppAttestCall call, bool isAppAttestError, long code)
+    public static ProofStatus StatusOf(AppAttestCall call, bool isAppAttestError, long code) =>
+        StatusOf(RelayPlatform.Ios, call, isAppAttestError, code);
+
+    /// <summary>
+    /// The status of a failed call on a platform. On macOS 27.2.1 a key made before a reboot cannot sign any
+    /// more: <c>generateAssertion</c> fails with <c>unknownSystemFailure</c> (0), so there that is
+    /// <see cref="ProofStatus.KeyLost"/> and the device attests a fresh key (once per run,
+    /// <see cref="DeviceRegistration"/>). On iOS the same code stays <see cref="ProofStatus.TryLater"/>.
+    /// </summary>
+    public static ProofStatus StatusOf(RelayPlatform platform, AppAttestCall call, bool isAppAttestError, long code)
     {
         if (!isAppAttestError)
             return ProofStatus.TryLater;
@@ -65,6 +75,7 @@ public static class AppAttestRules
         {
             FeatureUnsupported => ProofStatus.NotSupported,
             InvalidKey when call == AppAttestCall.GenerateAssertion => ProofStatus.KeyLost,
+            UnknownSystemFailure when call == AppAttestCall.GenerateAssertion && platform == RelayPlatform.MacOs => ProofStatus.KeyLost,
             _ => ProofStatus.TryLater,
         };
     }
