@@ -187,6 +187,9 @@ public static class MauiProgram
         // 1.12.5). Safe before a server is set: HttpServerLinks only reads BaseAddress (the
         // .invalid placeholder at worst) and never requests it.
         builder.Services.AddScoped<IServerLinks, HttpServerLinks>();
+        // Server-version check of the bundled client (studyatrium #774): shows the "server out of
+        // date" notice when the connected server is older than the client needs.
+        builder.Services.AddScoped<ServerCompatibilityState>();
         builder.Services.AddScoped<AppStateService>();
         builder.Services.AddScoped<TimerService>();
         // Spoken status changes for screen readers (WCAG 4.1.3); the shared layout's live regions listen to it.
