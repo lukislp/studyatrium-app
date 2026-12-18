@@ -68,6 +68,30 @@ public class RelayDeviceStatusTests
             RelayDeviceStatusRules.Of(false, result, Confirmed, At));
 
     [Theory]
+    [InlineData(RelayEnrollmentResult.NotRegistered, RelayDeviceState.Failed, "rejected:bad_attestation")]
+    [InlineData(RelayEnrollmentResult.Paused, RelayDeviceState.Failed, "rejected:bad_attestation")]
+    [InlineData(RelayEnrollmentResult.HandOverFailed, RelayDeviceState.Pending, "rejected:bad_attestation")]
+    [InlineData(RelayEnrollmentResult.NoToken, RelayDeviceState.Pending, "rejected:bad_attestation")]
+    public void TheLastFailuresCode_GoesWithTheStatesThatNeedIt(RelayEnrollmentResult result, RelayDeviceState state, string code) =>
+        Assert.Equal(new RelayDeviceStatus(state, Detail: code),
+            RelayDeviceStatusRules.Of(true, result, null, null, RelayFailureCode.Rejected(RejectionReason.BadAttestation)));
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData(RelayEnrollmentResult.HandedOver)]
+    [InlineData(RelayEnrollmentResult.AlreadyHandedOver)]
+    [InlineData(RelayEnrollmentResult.NotOffered)]
+    [InlineData(RelayEnrollmentResult.DeviceNotSupported)]
+    [InlineData(RelayEnrollmentResult.Busy)]
+    [InlineData(RelayEnrollmentResult.Stopped)]
+    public void OtherStates_NeverCarryACode(RelayEnrollmentResult? result) =>
+        Assert.Null(RelayDeviceStatusRules.Of(true, result, Confirmed, At, RelayFailureCode.Relay).Detail);
+
+    [Fact]
+    public void WithoutThePushEntitlement_NoCodeIsShown() =>
+        Assert.Null(RelayDeviceStatusRules.Of(false, RelayEnrollmentResult.NotRegistered, null, null, RelayFailureCode.Relay).Detail);
+
+    [Theory]
     [InlineData(null, false)]
     [InlineData("", false)]
     [InlineData("pending.h1.abc", false)]

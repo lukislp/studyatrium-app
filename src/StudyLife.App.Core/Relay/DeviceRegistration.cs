@@ -48,10 +48,24 @@ public abstract record RegistrationOutcome
     public sealed record NotSupported : RegistrationOutcome;
 
     /// <summary>Refused; trying the same again gets the same answer.</summary>
-    public sealed record Refused(RefusalClass Class) : RegistrationOutcome;
+    public sealed record Refused(RefusalClass Class, RelayFailureCode? Code = null) : RegistrationOutcome
+    {
+        /// <summary>Why, for support: the specific code when the relay or the app gave one, else the class's.</summary>
+        public RelayFailureCode Detail => Code ?? (Class == RefusalClass.Request ? RelayFailureCode.RequestForm : RelayFailureCode.DeviceProof);
+    }
 
     /// <summary>Not now. <paramref name="After"/> is the relay's wait time when it named one.</summary>
-    public sealed record RetryLater(RetryCause Cause, TimeSpan? After = null) : RegistrationOutcome;
+    public sealed record RetryLater(RetryCause Cause, TimeSpan? After = null, RelayFailureCode? Code = null) : RegistrationOutcome
+    {
+        /// <summary>Why, for support: the specific code when the relay or the app gave one, else the cause's.</summary>
+        public RelayFailureCode Detail => Code ?? Cause switch
+        {
+            RetryCause.RateLimited => RelayFailureCode.RateLimited,
+            RetryCause.Attestation => RelayFailureCode.Attestation,
+            RetryCause.Storage => RelayFailureCode.Storage,
+            _ => RelayFailureCode.Relay,
+        };
+    }
 }
 
 /// <summary>
@@ -137,7 +151,7 @@ public sealed class DeviceRegistration(
     {
         var request = run.Request;
         if (RegistrationDocument.Create(relay.AppId, request.Platform, request.Environment, request.PushToken, request.Types, request.ServerId) is not { } document)
-            return new RegistrationOutcome.Refused(RefusalClass.Request);
+            return new RegistrationOutcome.Refused(RefusalClass.Request, RelayFailureCode.RequestForm);
 
         var (challenge, failure) = await ChallengeAsync(cancellationToken);
         if (challenge is null)
@@ -162,7 +176,7 @@ public sealed class DeviceRegistration(
     {
         var request = run.Request;
         if (RegistrationDocument.Create(relay.AppId, request.Platform, request.Environment, request.PushToken, request.Types, request.ServerId, state.Ticket) is not { } document)
-            return new RegistrationOutcome.Refused(RefusalClass.Request);
+            return new RegistrationOutcome.Refused(RefusalClass.Request, RelayFailureCode.RequestForm);
 
         var (challenge, failure) = await ChallengeAsync(cancellationToken);
         if (challenge is null)
@@ -207,7 +221,7 @@ public sealed class DeviceRegistration(
         {
             ChallengeAnswer.Issued issued => (issued.Challenge, null),
             ChallengeAnswer.Typed typed => (null, Failure(typed.Result)),
-            _ => (null, new RegistrationOutcome.RetryLater(RetryCause.Relay)),
+            _ => (null, NoReadableAnswer(RelayStage.Challenge, response)),
         };
     }
 
@@ -219,7 +233,9 @@ public sealed class DeviceRegistration(
         if (RegisterWrapper.Build(challenge, document, proof.Span) is not { } body)
         {
             var proofFits = proof.Length >= 1 && proof.Length <= RegisterWrapper.MaxProofBytes(document.IsRenewal);
-            return new Sent(null, false, new RegistrationOutcome.Refused(proofFits ? RefusalClass.Request : RefusalClass.DeviceProof));
+            return new Sent(null, false, proofFits
+                ? new RegistrationOutcome.Refused(RefusalClass.Request, RelayFailureCode.RequestForm)
+                : new RegistrationOutcome.Refused(RefusalClass.DeviceProof, RelayFailureCode.ProofSize));
         }
 
         var response = await PostAsync(relay.Register, body, cancellationToken);
@@ -230,15 +246,22 @@ public sealed class DeviceRegistration(
             RegisterAnswer.Typed { Result: RelayResult.Rejected { Reason: RejectionReason.BadAssertion } } when document.IsRenewal =>
                 new Sent(null, false, null, AssertionRefused: true),
             RegisterAnswer.Typed typed => new Sent(null, false, Failure(typed.Result)),
-            _ => new Sent(null, false, new RegistrationOutcome.RetryLater(RetryCause.Relay)),
+            _ => new Sent(null, false, NoReadableAnswer(RelayStage.Register, response)),
         };
     }
+
+    /// <summary>"No answer" (the request failed) or an answer the contract lets the app read nothing from;
+    /// for the second only the HTTP status number is kept.</summary>
+    private static RegistrationOutcome NoReadableAnswer(RelayStage stage, RelayResponse? response) =>
+        new RegistrationOutcome.RetryLater(RetryCause.Relay, Code: response is null
+            ? RelayFailureCode.NoAnswer(stage)
+            : RelayFailureCode.Unreadable(stage, response.Status));
 
     private async Task<RegistrationOutcome> StoreAsync(Run run, RegisterAnswer.Registered ticket, string keyHandle, bool renewed, CancellationToken cancellationToken)
     {
         // An expiry no calendar holds is not an answer to build on.
         if (ticket.ExpiresAt < 0 || ticket.ExpiresAt > DateTimeOffset.MaxValue.ToUnixTimeSeconds())
-            return new RegistrationOutcome.RetryLater(RetryCause.Relay);
+            return new RegistrationOutcome.RetryLater(RetryCause.Relay, Code: RelayFailureCode.BadExpiry);
         var expiresAt = DateTimeOffset.FromUnixTimeSeconds(ticket.ExpiresAt);
 
         var contentKey = run.NewContentKey || run.StoredKey is null ? ContentKey.Create() : run.StoredKey;
@@ -273,14 +296,17 @@ public sealed class DeviceRegistration(
     {
         RelayResult.RateLimited limited => new RegistrationOutcome.RetryLater(
             RetryCause.RateLimited, TimeSpan.FromSeconds(Math.Min(limited.RetryAfterSeconds, (long)MaxWait.TotalSeconds))),
-        RelayResult.Rejected { Reason: RejectionReason.BadAttestation or RejectionReason.BadAssertion } =>
-            new RegistrationOutcome.Refused(RefusalClass.DeviceProof),
+        RelayResult.Rejected { Reason: RejectionReason.BadAttestation or RejectionReason.BadAssertion } rejected =>
+            new RegistrationOutcome.Refused(RefusalClass.DeviceProof, RelayFailureCode.Rejected(rejected.Reason)),
         // A challenge the relay no longer takes: the next run asks for a new one.
-        RelayResult.Rejected { Reason: RejectionReason.BadChallenge or RejectionReason.ChallengeExpired } =>
-            new RegistrationOutcome.RetryLater(RetryCause.Relay),
-        RelayResult.Rejected => new RegistrationOutcome.Refused(RefusalClass.Request),
-        // "unavailable". The reader gives nothing else for a registration or a challenge.
-        _ => new RegistrationOutcome.RetryLater(RetryCause.Relay),
+        RelayResult.Rejected { Reason: RejectionReason.BadChallenge or RejectionReason.ChallengeExpired } rejected =>
+            new RegistrationOutcome.RetryLater(RetryCause.Relay, Code: RelayFailureCode.Rejected(rejected.Reason)),
+        RelayResult.Rejected rejected =>
+            new RegistrationOutcome.Refused(RefusalClass.Request, RelayFailureCode.Rejected(rejected.Reason)),
+        RelayResult.Unavailable => new RegistrationOutcome.RetryLater(RetryCause.Relay, Code: RelayFailureCode.Unavailable),
+        RelayResult.ClockSkew => new RegistrationOutcome.RetryLater(RetryCause.Relay, Code: RelayFailureCode.ClockSkew),
+        // The reader gives nothing else for a registration or a challenge.
+        _ => new RegistrationOutcome.RetryLater(RetryCause.Relay, Code: RelayFailureCode.UnexpectedResult),
     };
 
     private static RegistrationOutcome ProofFailure(ProofStatus? status) => status == ProofStatus.NotSupported

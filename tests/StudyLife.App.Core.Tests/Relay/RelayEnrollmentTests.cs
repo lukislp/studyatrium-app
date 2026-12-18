@@ -524,6 +524,97 @@ public class RelayEnrollmentTests
         Assert.Equal(RelayEnrollmentResult.HandedOver, device.Runs.LastResult);
     }
 
+    // ---- The support code of the last failed run ----
+
+    [Fact]
+    public async Task ARunThatIsRefused_LeavesTheRelaysReason_AndThePauseKeepsIt()
+    {
+        var device = new Device();
+        Assert.Null(device.Runs.LastFailure);
+        device.Relay.OnRegister = _ => FakeRelay.Json(200, """{"result":"rejected","reason":"bad_attestation"}""");
+
+        Assert.Equal(RelayEnrollmentResult.NotRegistered, await device.RunAsync());
+        Assert.Equal("rejected:bad_attestation", device.Runs.LastFailure?.Value);
+
+        Assert.Equal(RelayEnrollmentResult.Paused, await device.RunAsync());
+        Assert.Equal("rejected:bad_attestation", device.Runs.LastFailure?.Value);
+    }
+
+    [Theory]
+    [InlineData(429, """{"result":"rate_limited","retry_after":120}""", "rate_limited")]
+    [InlineData(503, """{"result":"unavailable","handed_off":false}""", "retry:unavailable")]
+    [InlineData(403, "blocked by the edge", "retry:register_unreadable:403")]
+    public async Task ARunThatCouldNotRegister_LeavesItsCode(int status, string body, string code)
+    {
+        var device = new Device();
+        device.Relay.OnRegister = _ => FakeRelay.Json(status, body);
+
+        Assert.Equal(RelayEnrollmentResult.NotRegistered, await device.RunAsync());
+
+        Assert.Equal(code, device.Runs.LastFailure?.Value);
+    }
+
+    [Fact]
+    public async Task APushTokenThatIsMissing_AndAHandOverThatFailed_LeaveTheirCodes()
+    {
+        var device = new Device();
+        device.Tokens.Token = null;
+        Assert.Equal(RelayEnrollmentResult.NoToken, await device.RunAsync());
+        Assert.Equal("pending:no_token", device.Runs.LastFailure?.Value);
+
+        device.Tokens.Token = TokenText;
+        device.Server.Accept = false;
+        Assert.Equal(RelayEnrollmentResult.HandOverFailed, await device.RunAsync());
+        Assert.Equal("pending:handover_failed", device.Runs.LastFailure?.Value);
+    }
+
+    [Fact]
+    public async Task ARunThatSucceeds_ClearsTheCode_AndLeavingForgetsIt()
+    {
+        var device = new Device();
+        device.Relay.OnChallenge = _ => null;
+        await device.RunAsync();
+        Assert.Equal("retry:challenge_no_answer", device.Runs.LastFailure?.Value);
+
+        device.Relay.OnChallenge = _ => FakeRelay.Json(200, $$"""{"challenge":"{{FakeRelay.Challenge1}}"}""");
+        await device.RunAsync();
+        Assert.Null(device.Runs.LastFailure);
+
+        device.Relay.OnChallenge = _ => null;
+        device.NewProcess();
+        await device.RunAsync();
+        Assert.NotNull(device.Runs.LastFailure);
+        await device.Leaving.LeaveAsync();
+        Assert.Null(device.Runs.LastFailure);
+    }
+
+    [Fact]
+    public async Task TheCode_NeverHoldsAnythingTheRunHandled()
+    {
+        // Every way a run fails, with the relay answering text that carries the device's own values.
+        var device = new Device();
+        var codes = new List<string>();
+        var bodies = new[]
+        {
+            $$"""{"result":"rejected","reason":"bad_token","ticket":"t1.k1.dGlja2V0","token":"{{TokenText}}","server":"{{ServerAText}}"}""",
+            $"{TokenText} {ServerAText} t1.k1.dGlja2V0 SECRET",
+        };
+        foreach (var body in bodies)
+        {
+            device.NewProcess();
+            device.Relay.OnRegister = _ => FakeRelay.Json(200, body);
+            await device.RunAsync();
+            codes.Add(device.Runs.LastFailure!.Value.Value);
+        }
+
+        foreach (var code in codes)
+        {
+            Assert.Matches("^[a-z0-9_:.]{1,48}$", code);
+            foreach (var secret in new[] { TokenText, ServerAText, ServerBText, "t1.k1", "dGlja2V0", "SECRET", "key-1" })
+                Assert.DoesNotContain(secret, code, StringComparison.OrdinalIgnoreCase);
+        }
+    }
+
     [Fact]
     public async Task ARunThatFindsAnotherInProgress_DoesNotReplaceTheLastResult()
     {
