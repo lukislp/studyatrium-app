@@ -136,8 +136,8 @@ public sealed class NativePush : INativePush
             // Preferences that cannot be read: report from the last run alone.
         }
 
-        var status = RelayDeviceStatusRules.Of(CanUsePush, runs?.LastResult, marker, confirmedAt);
-        return Task.FromResult(new NativeRelayStatus(ToNative(status.State), status.Since));
+        var status = RelayDeviceStatusRules.Of(CanUsePush, runs?.LastResult, marker, confirmedAt, runs?.LastFailure);
+        return Task.FromResult(new NativeRelayStatus(ToNative(status.State), status.Since, status.Detail));
     }
 
     private static NativeRelayState ToNative(RelayDeviceState state) => state switch
