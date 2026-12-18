@@ -126,7 +126,7 @@ public class DeviceRegistrationTests
         _attestation.OnAssert = _ => KeyAssertion.Failed(ProofStatus.KeyLost);
         _relay.OnRegister = _ => FakeRelay.Json(200, """{"result":"rejected","reason":"bad_attestation"}""");
 
-        Assert.Equal(new RegistrationOutcome.Refused(RefusalClass.DeviceProof), await Run(request: MacRequest));
+        Assert.Equal(new RegistrationOutcome.Refused(RefusalClass.DeviceProof, RelayFailureCode.Rejected(RejectionReason.BadAttestation)), await Run(request: MacRequest));
 
         Assert.Equal(2, _attestation.AttestedHashes.Count);
         Assert.Single(_attestation.AssertedHashes);
@@ -249,7 +249,7 @@ public class DeviceRegistrationTests
     {
         _attestation.OnAttest = () => KeyAttestation.Made("key-1", new byte[RegisterWrapper.MaxAttestationBytes + 1]);
 
-        Assert.Equal(new RegistrationOutcome.Refused(RefusalClass.DeviceProof), await Run());
+        Assert.Equal(new RegistrationOutcome.Refused(RefusalClass.DeviceProof, RelayFailureCode.ProofSize), await Run());
         Assert.Empty(_relay.Sent("/v1/register"));
     }
 
@@ -258,12 +258,39 @@ public class DeviceRegistrationTests
     {
         var outcome = await Run(request: Request with { Types = [] });
 
-        Assert.Equal(new RegistrationOutcome.Refused(RefusalClass.Request), outcome);
+        Assert.Equal(new RegistrationOutcome.Refused(RefusalClass.Request, RelayFailureCode.RequestForm), outcome);
         Assert.Empty(_relay.Requests);
         Assert.Empty(_attestation.AttestedHashes);
     }
 
     // The relay's answers --------------------------------------------------------------------------
+
+    /// <summary>The outcome without its support code (these tests are about what the outcome means; the codes have their own tests).</summary>
+    private static RegistrationOutcome Plain(RegistrationOutcome outcome) => outcome switch
+    {
+        RegistrationOutcome.Refused refused => refused with { Code = null },
+        RegistrationOutcome.RetryLater later => later with { Code = null },
+        _ => outcome,
+    };
+
+    public static TheoryData<int, string, string> SpecificCodes() => new()
+    {
+        { 200, """{"result":"rejected","reason":"bad_attestation"}""", "rejected:bad_attestation" },
+        { 200, """{"result":"rejected","reason":"bad_assertion"}""", "rejected:bad_assertion" },
+        { 200, """{"result":"rejected","reason":"bad_token"}""", "rejected:bad_token" },
+        { 200, """{"result":"rejected","reason":"app_mismatch"}""", "rejected:app_mismatch" },
+        { 200, """{"result":"rejected","reason":"malformed"}""", "rejected:malformed" },
+        { 200, """{"result":"rejected","reason":"challenge_expired"}""", "rejected:challenge_expired" },
+        { 200, """{"result":"rejected","reason":"bad_challenge"}""", "rejected:bad_challenge" },
+        { 200, """{"result":"unavailable","handed_off":true}""", "retry:unavailable" },
+        { 503, """{"result":"unavailable","handed_off":false}""", "retry:unavailable" },
+        { 429, """{"result":"rate_limited","retry_after":7}""", "rate_limited" },
+        { 200, """{"result":"clock_skew","relay_time":1795467000}""", "retry:register_unreadable:200" },
+        { 200, """{"result":"accepted"}""", "retry:register_unreadable:200" },
+        { 200, "<html>captive portal</html>", "retry:register_unreadable:200" },
+        { 302, "", "retry:register_unreadable:302" },
+        { 404, "", "retry:register_unreadable:404" },
+    };
 
     public static TheoryData<int, string, RegistrationOutcome> Answers() => new()
     {
@@ -297,12 +324,59 @@ public class DeviceRegistrationTests
     };
 
     [Theory]
+    [MemberData(nameof(SpecificCodes))]
+    public async Task AFailedFirstRegistration_CarriesASupportCode(int status, string body, string code)
+    {
+        _relay.OnRegister = _ => FakeRelay.Json(status, body);
+
+        var outcome = await Run();
+
+        Assert.Equal(code, outcome switch
+        {
+            RegistrationOutcome.Refused refused => refused.Detail.Value,
+            RegistrationOutcome.RetryLater later => later.Detail.Value,
+            _ => null,
+        });
+    }
+
+    [Fact]
+    public async Task ARegistrationWithoutAnyAnswer_SaysSo()
+    {
+        _relay.OnRegister = _ => throw new HttpRequestException("offline");
+
+        var later = Assert.IsType<RegistrationOutcome.RetryLater>(await Run());
+
+        Assert.Equal("retry:register_no_answer", later.Detail.Value);
+    }
+
+    [Fact]
+    public async Task AChallengeRequestThatFails_SaysWhichRequestItWas()
+    {
+        _relay.OnChallenge = _ => FakeRelay.Json(404, "");
+        Assert.Equal("retry:challenge_unreadable:404", Assert.IsType<RegistrationOutcome.RetryLater>(await Run()).Detail.Value);
+
+        _relay.OnChallenge = _ => throw new HttpRequestException("offline");
+        Assert.Equal("retry:challenge_no_answer", Assert.IsType<RegistrationOutcome.RetryLater>(await Run()).Detail.Value);
+
+        _relay.OnChallenge = _ => FakeRelay.Json(200, """{"result":"rejected","reason":"app_mismatch"}""");
+        Assert.Equal("rejected:app_mismatch", Assert.IsType<RegistrationOutcome.Refused>(await Run()).Detail.Value);
+    }
+
+    [Fact]
+    public async Task ADeviceThatCannotAttestRightNow_CarriesTheAttestationCode()
+    {
+        _attestation.OnAttest = () => KeyAttestation.Failed(ProofStatus.TryLater);
+
+        Assert.Equal("retry:attestation", Assert.IsType<RegistrationOutcome.RetryLater>(await Run()).Detail.Value);
+    }
+
+    [Theory]
     [MemberData(nameof(Answers))]
     public async Task AnAnswerToAFirstRegistration_MeansThis_AndNothingIsStored(int status, string body, RegistrationOutcome expected)
     {
         _relay.OnRegister = _ => FakeRelay.Json(status, body);
 
-        Assert.Equal(expected, await Run());
+        Assert.Equal(expected, Plain(await Run()));
         Assert.Null(_registrations.State);
         Assert.Null(_contentKeys.Key);
     }
@@ -315,7 +389,7 @@ public class DeviceRegistrationTests
         var (state, key) = (_registrations.State, _contentKeys.Key);
         _relay.OnRegister = _ => FakeRelay.Json(status, body);
 
-        Assert.Equal(expected, await Run(RegistrationOccasion.SignIn, Request with { ServerId = ServerB }));
+        Assert.Equal(expected, Plain(await Run(RegistrationOccasion.SignIn, Request with { ServerId = ServerB })));
         Assert.Same(state, _registrations.State);
         Assert.Same(key, _contentKeys.Key);
     }
@@ -326,7 +400,7 @@ public class DeviceRegistrationTests
     {
         _relay.OnChallenge = _ => FakeRelay.Json(status, body);
 
-        Assert.Equal(expected, await Run());
+        Assert.Equal(expected, Plain(await Run()));
         Assert.Empty(_attestation.AttestedHashes);
         Assert.Empty(_relay.Sent("/v1/register"));
     }
@@ -336,7 +410,7 @@ public class DeviceRegistrationTests
     {
         _relay.OnRegister = _ => FakeRelay.Json(200, """{"result":"ticket_invalid"}""");
 
-        Assert.Equal(new RegistrationOutcome.RetryLater(RetryCause.Relay), await Run());
+        Assert.Equal(new RegistrationOutcome.RetryLater(RetryCause.Relay), Plain(await Run()));
         Assert.Single(_relay.Sent("/v1/register"));
     }
 
@@ -344,14 +418,14 @@ public class DeviceRegistrationTests
     public async Task ATransportWithoutAnAnswer_OrOneThatThrows_IsTriedLater()
     {
         _relay.OnChallenge = _ => null;
-        Assert.Equal(new RegistrationOutcome.RetryLater(RetryCause.Relay), await Run());
+        Assert.Equal(new RegistrationOutcome.RetryLater(RetryCause.Relay), Plain(await Run()));
 
         _relay.OnChallenge = _ => throw new HttpRequestException("offline");
-        Assert.Equal(new RegistrationOutcome.RetryLater(RetryCause.Relay), await Run());
+        Assert.Equal(new RegistrationOutcome.RetryLater(RetryCause.Relay), Plain(await Run()));
 
         _relay.OnChallenge = _ => FakeRelay.Json(200, $$"""{"challenge":"{{FakeRelay.Challenge1}}"}""");
         _relay.OnRegister = _ => throw new TaskCanceledException("timeout");
-        Assert.Equal(new RegistrationOutcome.RetryLater(RetryCause.Relay), await Run());
+        Assert.Equal(new RegistrationOutcome.RetryLater(RetryCause.Relay), Plain(await Run()));
         Assert.Null(_registrations.State);
     }
 
@@ -359,10 +433,10 @@ public class DeviceRegistrationTests
     public async Task AnExpiryNoCalendarHolds_IsNoAnswerToBuildOn()
     {
         _relay.OnRegister = _ => FakeRelay.Accepted("t1.k1.AAAA", 9007199254740992);
-        Assert.Equal(new RegistrationOutcome.RetryLater(RetryCause.Relay), await Run());
+        Assert.Equal(new RegistrationOutcome.RetryLater(RetryCause.Relay), Plain(await Run()));
 
         _relay.OnRegister = _ => FakeRelay.Accepted("t1.k1.AAAA", -1);
-        Assert.Equal(new RegistrationOutcome.RetryLater(RetryCause.Relay), await Run());
+        Assert.Equal(new RegistrationOutcome.RetryLater(RetryCause.Relay), Plain(await Run()));
         Assert.Null(_registrations.State);
         Assert.Null(_contentKeys.Key);
     }
@@ -526,7 +600,7 @@ public class DeviceRegistrationTests
         await Registered();
         _relay.OnRegister = n => n == 2 ? FakeRelay.Json(200, """{"result":"ticket_invalid"}""") : null;
 
-        Assert.Equal(new RegistrationOutcome.RetryLater(RetryCause.Relay), await Run());
+        Assert.Equal(new RegistrationOutcome.RetryLater(RetryCause.Relay), Plain(await Run()));
         Assert.Null(_registrations.State);
 
         // The next run starts from nothing.
@@ -615,7 +689,7 @@ public class DeviceRegistrationTests
         RefuseTheRenewal(() => status is { } s ? FakeRelay.Json(s, body) : null);
         Mark();
 
-        Assert.Equal(expected, await Run(RegistrationOccasion.SignIn));
+        Assert.Equal(expected, Plain(await Run(RegistrationOccasion.SignIn)));
 
         // Exactly: the renewal, then one new registration. Never a second renewal.
         Assert.Equal(RenewalThenNewRegistration, Paths());
@@ -639,7 +713,7 @@ public class DeviceRegistrationTests
         _relay.OnChallenge = n => n == 3 ? FakeRelay.Json(200, """{"result":"unavailable","handed_off":false}""") : FakeRelay.Json(200, $$"""{"challenge":"{{FakeRelay.Challenge1}}"}""");
         Mark();
 
-        Assert.Equal(new RegistrationOutcome.RetryLater(RetryCause.Relay), await Run());
+        Assert.Equal(new RegistrationOutcome.RetryLater(RetryCause.Relay), Plain(await Run()));
 
         Assert.Equal(["/v1/challenge", "/v1/register", "/v1/challenge"], Paths());
         Assert.Same(state, _registrations.State);
@@ -710,7 +784,7 @@ public class DeviceRegistrationTests
     {
         _relay.OnRegister = _ => FakeRelay.Json(200, """{"result":"rejected","reason":"bad_assertion"}""");
 
-        Assert.Equal(new RegistrationOutcome.Refused(RefusalClass.DeviceProof), await Run());
+        Assert.Equal(new RegistrationOutcome.Refused(RefusalClass.DeviceProof), Plain(await Run()));
 
         Assert.Single(_relay.Sent("/v1/register"));
     }

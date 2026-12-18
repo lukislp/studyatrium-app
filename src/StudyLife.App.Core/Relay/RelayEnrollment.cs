@@ -166,6 +166,7 @@ public sealed class RelayRuns
     private DateTimeOffset _notBefore = DateTimeOffset.MinValue;
     private CancellationTokenSource? _current;
     private RelayEnrollmentResult? _last;
+    private RelayFailureCode? _lastFailure;
 
     /// <summary>How the last run of this process ended (a run that found another in progress does not count);
     /// null before the first run and after leaving. Read-only for the status report.</summary>
@@ -174,9 +175,22 @@ public sealed class RelayRuns
         get { lock (_lock) return _last; }
     }
 
-    internal void Record(RelayEnrollmentResult result)
+    /// <summary>Why the last run that failed to register ended as it did (a short code for support); null
+    /// when the last run did not fail that way, before the first run and after leaving. A run that was
+    /// paused keeps the code of the failure that caused the pause.</summary>
+    public RelayFailureCode? LastFailure
     {
-        lock (_lock) _last = result;
+        get { lock (_lock) return _lastFailure; }
+    }
+
+    internal void Record(RelayEnrollmentResult result, RelayFailureCode? failure = null)
+    {
+        lock (_lock)
+        {
+            _last = result;
+            if (result != RelayEnrollmentResult.Paused)
+                _lastFailure = failure;
+        }
     }
 
     /// <summary>The user signed in (a new session, not one restored at start).</summary>
@@ -259,6 +273,7 @@ public sealed class RelayRuns
         {
             _notBefore = DateTimeOffset.MinValue;
             _last = null;
+            _lastFailure = null;
         }
     }
 }
@@ -312,9 +327,9 @@ public sealed class RelayEnrollment(
             return RelayEnrollmentResult.Busy;
         try
         {
-            var result = await RunOnceAsync(run.Token).ConfigureAwait(false);
-            runs.Record(result);
-            return result;
+            var end = await RunOnceAsync(run.Token).ConfigureAwait(false);
+            runs.Record(end.Result, end.Failure);
+            return end.Result;
         }
         catch (Exception)
         {
@@ -329,7 +344,13 @@ public sealed class RelayEnrollment(
         }
     }
 
-    private async Task<RelayEnrollmentResult> RunOnceAsync(CancellationToken cancellationToken)
+    /// <summary>How a run ended, and for a failure to register the code that says why.</summary>
+    private readonly record struct RunEnd(RelayEnrollmentResult Result, RelayFailureCode? Failure = null)
+    {
+        public static implicit operator RunEnd(RelayEnrollmentResult result) => new(result);
+    }
+
+    private async Task<RunEnd> RunOnceAsync(CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         if (runs.IsPaused(clock.GetUtcNow()))
@@ -343,7 +364,7 @@ public sealed class RelayEnrollment(
 
         var hex = await TryAsync(() => tokens.GetTokenAsync(cancellationToken), cancellationToken).ConfigureAwait(false);
         if (PushToken.Parse(hex) is not { } token)
-            return RelayEnrollmentResult.NoToken;
+            return new RunEnd(RelayEnrollmentResult.NoToken, RelayFailureCode.NoToken);
 
         var occasion = runs.Occasion;
         var request = new DeviceRegistrationRequest(plan.Platform, plan.ServerId, token, PushEnvironment.Production, plan.Types);
@@ -361,18 +382,20 @@ public sealed class RelayEnrollment(
                 return await HandOverAsync(plan.ServerId, handOver, cancellationToken).ConfigureAwait(false);
             case RegistrationOutcome.NotSupported:
                 return RelayEnrollmentResult.DeviceNotSupported;
-            case RegistrationOutcome.Refused:
+            case RegistrationOutcome.Refused refused:
                 runs.PauseUntil(DateTimeOffset.MaxValue);
-                return RelayEnrollmentResult.NotRegistered;
-            case RegistrationOutcome.RetryLater { Cause: RetryCause.RateLimited, After: { } after }:
+                return new RunEnd(RelayEnrollmentResult.NotRegistered, refused.Detail);
+            case RegistrationOutcome.RetryLater { Cause: RetryCause.RateLimited, After: { } after } limited:
                 runs.PauseUntil(Later(clock.GetUtcNow(), after));
-                return RelayEnrollmentResult.NotRegistered;
+                return new RunEnd(RelayEnrollmentResult.NotRegistered, limited.Detail);
+            case RegistrationOutcome.RetryLater later:
+                return new RunEnd(RelayEnrollmentResult.NotRegistered, later.Detail);
             default:
                 return RelayEnrollmentResult.NotRegistered;
         }
     }
 
-    private async Task<RelayEnrollmentResult> HandOverAsync(ServerId serverId, RelayHandOver handOver, CancellationToken cancellationToken)
+    private async Task<RunEnd> HandOverAsync(ServerId serverId, RelayHandOver handOver, CancellationToken cancellationToken)
     {
         var marker = RelayHandOverMarker.Of(serverId, handOver);
         if (string.Equals(Try(markers.Load), marker, StringComparison.Ordinal))
@@ -389,7 +412,7 @@ public sealed class RelayEnrollment(
             accepted = false;
         }
         if (!accepted)
-            return RelayEnrollmentResult.HandOverFailed;
+            return new RunEnd(RelayEnrollmentResult.HandOverFailed, RelayFailureCode.HandOverFailed);
 
         // The time first: a confirmed marker then never lacks it (a crash in between leaves a pending marker).
         Try(() => markers.SaveConfirmedAt(clock.GetUtcNow()));
