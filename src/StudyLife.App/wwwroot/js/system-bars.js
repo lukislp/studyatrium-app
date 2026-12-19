@@ -9,7 +9,7 @@
 // The effective appearance is the one the page itself uses: html[data-theme] when the user chose Light or Dark in
 // the app (set by js/boot-theme.js before the first paint, by the client's applyTheme afterwards), else the system
 // appearance (prefers-color-scheme), which is exactly what css/base.css does. Reported again on every change of
-// either. Before Blazor has started the call cannot be delivered; it is retried until it is.
+// either. Before Blazor has started the call cannot be delivered (DotNet is missing, or throws because no dispatcher is attached yet); it is retried until it is.
 // A file, not an inline <script>, for the CSP.
 // ============================================================================
 (function () {
@@ -36,7 +36,16 @@
         var key = appearance + '/' + choice;
         if (key === reported) return;
         if (typeof DotNet === 'undefined') { schedule(); return; }
-        DotNet.invokeMethodAsync('StudyLife.App', 'NativeSetSystemBars', appearance, choice).then(function () {
+        var call;
+        try {
+            // Throws synchronously until Blazor has attached its .NET dispatcher (autostart="false"): an uncaught
+            // throw here would reach the window error handler (js/native-interop.js) and show the error bar.
+            call = DotNet.invokeMethodAsync('StudyLife.App', 'NativeSetSystemBars', appearance, choice);
+        } catch (e) {
+            schedule();
+            return;
+        }
+        call.then(function () {
             if (effective() + '/' + chosen() === key) reported = key;
             else report();
         }, schedule);
