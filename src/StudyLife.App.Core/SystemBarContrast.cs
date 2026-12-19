@@ -21,6 +21,21 @@ public static class SystemBarContrast
         _ => null,
     };
 
+    /// <summary>The page background of the light and dark appearance (css/base.css --bg; MainPage.xaml uses the same
+    /// two values for the OS appearance).</summary>
+    public const string LightPageBackground = "#f4f2ee";
+    public const string DarkPageBackground = "#0e0e0f";
+
+    /// <summary>Android: the colour of the native page behind the WebView. Since the WebView stays out of the
+    /// navigation bar, that strip shows the native page, whose own background follows the OS appearance; it must
+    /// follow the appearance the page reports instead. Null when the report is not one of the two words.</summary>
+    public static string? PageBackgroundFor(string? reportedAppearance) => reportedAppearance switch
+    {
+        "light" => LightPageBackground,
+        "dark" => DarkPageBackground,
+        _ => null,
+    };
+
     /// <summary>iOS: the status bar has no setting of its own that an existing MAUI page controller can be given,
     /// it takes its style from the window's appearance. True when the window must be dark, false when it must be
     /// light, null when it must follow the system again (the choice is "system", or not a known word). Only an

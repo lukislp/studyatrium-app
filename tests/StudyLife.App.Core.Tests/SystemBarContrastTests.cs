@@ -28,6 +28,17 @@ public class SystemBarContrastTests
     }
 
     [Theory]
+    [InlineData("light", "#f4f2ee")]
+    [InlineData("dark", "#0e0e0f")]
+    [InlineData("system", null)]
+    [InlineData("", null)]
+    [InlineData(null, null)]
+    public void The_android_page_behind_the_webview_follows_the_reported_appearance(string? report, string? background)
+    {
+        Assert.Equal(background, SystemBarContrast.PageBackgroundFor(report));
+    }
+
+    [Theory]
     [InlineData("dark", true)]
     [InlineData("light", false)]
     [InlineData("system", null)]
