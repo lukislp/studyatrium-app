@@ -1,8 +1,10 @@
 // ============================================================================
 // System bar contrast: reports the appearance the page is drawn in, "dark" or "light", to the shell
 // (NativeBridge.NativeSetSystemBars), which turns it into the colour of the status bar and navigation bar icons
-// (StudyLife.App.Core.SystemBarContrast; Android applies it, the other platforms ignore it). The page is edge to
-// edge, so the icons sit on the page background and must contrast with it.
+// (StudyLife.App.Core.SystemBarContrast; Android and iOS apply it, Mac Catalyst has no status bar and ignores it).
+// The page is edge to edge, so the icons sit on the page background and must contrast with it. It also reports
+// what the user chose ("dark", "light" or "system"): iOS follows that choice with its window appearance, which
+// is the only way to colour the status bar there.
 //
 // The effective appearance is the one the page itself uses: html[data-theme] when the user chose Light or Dark in
 // the app (set by js/boot-theme.js before the first paint, by the client's applyTheme afterwards), else the system
@@ -16,18 +18,26 @@
     var reported = null;
     var retry = null;
 
+    // What the user chose in the app: "dark", "light", or "system" when html[data-theme] is not set.
+    function chosen() {
+        var theme = root.getAttribute('data-theme');
+        return theme === 'dark' || theme === 'light' ? theme : 'system';
+    }
+
     function effective() {
-        var chosen = root.getAttribute('data-theme');
-        if (chosen === 'dark' || chosen === 'light') return chosen;
+        var theme = chosen();
+        if (theme !== 'system') return theme;
         return query.matches ? 'dark' : 'light';
     }
 
     function report() {
         var appearance = effective();
-        if (appearance === reported) return;
+        var choice = chosen();
+        var key = appearance + '/' + choice;
+        if (key === reported) return;
         if (typeof DotNet === 'undefined') { schedule(); return; }
-        DotNet.invokeMethodAsync('StudyLife.App', 'NativeSetSystemBars', appearance).then(function () {
-            if (effective() === appearance) reported = appearance;
+        DotNet.invokeMethodAsync('StudyLife.App', 'NativeSetSystemBars', appearance, choice).then(function () {
+            if (effective() + '/' + chosen() === key) reported = key;
             else report();
         }, schedule);
     }

@@ -166,14 +166,17 @@ public static class NativeBridge
     }
 #endif
 
-    /// <summary>js/system-bars.js reports the appearance the page is drawn in ("dark" or "light") whenever it
-    /// changes; Android turns it into the colour of the status bar and navigation bar icons
-    /// (StudyLife.App.Core.SystemBarContrast). iOS and Mac keep what the system chooses.</summary>
+    /// <summary>js/system-bars.js reports the appearance the page is drawn in ("dark" or "light") and the choice
+    /// behind it ("dark", "light", "system") whenever either changes (StudyLife.App.Core.SystemBarContrast).
+    /// Android turns the appearance into the colour of the status bar and navigation bar icons, iOS and iPad follow
+    /// the choice with the window appearance (Platforms/iOS/SystemBars.cs). Mac Catalyst has no status bar.</summary>
     [JSInvokable("NativeSetSystemBars")]
-    public static Task<bool> SetSystemBars(string? appearance)
+    public static Task<bool> SetSystemBars(string? appearance, string? chosen)
     {
 #if ANDROID
         SystemBars.Apply(appearance);
+#elif IOS
+        SystemBars.Apply(chosen);
 #endif
         return Task.FromResult(true);
     }

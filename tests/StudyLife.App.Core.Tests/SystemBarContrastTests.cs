@@ -27,6 +27,18 @@ public class SystemBarContrastTests
         Assert.Null(SystemBarContrast.DarkIconsFor(report));
     }
 
+    [Theory]
+    [InlineData("dark", true)]
+    [InlineData("light", false)]
+    [InlineData("system", null)]
+    [InlineData("", null)]
+    [InlineData(null, null)]
+    [InlineData("Dark", null)]
+    public void The_ios_window_is_forced_only_by_an_explicit_choice(string? chosen, bool? forcedDark)
+    {
+        Assert.Equal(forcedDark, SystemBarContrast.ForcedDarkWindowFor(chosen));
+    }
+
     [Fact]
     public void The_page_script_reports_the_words_the_decision_reads()
     {
@@ -34,6 +46,7 @@ public class SystemBarContrastTests
         Assert.Contains("'NativeSetSystemBars'", script);
         Assert.Contains("'dark'", script);
         Assert.Contains("'light'", script);
+        Assert.Contains("'system'", script);
         Assert.Contains("data-theme", script);
         Assert.Contains("prefers-color-scheme", script);
 
