@@ -166,6 +166,18 @@ public static class NativeBridge
     }
 #endif
 
+    /// <summary>js/system-bars.js reports the appearance the page is drawn in ("dark" or "light") whenever it
+    /// changes; Android turns it into the colour of the status bar and navigation bar icons
+    /// (StudyLife.App.Core.SystemBarContrast). iOS and Mac keep what the system chooses.</summary>
+    [JSInvokable("NativeSetSystemBars")]
+    public static Task<bool> SetSystemBars(string? appearance)
+    {
+#if ANDROID
+        SystemBars.Apply(appearance);
+#endif
+        return Task.FromResult(true);
+    }
+
     [JSInvokable("NativeVibrate")]
     public static Task VibrateAsync()
     {
