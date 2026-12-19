@@ -26,6 +26,8 @@ internal static class SystemBars
             if (controller is null) return;
             controller.AppearanceLightStatusBars = darkIcons;
             controller.AppearanceLightNavigationBars = darkIcons;
+            // Three-button navigation otherwise gets a light system scrim that ignores the icon colour set above.
+            if (OperatingSystem.IsAndroidVersionAtLeast(29)) window.NavigationBarContrastEnforced = false;
 
             // The navigation bar strip shows the native page (the WebView stays out of it), whose background
             // otherwise follows the OS appearance, not the one chosen in the app.
