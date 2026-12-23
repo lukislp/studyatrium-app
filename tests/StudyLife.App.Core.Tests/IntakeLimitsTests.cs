@@ -161,4 +161,10 @@ public class MediaCapturePolicyTests
         Assert.Empty(MediaCapturePolicy.AndroidResourcesToGrant("https", "0.0.0.1", []));
         Assert.Empty(MediaCapturePolicy.AndroidResourcesToGrant("https", "0.0.0.1", null));
     }
+
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    public void Android_TheSystemPrompt_ComesAtMostOncePerRun(bool declinedEarlierThisRun, bool mayAsk) =>
+        Assert.Equal(mayAsk, MediaCapturePolicy.AndroidMayAskForRuntimePermission(declinedEarlierThisRun));
 }

@@ -1456,7 +1456,9 @@ denies `getUserMedia` unless the app's `WebChromeClient` grants it: `MicPermissi
 unchanged) and grants only the microphone resource, only to the app's own page (`https://0.0.0.1`,
 `MediaCapturePolicy`); camera and every other resource or origin are denied. Before granting it asks
 for `RECORD_AUDIO` (the system prompt on the first dictation); if the user declines, the page gets a
-denial and shows its own error. Android 7 (API 24/25) cannot read the current client, so dictation
+denial and shows its own message. The prompt comes at most once per app run: after a decline the page
+immediately tries the browser's speech recognition, which would otherwise ask again right away; the
+microphone then comes back through the app's settings or on the next app start. Android 7 (API 24/25) cannot read the current client, so dictation
 stays unavailable there.
 
 Notifications and push need no purpose string (runtime prompt). On Mac Catalyst the dictation

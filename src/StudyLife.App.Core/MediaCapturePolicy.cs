@@ -41,6 +41,15 @@ public static class MediaCapturePolicy
             ? [AndroidAudioCaptureResource]
             : [];
 
+    /// <summary>
+    /// Android: whether the RECORD_AUDIO system prompt may be shown for a granted-by-policy request, or only the
+    /// current state be read. At most once per app run, like the single prompt on iOS: when the user declined it,
+    /// the page immediately tries its second way to listen (the browser's own speech recognition), which would
+    /// otherwise put the same prompt up again right away. After a decline, the microphone comes back through the
+    /// app's settings (or on the next app start).
+    /// </summary>
+    public static bool AndroidMayAskForRuntimePermission(bool declinedEarlierThisRun) => !declinedEarlierThisRun;
+
     private static bool IsAppOrigin(string appScheme, string? scheme, string? host) =>
         string.Equals(scheme, appScheme, StringComparison.OrdinalIgnoreCase)
         && string.Equals(host, AppHost, StringComparison.OrdinalIgnoreCase);

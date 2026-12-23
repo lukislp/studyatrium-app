@@ -19,8 +19,8 @@ namespace StudyLife.App;
 internal sealed class MicPermissionWebChromeClient(WebChromeClient inner) : WebChromeClient
 {
     /// <summary>The decision is MediaCapturePolicy's (only the microphone, only for the app's own page). When it
-    /// allows the request, Android's runtime permission RECORD_AUDIO is asked for first (the system prompt, once
-    /// per decision of the user); if the user declines, the page gets a denial and shows its own error.</summary>
+    /// allows the request, Android's runtime permission RECORD_AUDIO is asked for first (the system prompt, at most
+    /// once per app run); if the user declines, the page gets a denial and shows its own message.</summary>
     public override void OnPermissionRequest(PermissionRequest? request)
     {
         if (request is null) return;
@@ -34,19 +34,30 @@ internal sealed class MicPermissionWebChromeClient(WebChromeClient inner) : WebC
         _ = GrantAfterRuntimePermissionAsync(request, [.. grant]);
     }
 
+    // Set once the user declined the RECORD_AUDIO prompt in this app run (MediaCapturePolicy.AndroidMayAskForRuntimePermission).
+    private static bool _declinedThisRun;
+
     private static async Task GrantAfterRuntimePermissionAsync(PermissionRequest request, string[] grant)
     {
         PermissionStatus status;
         try
         {
-            status = await MainThread.InvokeOnMainThreadAsync(Permissions.RequestAsync<Permissions.Microphone>);
+            Func<Task<PermissionStatus>> query = MediaCapturePolicy.AndroidMayAskForRuntimePermission(_declinedThisRun)
+                ? Permissions.RequestAsync<Permissions.Microphone>
+                : Permissions.CheckStatusAsync<Permissions.Microphone>;
+            status = await MainThread.InvokeOnMainThreadAsync(query);
         }
         catch (Exception)
         {
             // No activity to show the prompt on, or the permission missing from the manifest: deny, never crash.
             status = PermissionStatus.Unknown;
         }
-        MainThread.BeginInvokeOnMainThread(() => Answer(request, status == PermissionStatus.Granted ? grant : null));
+        var granted = status == PermissionStatus.Granted;
+        MainThread.BeginInvokeOnMainThread(() =>
+        {
+            if (!granted) _declinedThisRun = true;
+            Answer(request, granted ? grant : null);
+        });
     }
 
     /// <summary>Grants <paramref name="grant"/>, or denies when it is null. The page may have cancelled the

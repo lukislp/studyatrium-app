@@ -58,6 +58,7 @@ public class AndroidDictationGuardTests
         var adapter = Source("Platforms", "Android", "MicPermissionWebChromeClient.cs");
         Assert.Contains("MediaCapturePolicy.AndroidResourcesToGrant(", adapter);
         Assert.Contains("Permissions.RequestAsync<Permissions.Microphone>", adapter);
+        Assert.Contains("MediaCapturePolicy.AndroidMayAskForRuntimePermission(", adapter);
         // Wrapping keeps MAUI's file chooser and its handling of links that open a new window.
         Assert.Contains("inner.OnShowFileChooser(", adapter);
         Assert.Contains("inner.OnCreateWindow(", adapter);
