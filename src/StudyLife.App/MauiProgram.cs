@@ -92,6 +92,9 @@ public static class MauiProgram
                 NativeBridge.SetWebView(handler.PlatformView);
                 NativeBridge.DisableZoom();
                 WebViewTextScale.Install(handler.PlatformView);
+                // Notes voice dictation: the web view's getUserMedia() is denied unless the WebChromeClient
+                // grants it - wraps MAUI's own client, see MicPermissionWebChromeClient.
+                MicPermissionWebChromeClient.Install(handler.PlatformView);
             });
 #endif
 

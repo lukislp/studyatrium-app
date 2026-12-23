@@ -1444,10 +1444,20 @@ capability the app does not use has no string.
 
 | Prompt | Key | What uses it |
 | --- | --- | --- |
-| Microphone | `NSMicrophoneUsageDescription` | Notes dictation: `getUserMedia` + `MediaRecorder` in the web view. The recording goes to the user's own server for transcription. On iOS the web view grants it only to the app's own page in its top frame (`MediaCapturePolicy`); any other origin or an iframe is denied. |
+| Microphone | `NSMicrophoneUsageDescription` | Notes dictation: `getUserMedia` + `MediaRecorder` in the web view. The recording goes to the user's own server for transcription. On iOS the web view grants it only to the app's own page in its top frame (`MediaCapturePolicy`); any other origin or an iframe is denied. Android: see below the table. |
 | Speech recognition | `NSSpeechRecognitionUsageDescription` | Fallback of the same dictation: the web view's `webkitSpeechRecognition` (Apple's speech recognition), used when recording is not possible. Without the key the first use would crash the app. |
 | Local network | `NSLocalNetworkUsageDescription` | Connecting to a StudyAtrium server on the user's LAN (a NAS, a Raspberry Pi, a `.local` name). |
 | Health (iOS) | `NSHealthShareUsageDescription`, `NSHealthUpdateUsageDescription` | Readiness score, movement breaks, VO2max; Mindful Minutes. Read on the device only. |
+
+**Android.** The manifest declares `RECORD_AUDIO` (runtime permission) and `MODIFY_AUDIO_SETTINGS`
+(install-time, needed by the web view's audio capture) for the same Notes dictation. The web view
+denies `getUserMedia` unless the app's `WebChromeClient` grants it: `MicPermissionWebChromeClient`
+(`Platforms/Android`) wraps MAUI's own client (its file chooser and new-window handling are forwarded
+unchanged) and grants only the microphone resource, only to the app's own page (`https://0.0.0.1`,
+`MediaCapturePolicy`); camera and every other resource or origin are denied. Before granting it asks
+for `RECORD_AUDIO` (the system prompt on the first dictation); if the user declines, the page gets a
+denial and shows its own error. Android 7 (API 24/25) cannot read the current client, so dictation
+stays unavailable there.
 
 Notifications and push need no purpose string (runtime prompt). On Mac Catalyst the dictation
 needs the entitlement `com.apple.security.device.audio-input` as well, which is in
