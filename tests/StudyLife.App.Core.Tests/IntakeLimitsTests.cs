@@ -124,4 +124,47 @@ public class MediaCapturePolicyTests
     [InlineData(null, null, true)]
     public void AnyOtherOriginOrAnIframe_IsDenied(string? scheme, string? host, bool isMainFrame) =>
         Assert.False(MediaCapturePolicy.MayCapture(scheme, host, isMainFrame));
+
+    private const string Audio = "android.webkit.resource.AUDIO_CAPTURE";
+    private const string Video = "android.webkit.resource.VIDEO_CAPTURE";
+    private const string ProtectedMedia = "android.webkit.resource.PROTECTED_MEDIA_ID";
+
+    [Fact]
+    public void Android_TheAudioResourceName_IsTheSdkConstant() =>
+        Assert.Equal(Audio, MediaCapturePolicy.AndroidAudioCaptureResource);
+
+    [Theory]
+    [InlineData("https", "0.0.0.1")]
+    [InlineData("HTTPS", "0.0.0.1")]
+    public void Android_TheAppsOwnPage_GetsTheMicrophone(string scheme, string host) =>
+        Assert.Equal([Audio], MediaCapturePolicy.AndroidResourcesToGrant(scheme, host, [Audio]));
+
+    [Fact]
+    public void Android_AMixedRequest_GetsTheMicrophoneOnly() =>
+        Assert.Equal([Audio], MediaCapturePolicy.AndroidResourcesToGrant("https", "0.0.0.1", [Video, Audio, ProtectedMedia]));
+
+    [Theory]
+    [InlineData("https", "evil.example")]
+    [InlineData("https", "0.0.0.0")]
+    [InlineData("http", "0.0.0.1")]
+    [InlineData("app", "0.0.0.1")]
+    [InlineData("file", "")]
+    [InlineData(null, null)]
+    public void Android_AnyOtherOrigin_IsDenied(string? scheme, string? host) =>
+        Assert.Empty(MediaCapturePolicy.AndroidResourcesToGrant(scheme, host, [Audio]));
+
+    [Fact]
+    public void Android_TheAppsOwnPage_GetsNothingButTheMicrophone()
+    {
+        Assert.Empty(MediaCapturePolicy.AndroidResourcesToGrant("https", "0.0.0.1", [Video]));
+        Assert.Empty(MediaCapturePolicy.AndroidResourcesToGrant("https", "0.0.0.1", [ProtectedMedia, null]));
+        Assert.Empty(MediaCapturePolicy.AndroidResourcesToGrant("https", "0.0.0.1", []));
+        Assert.Empty(MediaCapturePolicy.AndroidResourcesToGrant("https", "0.0.0.1", null));
+    }
+
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    public void Android_TheSystemPrompt_ComesAtMostOncePerRun(bool declinedEarlierThisRun, bool mayAsk) =>
+        Assert.Equal(mayAsk, MediaCapturePolicy.AndroidMayAskForRuntimePermission(declinedEarlierThisRun));
 }

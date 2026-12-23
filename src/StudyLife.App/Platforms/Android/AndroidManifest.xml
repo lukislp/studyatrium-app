@@ -19,6 +19,11 @@
          that one is reserved for alarm clock and calendar apps. -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Notes voice dictation (getUserMedia + MediaRecorder in the web view, MicPermissionWebChromeClient.cs):
+         RECORD_AUDIO is the runtime permission the app asks for on the first dictation; the web view's audio
+         capture also needs MODIFY_AUDIO_SETTINGS, a normal (install-time) permission. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <!-- Package visibility for Custom Tabs (WebAuthenticator/passkey login) from Android 11 onward -->
     <queries>
         <intent>
